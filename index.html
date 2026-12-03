@@ -6725,6 +6725,7 @@ async function invoiceFlow(id,file,note,tries){
   }
   save(); refreshChat(id); renderList();
 }
+// RULE (never change): a bottle sale takes whole bottles; a glass (GL) sale takes glasses (1/glassesPer of a bottle). Never mix them up.
 function stockPlanApply(id,m,sels,kind){
   var a=byId[id], c=S.chats[id]; if(!m.plan||m.plan.done)return;
   if(kind==='sub'&&!m.plan.outlet){toast('Choose the outlet first: Ling, Ling Bar or Ling Ultra Lounge.'); return;}
