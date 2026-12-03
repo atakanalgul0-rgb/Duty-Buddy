@@ -2,7 +2,12 @@
 
 These rules never change. The design may change, the logic may not.
 
-1. **Bottle is a bottle, glass is a glass.** A bottle (BT) sale takes whole bottles off stock. A glass (GL) sale takes glasses: one glass is 1/glassesPer(it) of a bottle (0.2 for 150 ml in 750 ml), kept as open glasses. 5 glasses sold = 1 bottle. Stock shows as 5, 5.2, 5.4 ...
+1. **Bottle is a bottle, glass is a glass.** A bottle (BT) sale takes whole bottles off stock. A glass (GL) sale takes glasses: one glass is 1/glassesPer(it) of a bottle, kept as open glasses. The glass size depends on the wine type (`DEFAULT_ML`, or the wine's own `gml`), never a fixed 5:
+   - Red, White, Rosé: 150 ml = **5 glasses per bottle** (each glass 0.2): stock 5, 5.2, 5.4 ...
+   - Sparkling: 125 ml = **6 glasses per bottle**.
+   - Sweet and Fortified (dessert): 75 ml = **10 glasses per bottle** (each glass 0.1).
+   - Sake 90 ml. A wine with its own glass size (`gml`) uses that.
+   - Never hard-code 5 anywhere; always use `glassesPer(c,it)`.
    - Every sales card (photo plan card, Micros card, typed sales) must show GLASS or BOTTLE per line and apply it accordingly.
    - Code: `stockPlanApply`, `doChange0` (`sellGlasses`), Micros card (`l.gl`).
    - Guard test: `tests/glass-rule.py`. Run it before every release that touches sales or stock.
