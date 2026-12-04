@@ -3154,7 +3154,7 @@ function profileSearchCard(a,c,id){
   var card=el('div','card psr'), row=el('div','wr'), si=mkInput('','','Search'); si.type='search';
   si.placeholder=a.pour>0?'Search wines, extra wines, costs…':(RCAT[id]?'Search recipes, ingredients, stock…':(id==='omar'?'Search the cost list…':(stkUI(a)?'Search stock and costs…':'Search my notes and documents…')));
   row.appendChild(si); card.appendChild(row); var res=el('div','sres'); card.appendChild(res);
-  function upS(){var sc=$('info'); if(!sc||!card.isConnected)return; var d=card.getBoundingClientRect().top-sc.getBoundingClientRect().top; if(Math.abs(d)>1)sc.scrollTop+=d;}
+  function upS(){var sc=$('info'); if(!sc||!card.isConnected)return; var bar=document.querySelector('#infoView .bar'), top0=Math.max(sc.getBoundingClientRect().top,bar?bar.getBoundingClientRect().bottom:0)+4, d=card.getBoundingClientRect().top-top0; if(Math.abs(d)>1)sc.scrollTop+=d;}
   si.addEventListener('focus',function(){[60,350,800,1400].forEach(function(ms){setTimeout(upS,ms);});});
   si.addEventListener('input',function(){setTimeout(upS,30);});
   si.addEventListener('input',function(){
@@ -6126,7 +6126,7 @@ try{setTimeout(function(){snapNow('Opened the app');},6000); document.addEventLi
   }
   window.addEventListener('resize',apply); window.addEventListener('orientationchange',function(){setTimeout(apply,60);}); apply();
 })();
-var APPVER='Sidekick 123'; try{themeApply();}catch(e){}
+var APPVER='Sidekick 124'; try{themeApply();}catch(e){}
 var KEYNAME='dutybuddy.apikey', inClaude=false;
 function storedKey(){try{return localStorage.getItem(KEYNAME)||'';}catch(e){return '';}}
 function keyOn(){try{return localStorage.getItem('dutybuddy.keyoff')!=='1';}catch(e){return true;}}
