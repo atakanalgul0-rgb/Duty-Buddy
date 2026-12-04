@@ -11,3 +11,6 @@ These rules never change. The design may change, the logic may not.
    - Every sales card (photo plan card, Micros card, typed sales) must show GLASS or BOTTLE per line and apply it accordingly.
    - Code: `stockPlanApply`, `doChange0` (`sellGlasses`), Micros card (`l.gl`).
    - Guard test: `tests/glass-rule.py`. Run it before every release that touches sales or stock.
+
+2. **A typed stock command is always a stock command.** "Wine name x 1 sold", "sold 2 Wine", "Wine sold" typed to Sofia must always produce the stock change card. It must never turn into a sales report, a question or a search. Real reports need an explicit cue (report, summary, list, show, last week/month, a date range). The check sits in `respondInner` before every report handler (`handleRx`, `handleWrep`, `handlePrep`).
+   - Guard test: `tests/typed-sold.py`. Run it before every release that touches typed commands, reports or matching.

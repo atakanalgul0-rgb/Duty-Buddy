@@ -4228,6 +4228,13 @@ function respondInner(id,text){
     return [{text:'How many for '+(it0?it0.name+(it0.code?' ('+it0.code+')':''):ref)+'? Tap an amount, or type any number.',sug:qs.slice(0,6).map(function(n){return {label:verb+' '+n,text:verb+' '+n+' '+ref};})}];
   }
   if(/^(undo|revert)\b/i.test(first))return [doUndo(a,c)];
+  /* RULE (never change): a typed stock command such as "Wine name x 1 sold" is ALWAYS a stock change, never a report or a question. It is handled before every report handler. */
+  if((a.pour>0||a.stock)&&c.inv.length&&!isQuestion(first)&&lines.length===1){
+    var trl=text.trim().match(/^([^\n?]*?\S)\s+(sold|used|served|consumed|wasted|flat|removed?|add(?:ed)?|received?|delivered|restock(?:ed)?|arrived)\s*[.!]?$/i);
+    if(trl&&/[a-z\u00e0-\u024f]{2}/i.test(trl[1])&&!/\b(report|summary|summari[sz]e|list|show|how|what|which|week|month|year|weekly|monthly|total|all)\b/i.test(trl[1])){
+      var pvm0=/^(sold|used|served|consumed|wasted|flat|removed?)$/i.test(trl[2])?'sub':'add', pvr0=previewChange(a,c,text.trim().replace(/[.!\s]+$/,''),pvm0); if(pvr0)return [pvr0];
+    }
+  }
   var pu0=puHandle(a,c,text); if(pu0)return pu0;
   var fp0=fpHandle(a,c,text)||rtHandle(a,c,text); if(fp0)return fp0;
   var chg1=handleChange(a,c,id,text); if(chg1)return chg1;
@@ -6154,7 +6161,7 @@ try{setTimeout(function(){snapNow('Opened the app');},6000); document.addEventLi
   document.addEventListener('click',function(e){if(Date.now()<swallow){e.stopPropagation(); e.preventDefault();}},true);
   document.addEventListener('contextmenu',function(e){if(e.target&&e.target.closest&&!e.target.closest('input,textarea,[contenteditable],.msgs,.msg')){if(Date.now()<swallow+600)e.preventDefault();}});
 })();
-var APPVER='Sidekick 125'; try{themeApply();}catch(e){}
+var APPVER='Sidekick 126'; try{themeApply();}catch(e){}
 var KEYNAME='dutybuddy.apikey', inClaude=false;
 function storedKey(){try{return localStorage.getItem(KEYNAME)||'';}catch(e){return '';}}
 function keyOn(){try{return localStorage.getItem('dutybuddy.keyoff')!=='1';}catch(e){return true;}}
