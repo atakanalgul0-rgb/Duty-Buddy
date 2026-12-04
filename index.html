@@ -4226,8 +4226,8 @@ function trfMsg(a,c,q){
 }
 function trfSave(id,m){
   var c=S.chats[id], x=m.trf, it=c.inv.filter(function(i){return i.id===x.wid;})[0], o=S.chats.omar; if(x.done||!it||!o)return;
-  var t=trS(); t.n=(t.n||0)+1; var rec={id:uid(),no:t.n,ts:Date.now(),from:x.from,to:x.to,note:x.note||'',by:(byId[id]&&byId[id].name)||'Sofia',lines:[{code:it.code||'',stock:it.sheet||it.name,menu:(it.sheet&&it.name!==it.sheet)?it.name:'',qty:+x.qty,unit:'btl',man:false}]};
-  t.list.unshift(rec); x.done=true; x.no=rec.no; x.res=trNo(rec.no)+': '+num(rec.lines[0].qty)+' × '+it.name+' from '+x.from+' to '+x.to+'. Saved in Transfers (Omar). Your stock count does not change.'; save(); refreshChat(id);
+  var t=trS(); t.n=(t.n||0)+1; var rec={id:uid(),no:t.n,ts:Date.now(),from:x.from,to:x.to,note:x.note||'',by:(byId[id]&&byId[id].name)||'Sofia',reqr:String(x.reqr||'').trim(),lines:[{code:it.code||'',stock:it.sheet||it.name,menu:(it.sheet&&it.name!==it.sheet)?it.name:'',qty:+x.qty,unit:'btl',man:false}]}; try{if(rec.reqr)localStorage.setItem('dutybuddy.requester',rec.reqr);}catch(e){}
+  t.list.unshift(rec); x.done=true; x.no=rec.no; x.res=trNo(rec.no)+': '+num(rec.lines[0].qty)+' × '+it.name+' from '+x.from+' to '+x.to+'. Saved in Settings, Transfers. Your stock count does not change.'; save(); refreshChat(id);
 }
 function respondInner(id,text){
   text=listFix(text);
@@ -5885,7 +5885,7 @@ function bubble0(m){
   }
   if(m.trf){
     var tid=m.who||cur, tc=S.chats[tid], tx=m.trf, tcd=el('div','ec');
-    if(tx.done)tcd.appendChild(el('p',null,tx.res||'Done.'));
+    if(tx.done){tcd.appendChild(el('p',null,tx.res||'Done.')); var rec0=tx.no?trS().list.filter(function(r){return r.no===tx.no;})[0]:null; if(rec0){var pb0=el('div','btns'); trAct(rec0,pb0); tcd.appendChild(pb0);}}
     else{
       var ws=el('select','cgs'); ws.setAttribute('aria-label','Wine to transfer'); tx.cands.forEach(function(i){var w=tc.inv.filter(function(z){return z.id===i;})[0]; if(!w)return; var o=el('option',null,(w.code?w.code+' \u00b7 ':'')+w.name); o.value=w.id; if(w.id===tx.wid)o.selected=true; ws.appendChild(o);}); ws.addEventListener('change',function(){tx.wid=ws.value; save();}); tcd.appendChild(ws);
       var sr=el('div','er'); sr.style.cssText='margin-top:6px;gap:6px;flex-wrap:nowrap'; var si=el('input','eq'); si.type='text'; si.placeholder='Search your stock'; si.setAttribute('aria-label','Search stock to transfer'); si.style.cssText='flex:1;min-width:0'; var sl=el('div'); sl.style.marginTop='4px';
@@ -5894,6 +5894,7 @@ function bubble0(m){
       var qr=el('div','er'); qr.style.cssText='margin-top:8px;align-items:center;gap:6px'; qr.appendChild(el('span',null,'Bottles')); var qi=el('input','cgi'); qi.type='text'; qi.inputMode='decimal'; qi.value=num(tx.qty); qi.setAttribute('aria-label','Bottles to transfer'); qi.addEventListener('input',function(){tx.qty=parseFloat(String(qi.value).replace(',','.'))||0; save();});
       var mn2=mkBtn('\u2212','ghost sm',function(){tx.qty=Math.max(0,(+tx.qty||0)-1); qi.value=num(tx.qty); save();}), pl2=mkBtn('+','ghost sm',function(){tx.qty=(+tx.qty||0)+1; qi.value=num(tx.qty); save();}); qr.appendChild(mn2); qr.appendChild(qi); qr.appendChild(pl2); tcd.appendChild(qr);
       tcd.appendChild(trOutSel('FROM which outlet?',tx.from,function(v){tx.from=v; save();})); tcd.appendChild(trOutSel('TO which outlet?',tx.to,function(v){tx.to=v; save();}));
+      var rqi=el('input','eq'); rqi.type='text'; rqi.placeholder='Requester name (printed on the paper)'; rqi.setAttribute('aria-label','Requester'); if(tx.reqr==null){try{tx.reqr=localStorage.getItem('dutybuddy.requester')||'';}catch(e){tx.reqr='';}} rqi.value=tx.reqr; rqi.style.cssText='width:100%;margin-top:8px'; rqi.addEventListener('input',function(){tx.reqr=rqi.value; save();}); tcd.appendChild(rqi);
       var ni=el('input','eq'); ni.type='text'; ni.placeholder='Note (optional)'; ni.value=tx.note||''; ni.style.cssText='width:100%;margin-top:8px'; ni.addEventListener('input',function(){tx.note=ni.value; save();}); tcd.appendChild(ni);
       var er=el('div'); er.style.cssText='color:#A32818;font-size:13px;margin-top:6px'; var tb=el('div','btns');
       tb.appendChild(mkBtn('Save transfer','',function(){var msg=!tx.wid?'Choose the wine.':!(+tx.qty>0)?'Enter how many bottles.':!tx.from?'Choose the FROM outlet.':!tx.to?'Choose the TO outlet.':tx.from===tx.to?'FROM and TO are the same outlet.':''; if(msg){er.textContent=msg; return;} trfSave(tid,m);}));
@@ -6209,7 +6210,7 @@ try{setTimeout(function(){snapNow('Opened the app');},6000); document.addEventLi
   document.addEventListener('click',function(e){if(Date.now()<swallow){e.stopPropagation(); e.preventDefault();}},true);
   document.addEventListener('contextmenu',function(e){if(e.target&&e.target.closest&&!e.target.closest('input,textarea,[contenteditable],.msgs,.msg')){if(Date.now()<swallow+600)e.preventDefault();}});
 })();
-var APPVER='Sidekick 128'; try{themeApply();}catch(e){}
+var APPVER='Sidekick 129'; try{themeApply();}catch(e){}
 var KEYNAME='dutybuddy.apikey', inClaude=false;
 function storedKey(){try{return localStorage.getItem(KEYNAME)||'';}catch(e){return '';}}
 function keyOn(){try{return localStorage.getItem('dutybuddy.keyoff')!=='1';}catch(e){return true;}}
@@ -10978,7 +10979,7 @@ function sBtns(list,body){var d=el('div','sbtns'); list.forEach(function(x){d.ap
 function renderSettings(){var pg=$('setPg'), sb=pg?pg.querySelector('.sbody'):null, k=sb?sb.scrollTop:0, nm=(SETVIEW&&SETVIEW.name)||'list'; if(renderSettings.lv!==nm){k=0; renderSettings.lv=nm;} renderSettings0(); sb=pg?pg.querySelector('.sbody'):null; if(sb&&k)sb.scrollTop=k;}
 function renderSettings0(){
   var pg=$('setPg'); if(!pg)return; SETSIG=setSig(); pg.textContent='';
-  var v=SETVIEW||{name:'list'}, title={list:'Settings',currency:'Currency',problems:'Last problems',changes:'Last changes',online:'Online (Google key)',smart:'Smart replies',local:'Offline (on this phone)',device:'This device',about:'About and privacy'}[v.name]||'Settings';
+  var v=SETVIEW||{name:'list'}, title={list:'Settings',currency:'Currency',problems:'Last problems',changes:'Last changes',transfers:'Transfers',online:'Online (Google key)',smart:'Smart replies',local:'Offline (on this phone)',device:'This device',about:'About and privacy'}[v.name]||'Settings';
   var bar=el('div','sbar'), bk=el('button'); bk.innerHTML='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5 8 12l7 7"/></svg>'; bk.type='button'; bk.setAttribute('aria-label','Back');
   bk.addEventListener('click',function(){if(v.name==='list')closeSettings(); else{SETVIEW={name:'list'}; renderSettings();}});
   bar.appendChild(bk); bar.appendChild(el('div',null,title)); pg.appendChild(bar);
@@ -10994,7 +10995,8 @@ function renderSettings0(){
     sGrp('Region',[
       sRow('\u00A4','g','Currency','Shown next to prices. No exchange rate is applied',[eqCur(),'on'],function(){SETVIEW={name:'currency'}; renderSettings();}),
       sRow('\u00A4','gy','Language','English for now. More languages later',['English','mid'],function(){toast('More languages will come later.');})],body);
-    sGrp('Help',[sRow('\u21BB','g','Last changes','Minus, plus, waste, prices, new wines. Pick a day',null,function(){SETVIEW={name:'changes'}; renderSettings();}),sRow('\u26A0','o','Last problems','What went wrong in the app, and when',ERRS.length?[String(ERRS.length),'off']:['None','on'],function(){SETVIEW={name:'problems'}; renderSettings();})],body);
+    sGrp('Help',[sRow('\u21C5','g','Transfers','Wine and date. Tap one to open its paper',[String((S.chats.omar&&S.chats.omar.tr&&S.chats.omar.tr.list||[]).length),'mid'],function(){SETVIEW={name:'transfers'}; renderSettings();}),
+      sRow('\u21BB','g','Last changes','Minus, plus, waste, prices, new wines. Pick a day',null,function(){SETVIEW={name:'changes'}; renderSettings();}),sRow('\u26A0','o','Last problems','What went wrong in the app, and when',ERRS.length?[String(ERRS.length),'off']:['None','on'],function(){SETVIEW={name:'problems'}; renderSettings();})],body);
     sGrp('Data',[
       sRow('\u27F3','o','Refresh data','Reload stock lists and chats from the other device',null,function(){closeSettings(); refreshData();})],body);
     sGrp('This device',[
@@ -11010,6 +11012,10 @@ function renderSettings0(){
       ERRS.slice().reverse().forEach(function(e){var c=el('div','scard keep'); c.appendChild(el('h3',null,e.src+(e.n>1?' ×'+e.n:''))); c.appendChild(el('p',null,e.msg+(e.at?' ('+e.at+')':''))); c.appendChild(el('div','sd',fmtT(e.t))); body.appendChild(c);});
       sBtns([['Copy all',function(){var done=false; try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt); done=true;}}catch(x){} if(!done){var ta=el('textarea'); ta.value=txt; document.body.appendChild(ta); ta.select(); try{document.execCommand('copy');}catch(x){} ta.remove();} toast('Copied. Paste it to me.');}],['Clear',function(){ERRS=[]; try{localStorage.removeItem(ELKEY);}catch(x){} renderSettings();},'ghost']],body);
     }
+  } else if(v.name==='transfers'){
+    var tl=trS().list;
+    if(!tl.length)sCard('No transfers yet',['Type a wine and the word transfer to Sofia, for example \u201cWine name x 2 transfer\u201d. Each saved transfer appears here: the wine on the left, the date on the right. Tap one to open its paper.'],body);
+    else{var gr=el('div','sgrp'); tl.forEach(function(x){var b=el('button','srow'); b.type='button'; var tx=el('div'); tx.style.cssText='flex:1;min-width:0;text-align:left'; var nm=el('div','st',trWine(x)); nm.style.cssText='white-space:normal;overflow-wrap:anywhere'; tx.appendChild(nm); var sd=el('div','sd',x.from+' \u2192 '+x.to); sd.style.display='block'; tx.appendChild(sd); b.appendChild(tx); var r=el('div','sside'); r.appendChild(el('span','spill mid',dmy(isoL(new Date(x.ts))))); b.appendChild(r); b.addEventListener('click',function(){trPaperOpen(x);}); gr.appendChild(b);}); body.appendChild(gr);}
   } else if(v.name==='changes'){
     chgRender(body,renderSettings);
   } else if(v.name==='online'){
@@ -11894,9 +11900,81 @@ function cxMod(who,title,list){
 }
 cxMod('james','Bar costs','Bar'); cxMod('sofia','Wine costs','Wine'); cxMod('elena','Floor costs','Floor');
 /* ===== Transfers (Omar / Purchasing) ===== */
-var TR_OUT=[['Atlantis The Royal',['Ling Ling','Estiatorio Milos','Dinner by Heston Blumenthal','Nobu by the Beach','Bread Street Kitchen','Cloud 22','Seafire Steakhouse','Il Ristorante Niko Romito','Carbon','The Royal Tearoom','Elements','The Garden Bar',"Adrian's Kitchen",'La Mar by Gast\u00f3n Acurio']],['Atlantis The Palm',['Nobu','Ossiano','Ronda Locatelli','Dynamite Kitchen']],['Central',['Main Store','Beverage Store','Kitchen Store']]];
+var TR_BASE=[['Atlantis The Royal',['Ling Ling','Estiatorio Milos','Dinner by Heston Blumenthal','Nobu by the Beach','Cloud 22','Carbone','Ariana’s Persian Kitchen','The Royal Tearoom','Elements','The Garden Bar','La Mar by Gastón Acurio','Il Ristorante Niko Romito']],['Atlantis The Palm',['Nobu','Ossiano','Ronda Locatelli','Dynamite Kitchen','Bread Street Kitchen','Seafire Steakhouse']],['Central',['Main Store','Beverage Store','Kitchen Store']]];
+/* every outlet has two entries: the restaurant and its bar (they transfer separately). Names that already are a bar, lounge or store stay single. */
+var TR_OUT=TR_BASE.map(function(g){var out=[]; g[1].forEach(function(n){out.push(n); if(g[0]!=='Central'&&!/\b(bar|lounge|store)\b/i.test(n))out.push(n+' Bar');}); return [g[0],out];});
+var TR_OLD=['Ling Ling','Estiatorio Milos','Dinner by Heston Blumenthal','Nobu by the Beach','Bread Street Kitchen','Cloud 22','Seafire Steakhouse','Il Ristorante Niko Romito','Carbon','Nobu','Ossiano','Ronda Locatelli','Dynamite Kitchen','Main Store','Beverage Store','Kitchen Store','The Royal Tearoom','Elements','The Garden Bar',"Adrian's Kitchen",'La Mar by Gastón Acurio'];
+var TR_REN={'Carbon':'Carbone',"Adrian's Kitchen":'Ariana’s Persian Kitchen','Carbon Bar':'Carbone Bar'};
 var TRV={q:'',err:'',del:0};
-function trS(){var c=S.chats.omar; var t=c.tr; if(!t||typeof t!=='object')t=c.tr={}; if(!Array.isArray(t.outlets)){t.outlets=[]; TR_OUT.forEach(function(g){g[1].forEach(function(n){t.outlets.push({n:n,g:g[0]});});});} TR_OUT.forEach(function(g){g[1].forEach(function(n){if(!t.outlets.some(function(o){return o.n===n;}))t.outlets.push({n:n,g:g[0]});});}); if(!Array.isArray(t.list))t.list=[]; if(!t.n)t.n=t.list.reduce(function(m,x){return Math.max(m,x.no||0);},0); return t;}
+function trS(){var c=S.chats.omar; var t=c.tr; if(!t||typeof t!=='object')t=c.tr={};
+  if(!Array.isArray(t.outlets)||t.v!==3){
+    var old=Array.isArray(t.outlets)?t.outlets:[], num0={}, custom=[]; old.forEach(function(o){var nn=TR_REN[o.n]||o.n; if(o.no)num0[nn]=o.no; if(TR_OLD.indexOf(o.n)<0&&!/ Bar$/.test(o.n)||(/ Bar$/.test(o.n)&&TR_OLD.indexOf(o.n.replace(/ Bar$/,''))<0&&TR_OLD.indexOf(o.n)<0))custom.push(o);});
+    t.outlets=[]; TR_OUT.forEach(function(g){g[1].forEach(function(n){var o={n:n,g:g[0]}; if(num0[n])o.no=num0[n]; t.outlets.push(o);});});
+    custom.forEach(function(o){if(!t.outlets.some(function(x){return x.n===o.n;}))t.outlets.push(o);});
+    t.v=3;
+  }
+  if(!Array.isArray(t.list))t.list=[]; if(!t.n)t.n=t.list.reduce(function(m,x){return Math.max(m,x.no||0);},0); return t;}
+/* ===== Transfer paper (Internal Transfer): preview, print, PDF file ===== */
+function trOutNo(n){var o=trS().outlets.filter(function(x){return x.n===n;})[0]; return (o&&o.no)||'';}
+function trPaper(x){
+  var d=new Date(x.ts), p2=function(v){return ('0'+v).slice(-2);}, tot=0;
+  var rows=x.lines.map(function(l,i){tot+=(+l.qty||0); return {sl:String(i+1),so:'',line:(i+1)+'.00',ship:trOutNo(x.to),desc:x.to,req:x.reqr||x.by||'',code:l.code||'',item:String(l.stock||'').replace(/\/EA\s*$/i,'/BT'),qty:(+l.qty||0).toFixed(2),uom:/btl|bt/i.test(l.unit||'btl')?'BT':String(l.unit||'').toUpperCase(),due:isoL(d),oo:trNo(x.no)};});
+  return {id:trNo(x.no),busNo:trOutNo(x.from),bus:x.from,date:isoL(d),time:p2(d.getHours())+':'+p2(d.getMinutes())+':'+p2(d.getSeconds()),rows:rows,tot:tot.toFixed(2),note:x.note||'',to:x.to,from:x.from};
+}
+var TRCOL=[['SL No',28,'sl'],['Store Order No.',62,'so'],['Line',32,'line'],['Ship to',58,'ship'],['Description',100,'desc'],['Requester',78,'req'],['Item Id',62,'code'],['Item Desc',190,'item'],['Released Qty',50,'qty'],['UOM',30,'uom'],['Due Date',56,'due'],['Outlet Order No.',62,'oo']];
+function trPaperEl(x){
+  var P=trPaper(x), w=el('div'); w.className='trp'; w.style.cssText='background:#fff;color:#000;font-family:Arial,Helvetica,sans-serif;padding:18px;min-width:840px;box-sizing:border-box';
+  var hd=el('div'); hd.style.cssText='display:flex;justify-content:space-between;font-size:12px;font-weight:700'; var l=el('div'); l.appendChild(el('div',null,'Report ID: '+P.id)); l.appendChild(el('div',null,'Bus Unit: '+(P.busNo||'________')+'  '+P.bus)); var c=el('div'); c.style.textAlign='center'; c.appendChild(el('div',null,'Atlantis Dubai')); c.appendChild(el('div',null,'Internal Transfer')); var pb=el('div',null,'Pick Batch ID : '+P.id); pb.style.fontWeight='400'; c.appendChild(pb); var r=el('div'); r.style.cssText='text-align:right;font-weight:400'; r.appendChild(el('div',null,'1')); r.appendChild(el('div',null,P.date)); r.appendChild(el('div',null,P.time)); hd.appendChild(l); hd.appendChild(c); hd.appendChild(r); w.appendChild(hd);
+  var tb=el('table'); tb.style.cssText='border-collapse:collapse;width:100%;margin-top:18px;font-size:11px'; var th=el('tr'); TRCOL.forEach(function(k){var h=el('th',null,k[0]); h.style.cssText='border:1px solid #000;padding:4px;text-align:left;vertical-align:top;width:'+k[1]+'px'; th.appendChild(h);}); tb.appendChild(th);
+  P.rows.forEach(function(rw){var tr=el('tr'); TRCOL.forEach(function(k){var td=el('td',null,rw[k[2]]||(k[2]==='ship'?'________':'')); td.style.cssText='border:1px solid #000;padding:4px;vertical-align:top'; tr.appendChild(td);}); tb.appendChild(tr);}); w.appendChild(tb);
+  var ft=el('div'); ft.style.cssText='margin-top:14px;font-size:12px;font-weight:700;display:flex;gap:40px;flex-wrap:wrap'; ft.appendChild(el('span',null,'Requested Qty : '+P.tot+' BT')); ft.appendChild(el('span',null,'Released Qty : '+P.tot+' BT')); ft.appendChild(el('span',null,P.rows.length+(P.rows.length===1?' line':' lines'))); w.appendChild(ft);
+  if(P.note){var nt=el('div',null,'Note: '+P.note); nt.style.cssText='margin-top:8px;font-size:12px'; w.appendChild(nt);}
+  var sg=el('div'); sg.style.cssText='display:flex;gap:24px;margin-top:46px;font-size:11px'; ['Sent by ('+P.from+')','Carried by','Received by ('+P.to+')'].forEach(function(t){var b=el('div'); b.style.cssText='flex:1;border-top:1px solid #000;padding-top:4px'; b.textContent=t; sg.appendChild(b);}); w.appendChild(sg);
+  return w;
+}
+function trPdf(x){
+  var P=trPaper(x), PW=842, PH=595, M=28, objs=[], per=13;
+  function T(f,sz,xx,yy,t,al){var s=pdfEnc(t); if(al==='r')xx-=s.length*sz*0.5; if(al==='c')xx-=s.length*sz*0.25; return 'BT /'+f+' '+sz+' Tf '+xx.toFixed(1)+' '+yy.toFixed(1)+' Td ('+s+') Tj ET\n';}
+  function wrap(t,n){var ws=String(t||'').split(/\s+/), ls=[], cur=''; ws.forEach(function(w){if((cur+' '+w).trim().length>n&&cur){ls.push(cur); cur=w;}else cur=(cur+' '+w).trim();}); if(cur)ls.push(cur); return ls.slice(0,3);}
+  var sum=TRCOL.reduce(function(a,k){return a+k[1];},0), k0=(PW-2*M)/sum, cw=TRCOL.map(function(k){return k[1]*k0;});
+  var pages=Math.max(1,Math.ceil(P.rows.length/per)); objs[1]='<< /Type /Catalog /Pages 2 0 R >>'; var kids=[]; for(var i=0;i<pages;i++)kids.push((5+i*2)+' 0 R'); objs[2]='<< /Type /Pages /Kids ['+kids.join(' ')+'] /Count '+pages+' >>';
+  objs[3]='<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>'; objs[4]='<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>';
+  for(var p=0;p<pages;p++){
+    var cs='0.7 w\n', y0=PH-40;
+    cs+=T('F2',10,M,y0,'Report ID: '+P.id)+T('F2',10,M,y0-14,'Bus Unit: '+(P.busNo||'________')+'  '+P.bus);
+    cs+=T('F2',11,PW/2,y0,'Atlantis Dubai','c')+T('F2',11,PW/2,y0-14,'Internal Transfer','c')+T('F1',10,PW/2,y0-28,'Pick Batch ID : '+P.id,'c');
+    cs+=T('F1',10,PW-M,y0,String(p+1),'r')+T('F1',10,PW-M,y0-14,P.date,'r')+T('F1',10,PW-M,y0-28,P.time,'r');
+    var ty=y0-62, hh=26, x=M; cs+=M+' '+(ty-hh)+' '+(PW-2*M)+' '+hh+' re S\n';
+    TRCOL.forEach(function(k,j){var ls=k[0].split(' '); if(ls.length>2)ls=[ls[0]+' '+ls[1],ls[2]]; else if(k[0].length>9)ls=[ls[0],ls.slice(1).join(' ')]; ls.forEach(function(t,q){if(t)cs+=T('F2',7.5,x+3,ty-10-q*10,t);}); x+=cw[j]; cs+=x.toFixed(1)+' '+ty+' m '+x.toFixed(1)+' '+(ty-hh)+' l S\n';});
+    var ry=ty-hh;
+    P.rows.slice(p*per,(p+1)*per).forEach(function(rw){
+      var cells=TRCOL.map(function(k,j){var v=rw[k[2]]||(k[2]==='ship'?'________':''); return wrap(v,Math.max(4,Math.floor((cw[j]-6)/(7.5*0.62))));}), nl=Math.max(1,Math.max.apply(null,cells.map(function(c){return c.length;}))), rh=nl*10+8;
+      cs+=M+' '+(ry-rh)+' '+(PW-2*M)+' '+rh+' re S\n'; var xx=M;
+      cells.forEach(function(ls,j){ls.forEach(function(t,q){cs+=T('F1',7.5,xx+3,ry-10-q*10,t);}); xx+=cw[j]; cs+=xx.toFixed(1)+' '+ry+' m '+xx.toFixed(1)+' '+(ry-rh)+' l S\n';});
+      ry-=rh;
+    });
+    if(p===pages-1){var fy=ry-22; cs+=T('F2',9,M+40,fy,'Requested Qty : '+P.tot+' BT')+T('F2',9,M+250,fy,'Released Qty : '+P.tot+' BT')+T('F2',9,M+450,fy,P.rows.length+(P.rows.length===1?' line':' lines')); if(P.note)cs+=T('F1',9,M+40,fy-16,'Note: '+P.note);
+      var sy=70, sw=(PW-2*M)/3; [ 'Sent by ('+P.from+')','Carried by','Received by ('+P.to+')'].forEach(function(t,i){var sx=M+i*sw; cs+=sx+' '+sy+' m '+(sx+sw-24)+' '+sy+' l S\n'+T('F1',8,sx,sy-11,t);});}
+    objs[5+p*2]='<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+PW+' '+PH+'] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents '+(6+p*2)+' 0 R >>';
+    objs[6+p*2]='<< /Length '+cs.length+' >>\nstream\n'+cs+'endstream';
+  }
+  var out='%PDF-1.4\n', offs=[]; for(var o=1;o<objs.length;o++){offs[o]=out.length; out+=o+' 0 obj\n'+objs[o]+'\nendobj\n';}
+  var xr=out.length; out+='xref\n0 '+objs.length+'\n0000000000 65535 f \n'; for(var q=1;q<objs.length;q++)out+=('0000000000'+offs[q]).slice(-10)+' 00000 n \n';
+  out+='trailer\n<< /Size '+objs.length+' /Root 1 0 R >>\nstartxref\n'+xr+'\n%%EOF';
+  var u=new Uint8Array(out.length); for(var z=0;z<out.length;z++)u[z]=out.charCodeAt(z)&255; return u;
+}
+function trFile(x){return 'Transfer '+trNo(x.no)+' '+String((x.lines[0]&&x.lines[0].stock)||'').replace(/[^A-Za-z0-9 ]+/g,' ').replace(/\s+/g,' ').trim().slice(0,40)+'.pdf';}
+function trSavePdf(x){saveFile(trFile(x),trPdf(x));}
+function trPaperOpen(x){
+  var ov=$('printOv'); ov.textContent=''; document.body.classList.add('printing'); ov.hidden=false;
+  var bar=el('div','pbar'); bar.appendChild(el('div',null,trNo(x.no)+' · Transfer paper')).style.cssText='flex:1;font-weight:700;align-self:center';
+  bar.appendChild(mkBtn('Print','ghost',function(){try{window.print();}catch(e){toast('Printing is not available here. Use Save PDF.');}}));
+  bar.appendChild(mkBtn('Save PDF','',function(){trSavePdf(x);}));
+  bar.appendChild(mkBtn('Close','ghost',function(){ov.hidden=true; ov.textContent=''; document.body.classList.remove('printing');})); ov.appendChild(bar);
+  var bx=el('div','info keep'); bx.style.cssText='padding:12px;overflow:auto;flex:1;background:var(--page)'; bx.appendChild(trPaperEl(x)); ov.appendChild(bx);
+}
+function trWine(x){var l=x.lines[0]; if(!l)return '(no wine)'; return l.stock+(x.lines.length>1?'  +'+(x.lines.length-1)+' more':'');}
+function trAct(x,b){b.appendChild(mkBtn('Create PDF','',function(){trPaperOpen(x);})); b.appendChild(mkBtn('Print','ghost',function(){trPaperOpen(x); setTimeout(function(){try{window.print();}catch(e){}},400);})); b.appendChild(mkBtn('Save PDF','ghost',function(){trSavePdf(x);}));}
 function trDraft(){var t=trS(); if(!t.draft)t.draft={from:'',to:'',note:'',lines:[]}; return t.draft;}
 function trPool(){
   var seen={}, out=[];
@@ -11972,19 +12050,19 @@ function trDetail(id,no,box){
   if(!x){var e=el('div','card'); e.appendChild(el('p',null,'Transfer not found.')); box.appendChild(e); return;}
   var h=el('div','card'); h.appendChild(el('h3',null,trNo(x.no))); var r=el('h4',null,x.from+'  →  '+x.to); r.style.margin='6px 0'; h.appendChild(r); h.appendChild(kv('Date',trWhen(x.ts))); h.appendChild(kv('By',x.by||'Omar')); var tot=x.lines.reduce(function(s,l){return s+(+l.qty||0);},0); h.appendChild(kv('Lines',x.lines.length+' · '+num(tot)+' units')); if(x.note)h.appendChild(kv('Note',x.note)); box.appendChild(h);
   var lc=el('div','card'); x.lines.forEach(function(l){var rw=el('div'); rw.style.cssText='display:flex;gap:10px;justify-content:space-between;padding:9px 0;border-top:1px solid var(--line,#e1e6e4)'; var a=el('div'); a.appendChild(el('b',null,l.stock)); var s=el('div',null,(l.code?l.code:'no stock code')+(l.menu?' · '+l.menu:'')); s.style.cssText='font-size:12px;opacity:.7'; a.appendChild(s); rw.appendChild(a); var q=el('b',null,num(l.qty)+(l.unit?' '+l.unit:'')); q.style.whiteSpace='nowrap'; rw.appendChild(q); lc.appendChild(rw);}); box.appendChild(lc);
-  var ac=el('div','card'), b=el('div','btns'); var pr=mkBtn('Print transfer paper — soon','ghost',function(){}); pr.disabled=true; pr.style.opacity='.55'; b.appendChild(pr);
+  var ac=el('div','card'), b=el('div','btns'); trAct(x,b);
   b.appendChild(mkBtn('Duplicate','ghost',function(){t.draft={from:x.from,to:x.to,note:x.note||'',lines:x.lines.map(function(l){return {code:l.code,stock:l.stock,menu:l.menu,qty:l.qty,unit:l.unit,man:!!l.man};})}; save(); location.hash=id+'-transfers-new';}));
   var dl=mkBtn(TRV.del===no?'Tap again to delete':'Delete','ghost',function(){if(TRV.del!==no){TRV.del=no; renderMod(); return;} t.list=t.list.filter(function(r){return r.no!==no;}); TRV.del=0; save(); location.replace('#'+id+'-transfers');}); b.appendChild(dl); ac.appendChild(b); box.appendChild(ac);
 }
 function trOutlets(id,box){
-  var t=trS(), c=el('div','card'); c.appendChild(el('h3',null,'Outlets')); c.appendChild(el('p',null,'Edit the list used in FROM / TO. Names are free text.')); box.appendChild(c);
+  var t=trS(), c=el('div','card'); c.appendChild(el('h3',null,'Outlets')); c.appendChild(el('p',null,'Edit the list used in FROM / TO. Every outlet has a restaurant and a bar entry. The outlet number is printed on the transfer paper.')); box.appendChild(c);
   var gs=[]; t.outlets.forEach(function(o){if(gs.indexOf(o.g)<0)gs.push(o.g);});
-  gs.forEach(function(g){var cd=el('div','card'); cd.appendChild(el('h4',null,g)); t.outlets.forEach(function(o,i){if(o.g!==g)return; var rw=el('div'); rw.style.cssText='display:flex;gap:6px;margin-top:6px'; var inp=el('input'); inp.className='fi'; inp.value=o.n; inp.style.flex='1'; inp.setAttribute('aria-label','Outlet name'); inp.addEventListener('change',function(){var v=inp.value.trim(); if(v){o.n=v; save();}else inp.value=o.n;}); var rm=mkBtn('×','ghost',function(){t.outlets.splice(i,1); save(); renderMod();}); rm.setAttribute('aria-label','Remove'); rw.appendChild(inp); rw.appendChild(rm); cd.appendChild(rw);}); box.appendChild(cd);});
+  gs.forEach(function(g){var cd=el('div','card'); cd.appendChild(el('h4',null,g)); t.outlets.forEach(function(o,i){if(o.g!==g)return; var rw=el('div'); rw.style.cssText='display:flex;gap:6px;margin-top:6px'; var inp=el('input'); inp.className='fi'; inp.value=o.n; inp.style.flex='1'; inp.setAttribute('aria-label','Outlet name'); inp.addEventListener('change',function(){var v=inp.value.trim(); if(v){o.n=v; save();}else inp.value=o.n;}); var no=el('input'); no.className='fi'; no.value=o.no||''; no.placeholder='Outlet no.'; no.inputMode='numeric'; no.style.width='96px'; no.setAttribute('aria-label','Outlet number for '+o.n); no.addEventListener('change',function(){o.no=no.value.trim(); save();}); var rm=mkBtn('×','ghost',function(){t.outlets.splice(i,1); save(); renderMod();}); rm.setAttribute('aria-label','Remove'); rw.appendChild(inp); rw.appendChild(no); rw.appendChild(rm); cd.appendChild(rw);}); box.appendChild(cd);});
   var ad=el('div','card'); ad.appendChild(el('h4',null,'Add outlet')); var n=el('input'); n.className='fi'; n.placeholder='Outlet name'; n.setAttribute('aria-label','New outlet name'); n.style.marginTop='6px'; ad.appendChild(n);
   var gsel=el('select','sel'); gsel.style.cssText='width:100%;margin-top:6px'; gsel.setAttribute('aria-label','Group'); gs.concat(['Other']).filter(function(v,i,a){return a.indexOf(v)===i;}).forEach(function(g){var op=el('option',null,g); op.value=g; gsel.appendChild(op);}); ad.appendChild(gsel);
   var b=el('div','btns'); b.appendChild(mkBtn('Add','',function(){var v=n.value.trim(); if(!v)return; t.outlets.push({n:v,g:gsel.value}); save(); renderMod();})); ad.appendChild(b); box.appendChild(ad);
 }
-TILEICON.transfers='<path d="M4 8h14l-3-3M20 16H6l3 3"/>';
+TILEICON.transfers='<path d="M4 8h14l-3-3M20 16H6l3 3"/>'; SICO['\u21C5']='<path d="M4 8h14l-3-3M20 16H6l3 3"/>';
 /* ===== Laundry: daily F&B linen in and out (Elena) ===== */
 var LG0=['NAPKIN SOREN','NAPKIN MINI NATTE','RED NAPKIN','RTR NAPKIN','BLUE MALIBU','CLOUD BLUE','FACE TOWEL','ATP NAPKIN','COASTER','CRUMBER','BLACK NAPKIN','HASTON','PERLA','LAMAR NAPKIN','WIPING CLOTH','GLASS CLOTH','DUSTER','GREEN WIPING','COCKTAIL NAPKIN','GOLD TABLE CLOTH','PLAIN TABLE CLOTH','TABLE MOLLERTON'];
 var LGV={tab:'today',busy:'',err:'',del:'',photo:null};
