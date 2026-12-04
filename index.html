@@ -6126,7 +6126,35 @@ try{setTimeout(function(){snapNow('Opened the app');},6000); document.addEventLi
   }
   window.addEventListener('resize',apply); window.addEventListener('orientationchange',function(){setTimeout(apply,60);}); apply();
 })();
-var APPVER='Sidekick 124'; try{themeApply();}catch(e){}
+/* Long-press copy: hold any name, code or line (about 0.5 s) to copy it. Wine names and codes are copied as one piece. */
+(function(){
+  var tm=null,sx=0,sy=0,swallow=0;
+  function copyTxt(t){
+    function done(){try{toast('Copied: '+(t.length>40?t.slice(0,38)+'\u2026':t));}catch(e){}}
+    function fb(){try{var ta=document.createElement('textarea'); ta.value=t; ta.style.cssText='position:fixed;left:-999px;top:0;opacity:0'; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); done();}catch(e){}}
+    try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(done,fb);return;}}catch(e){} fb();
+  }
+  function pick(x,y,el0){
+    try{var r=document.caretRangeFromPoint?document.caretRangeFromPoint(x,y):null;
+      if(r&&r.startContainer&&r.startContainer.nodeType===3){var d=r.startContainer.data, off=r.startOffset, segs=d.split(/\s[\u00b7|]\s/);
+        if(segs.length>1){var pos=0; for(var i=0;i<segs.length;i++){var e0=pos+segs[i].length; if(off<=e0+1)return segs[i].trim(); pos=e0+3;}}
+        var t0=d.trim(); if(t0.length>=2&&t0.length<=160)return t0;}
+    }catch(e){}
+    var n=el0, k=0; while(n&&n!==document.body&&k<4){var t=(n.textContent||'').replace(/\s+/g,' ').trim(); if(t.length>=2&&t.length<=160)return t; n=n.parentElement; k++;}
+    return '';
+  }
+  document.addEventListener('touchstart',function(e){
+    clearTimeout(tm); if(e.touches.length!==1)return; var t=e.target; if(!t||!t.closest)return;
+    if(t.closest('input,textarea,select,[contenteditable],.msgs,.msg,#printOv .info,[data-nocopy]'))return;
+    sx=e.touches[0].clientX; sy=e.touches[0].clientY;
+    tm=setTimeout(function(){var txt=pick(sx,sy,t); if(!txt)return; swallow=Date.now()+900; copyTxt(txt); try{if(navigator.vibrate)navigator.vibrate(15);}catch(e){}},550);
+  },{passive:true});
+  document.addEventListener('touchmove',function(e){var t=e.touches[0]; if(t&&(Math.abs(t.clientX-sx)>10||Math.abs(t.clientY-sy)>10))clearTimeout(tm);},{passive:true});
+  ['touchend','touchcancel'].forEach(function(n){document.addEventListener(n,function(){clearTimeout(tm);},{passive:true});});
+  document.addEventListener('click',function(e){if(Date.now()<swallow){e.stopPropagation(); e.preventDefault();}},true);
+  document.addEventListener('contextmenu',function(e){if(e.target&&e.target.closest&&!e.target.closest('input,textarea,[contenteditable],.msgs,.msg')){if(Date.now()<swallow+600)e.preventDefault();}});
+})();
+var APPVER='Sidekick 125'; try{themeApply();}catch(e){}
 var KEYNAME='dutybuddy.apikey', inClaude=false;
 function storedKey(){try{return localStorage.getItem(KEYNAME)||'';}catch(e){return '';}}
 function keyOn(){try{return localStorage.getItem('dutybuddy.keyoff')!=='1';}catch(e){return true;}}
