@@ -33,4 +33,11 @@ with sync_playwright() as p:
     res['both']=save('Ling Ling','Ling Ling Bar')
     print(res)
     assert res=={'out':8,'in':12,'other':10,'both':10}, res
+    # 3. manual stock edits are locked: typed "set stock", wine-page Count reason
+    r=pg.evaluate("""()=>{const T=window.__T;const c=T.getS().chats.sofia;const a=T.A.filter(a=>a.pour>0)[0];
+      const it=c.inv.filter(i=>i.qty>0)[0]; const b=it.qty;
+      const m=T.respond(a.id,'change stock of '+it.name+' to '+(b+7)); return [b,it.qty,JSON.stringify(m).slice(0,200)]}""")
+    assert r[0]==r[1], ('TYPED EDIT CHANGED STOCK',r)
+    src=pg.evaluate("()=>document.documentElement.outerHTML.indexOf(\"['count','Count','set']\")")
+    assert src<0, 'wine page still has a manual Count reason'
     print('inventory rule OK',errs)

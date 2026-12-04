@@ -4225,22 +4225,24 @@ function trfMsg(a,c,q){
     trf:{wid:cands[0].id,cands:cands.map(function(x){return x.id;}),qty:q.qty>0?q.qty:1,from:trfOutMatch(q.from),to:trfOutMatch(q.to),note:'',raw:q.name,done:false}};
 }
 /* a transfer changes stock only for our own outlets: out of Ling Ling / Ling Ling Bar takes bottles off, into them adds bottles; between other outlets it is only recorded */
-function trOurs(n){return /^Ling Ling( Bar)?$/.test(String(n||''));}
+function trOurs(n){return /^ling\b/i.test(String(n||'').trim());}
 function trApplyStock(rec){
-  var c=S.chats.sofia, notes=[], fo=trOurs(rec.from), to=trOurs(rec.to); if(!c||fo===to)return notes;
+  var c=S.chats.sofia, notes=[], fo=trOurs(rec.from), to=trOurs(rec.to), n=0; rec.stock='';
+  if(!c||fo===to)return notes;
   var done=false;
   rec.lines.forEach(function(l){
-    var it=null; if(l.code)it=c.inv.filter(function(x){return x.code&&normCode(x.code)===normCode(l.code);})[0]; if(!it&&l.stock)it=c.inv.filter(function(x){return (x.sheet||x.name)===l.stock;})[0]; if(!it)return;
-    if(!done){snap(c); done=true;} var q=+l.qty||0; if(q<=0)return;
-    if(fo){if(it.qty==null){notes.push(it.name+' has no count yet, so its stock was left.'); return;} if(q>it.qty){notes.push('Only '+num(it.qty)+' of '+it.name+' were in stock, so it is now 0.'); q=it.qty;} it.qty-=q; celOutIt(it,q); l.stk=-q;}
-    else{if(it.qty==null)it.qty=0; it.qty+=q; l.stk=q;}
+    var it=null; if(l.code)it=c.inv.filter(function(x){return x.code&&normCode(x.code)===normCode(l.code);})[0]; if(!it&&l.stock)it=c.inv.filter(function(x){return (x.sheet||x.name)===l.stock||nameKey(x.name)===nameKey(l.stock);})[0];
+    if(!it){notes.push('I could not find \u201c'+l.stock+'\u201d in your stock, so its stock did not change.'); return;}
+    var q=+l.qty||0; if(q<=0)return; if(!done){snap(c); done=true;}
+    if(fo){if(it.qty==null||it.qty<=0){notes.push(it.name+' has '+(it.qty==null?'no count':'0')+' in stock, so nothing was taken off.'); return;} if(q>it.qty){notes.push('Only '+num(it.qty)+' of '+it.name+' were in stock, so it is now 0.'); q=it.qty;} it.qty-=q; celOutIt(it,q); l.stk=-q; n++;}
+    else{if(it.qty==null)it.qty=0; it.qty+=q; l.stk=q; n++;}
   });
-  rec.stock=fo?'out':'in'; return notes;
+  if(n)rec.stock=fo?'out':'in'; return notes;
 }
 function trfSave(id,m){
   var c=S.chats[id], x=m.trf, it=c.inv.filter(function(i){return i.id===x.wid;})[0], o=S.chats.omar; if(x.done||!it||!o)return;
   var t=trS(); t.n=(t.n||0)+1; var rec={id:uid(),no:t.n,ts:Date.now(),from:x.from,to:x.to,note:x.note||'',by:(byId[id]&&byId[id].name)||'Sofia',reqr:String(x.reqr||'').trim(),lines:[{code:it.code||'',stock:it.sheet||it.name,menu:(it.sheet&&it.name!==it.sheet)?it.name:'',qty:+x.qty,unit:'btl',man:false}]}; try{if(rec.reqr)localStorage.setItem('dutybuddy.requester',rec.reqr);}catch(e){}
-  var tn=trApplyStock(rec); t.list.unshift(rec); x.done=true; x.no=rec.no; x.res=trNo(rec.no)+': '+num(rec.lines[0].qty)+' × '+it.name+' from '+x.from+' to '+x.to+'. Saved in Settings, Transfers. '+(rec.stock==='out'?'Stock: '+num(rec.lines[0].qty)+' bottles taken off.':rec.stock==='in'?'Stock: '+num(rec.lines[0].qty)+' bottles added.':'Your stock does not change (neither outlet is Ling Ling).')+(tn.length?' '+tn.join(' '):''); save(); refreshChat(id);
+  var tn=trApplyStock(rec); t.list.unshift(rec); x.done=true; x.no=rec.no; x.res=trNo(rec.no)+': '+num(rec.lines[0].qty)+' × '+it.name+' from '+x.from+' to '+x.to+'. Saved in Settings, Transfers. '+(rec.stock==='out'?'Stock: '+num(rec.lines[0].qty)+' bottles taken off.':rec.stock==='in'?'Stock: '+num(rec.lines[0].qty)+' bottles added.':(trOurs(rec.from)===trOurs(rec.to)?'Your stock does not change (neither outlet is Ling Ling, or both are).':'Your stock did not change.'))+(tn.length?' '+tn.join(' '):''); save(); refreshChat(id);
 }
 function respondInner(id,text){
   text=listFix(text);
@@ -5809,7 +5811,7 @@ function bubble0(m){
       var row=el('div','er'), ni=el('input','en'), qi=el('input','eq');
       ni.type='text'; ni.value=r.name; ni.setAttribute('aria-label','Wine name');
       qi.type='text'; qi.inputMode='decimal'; qi.value=r.qty; qi.setAttribute('aria-label','Bottles of '+r.name);
-      if(m.edit.done){ni.disabled=true; qi.disabled=true;}
+      qi.disabled=true; qi.title='Stock numbers change only through sold, add to stock, transfer or a count'; if(m.edit.done){ni.disabled=true;}
       row.appendChild(ni); row.appendChild(qi); ec.appendChild(row); inputs.push({id:r.id,n:ni,q:qi,r:r});
     });
     if(m.edit.done)ec.appendChild(el('p',null,'Sent back.'));
@@ -6224,7 +6226,7 @@ try{setTimeout(function(){snapNow('Opened the app');},6000); document.addEventLi
   document.addEventListener('click',function(e){if(Date.now()<swallow){e.stopPropagation(); e.preventDefault();}},true);
   document.addEventListener('contextmenu',function(e){if(e.target&&e.target.closest&&!e.target.closest('input,textarea,[contenteditable],.msgs,.msg')){if(Date.now()<swallow+600)e.preventDefault();}});
 })();
-var APPVER='Sidekick 130'; try{themeApply();}catch(e){}
+var APPVER='Sidekick 131'; try{themeApply();}catch(e){}
 var KEYNAME='dutybuddy.apikey', inClaude=false;
 function storedKey(){try{return localStorage.getItem(KEYNAME)||'';}catch(e){return '';}}
 function keyOn(){try{return localStorage.getItem('dutybuddy.keyoff')!=='1';}catch(e){return true;}}
@@ -6596,7 +6598,7 @@ function sendGlassEdit(owner,m,inputs){
     var it=c.inv.filter(function(i){return i.id===x.id;})[0]; if(!it)return;
     var nn=x.n.value.trim(), nq=x.q.value.trim(), oq=it.qty, did=false;
     if(nn&&nn!==it.name){it.name=nn; did=true;}
-    if(nq!==''){var q=parseFloat(nq.replace(',','.')); if(isNaN(q)||q<0)bad.push(it.name); else if(q!==it.qty){it.qty=q; if(oq!=null)it.open=0; did=true;}}
+    /* RULE: stock numbers are not edited here */
     x.r.name=x.n.value; x.r.qty=x.q.value;
     if(did)ch.push({it:it,oq:oq});
   });
@@ -7818,9 +7820,9 @@ function renderOff(id){
     g[t].forEach(function(it){
       var row=el('div','wr'), sw=el('div','sw'), ni=mkInput('',it.name,'Wine name'); sw.appendChild(ni); sw.appendChild(stockNameLine(it)); nameChev(c,it,sw,ni);
       ni.addEventListener('change',function(){if(ni.value.trim()){it.name=cap(ni.value.trim()); dsave();} else ni.value=it.name;});
-      var qi=mkInput('pi',countStr(c,it),'Count of '+it.name,'decimal'); qi.placeholder='Count';
+      var qi=mkInput('pi',countStr(c,it),'Count of '+it.name,'decimal'); qi.placeholder='Count'; qi.disabled=true; qi.title='Stock numbers change only through sold, add to stock, transfer or a count';
       qi.addEventListener('change',function(){
-        var v=qi.value.trim();
+        var v=qi.value.trim(); return; /* RULE: read-only */
         if(v===''){it.qty=null; it.open=0; dsave(); return;}
         var q=parseCount(v); if(q==null||q<0){toast('Use a number like 12, 12+43 or 12.4.'); qi.value=countStr(c,it); return;}
         var sp=splitCount(q,glassesPer(c,it)); it.qty=sp.qty; it.open=sp.open; dsave(); qi.value=countStr(c,it);
@@ -10329,6 +10331,7 @@ function mcMake(c,q){
 var CHG_FIELDS=[[/^match(?:es|ing)?$/,'match','match'],[/^(?:stock\s*)?code$|^stock\s*(?:number|no)$|^sku$/,'code','stock code'],[/^stock\s*name$|^sheet\s*name$/,'sheet','stock name'],[/^(?:menu\s*|wine\s*)?name$/,'name','menu name'],[/^vintage$|^year$/,'vintage','vintage'],[/^cost(?:\s*price)?$/,'cost','cost'],[/^glass\s*price$|^price\s*(?:by|per)\s*(?:the\s*)?glass$/,'gprice','glass price'],[/^(?:bottle\s*|menu\s*)?price$/,'price','bottle price'],[/^(?:stock|qty|quantity|count|stock\s*count|stock\s*level|bottles)$/,'qty','stock'],[/^(?:bottle\s*)?size$/,'size','bottle size'],[/^micros\b.*$|^type$|^category$|^glass\s*size.*$/,'edit','details']];
 function chgCur(it,f){var v={code:it.code,sheet:it.sheet,name:it.name,cost:it.cost>0?fm2(it.cost)+' AED':'',gprice:pnum(it.gprice)>0?fm2(pnum(it.gprice))+' AED':'',price:pnum(it.price)>0?fm2(pnum(it.price))+' AED':'',qty:it.qty!=null?num(it.qty):'',size:it.size?it.size+' ml':'',vintage:((it.name||'').match(/\b(?:19|20)\d{2}\b|\bNV\b/g)||[]).slice(-1)[0]||''}[f]; return v||'nothing yet';}
 function chgApply(a,c,it,f,v,ns){var _lk=(f!=='qty')?qtyLock(c):null;
+  if(f==='qty')return {err:'Stock numbers change only through sold, add to stock, transfer, or a count / Excel import. Say for example \u201cX sold\u201d, \u201cX x 3 add to stock\u201d or \u201cX x 2 transfer\u201d.'};
   v=String(v).trim().replace(/^[“"']|[”"']$/g,''); var lab=(CHG_FIELDS.filter(function(x){return x[1]===f;})[0]||[])[2]||f, old=chgCur(it,f);
   if(f==='cost'||f==='price'||f==='gprice'||f==='qty'||f==='size'){
     var n=parseFloat(v.replace(',','.').replace(/[^\d.]/g,'')); if(isNaN(n)||n<0)return {err:'I need a number for the '+lab+'.'};
@@ -14185,7 +14188,7 @@ TILEICON.cellar='<path d="M9 2h6v5l2 3v11a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V10l2-3V2
 function wineChatId(c){var k=null; Object.keys(S.chats).forEach(function(i){if(S.chats[i]===c)k=i;}); return k;}
 function wineClose(){var o=document.getElementById('winePg'); if(o)o.remove();}
 function winePrice(it){var p=pnum(it.price); return p?fm2(p)+' AED':'–';}
-function wineReasons(){return [['sold','Sold','out'],['waste','Waste','out'],['flat','Flat','out'],['used','Used','out'],['in','Received','in'],['count','Count','set']];}
+function wineReasons(){return [['sold','Sold','out'],['waste','Waste','out'],['flat','Flat','out'],['used','Used','out'],['in','Received','in']];}
 function wineQty(c,it,done){
   fpSheet(it.name,function(bx,close){
     bx.appendChild(Object.assign(el('div',null,'What happened?'),{style:'color:var(--muted);font-size:12.5px;margin:-4px 0 10px'}));
