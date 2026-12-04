@@ -4215,7 +4215,7 @@ function trfParse(a,c,text){
   return {name:name,qty:q?parseFloat(String(q).replace(',','.')):1,from:fr,to:to};
 }
 function trfOutMatch(v){
-  if(!v)return ''; var t=trS(), k=foldS(v); if(!k)return ''; var hit=t.outlets.filter(function(o){var n=foldS(o.n); return n===k||n.indexOf(k)>-1||k.indexOf(n)>-1;})[0]; return hit?hit.n:'';
+  if(!v)return ''; var t=trS(), k=foldS(v).replace(/[^a-z0-9]/g,''); if(!k)return ''; var AL={royaltyroom:'theroyaltearoom',royalroom:'theroyaltearoom',royaltearoom:'theroyaltearoom',tearoom:'theroyaltearoom',element:'elements',gardenbar:'thegardenbar',adrians:'adrianskitchen',lamar:'lamarbygastonacurio',ling:'lingling'}; if(AL[k])k=AL[k]; var hit=t.outlets.filter(function(o){var n=foldS(o.n).replace(/[^a-z0-9]/g,''); return n===k;})[0]||t.outlets.filter(function(o){var n=foldS(o.n).replace(/[^a-z0-9]/g,''); return k.length>=4&&(n.indexOf(k)>-1||k.indexOf(n)>-1);})[0]; return hit?hit.n:'';
 }
 function trfMsg(a,c,q){
   var ms=resolve(c.inv,q.name); if(!ms.length){var am=autoMatch(c.inv,q.name,idfWeights(c.inv)); if(am&&am.item)ms=[am.item];}
@@ -6209,7 +6209,7 @@ try{setTimeout(function(){snapNow('Opened the app');},6000); document.addEventLi
   document.addEventListener('click',function(e){if(Date.now()<swallow){e.stopPropagation(); e.preventDefault();}},true);
   document.addEventListener('contextmenu',function(e){if(e.target&&e.target.closest&&!e.target.closest('input,textarea,[contenteditable],.msgs,.msg')){if(Date.now()<swallow+600)e.preventDefault();}});
 })();
-var APPVER='Sidekick 127'; try{themeApply();}catch(e){}
+var APPVER='Sidekick 128'; try{themeApply();}catch(e){}
 var KEYNAME='dutybuddy.apikey', inClaude=false;
 function storedKey(){try{return localStorage.getItem(KEYNAME)||'';}catch(e){return '';}}
 function keyOn(){try{return localStorage.getItem('dutybuddy.keyoff')!=='1';}catch(e){return true;}}
@@ -11894,9 +11894,9 @@ function cxMod(who,title,list){
 }
 cxMod('james','Bar costs','Bar'); cxMod('sofia','Wine costs','Wine'); cxMod('elena','Floor costs','Floor');
 /* ===== Transfers (Omar / Purchasing) ===== */
-var TR_OUT=[['Atlantis The Royal',['Ling Ling','Estiatorio Milos','Dinner by Heston Blumenthal','Nobu by the Beach','Bread Street Kitchen','Cloud 22','Seafire Steakhouse','Il Ristorante Niko Romito','Carbon']],['Atlantis The Palm',['Nobu','Ossiano','Ronda Locatelli','Dynamite Kitchen']],['Central',['Main Store','Beverage Store','Kitchen Store']]];
+var TR_OUT=[['Atlantis The Royal',['Ling Ling','Estiatorio Milos','Dinner by Heston Blumenthal','Nobu by the Beach','Bread Street Kitchen','Cloud 22','Seafire Steakhouse','Il Ristorante Niko Romito','Carbon','The Royal Tearoom','Elements','The Garden Bar',"Adrian's Kitchen",'La Mar by Gast\u00f3n Acurio']],['Atlantis The Palm',['Nobu','Ossiano','Ronda Locatelli','Dynamite Kitchen']],['Central',['Main Store','Beverage Store','Kitchen Store']]];
 var TRV={q:'',err:'',del:0};
-function trS(){var c=S.chats.omar; var t=c.tr; if(!t||typeof t!=='object')t=c.tr={}; if(!Array.isArray(t.outlets)){t.outlets=[]; TR_OUT.forEach(function(g){g[1].forEach(function(n){t.outlets.push({n:n,g:g[0]});});});} if(!Array.isArray(t.list))t.list=[]; if(!t.n)t.n=t.list.reduce(function(m,x){return Math.max(m,x.no||0);},0); return t;}
+function trS(){var c=S.chats.omar; var t=c.tr; if(!t||typeof t!=='object')t=c.tr={}; if(!Array.isArray(t.outlets)){t.outlets=[]; TR_OUT.forEach(function(g){g[1].forEach(function(n){t.outlets.push({n:n,g:g[0]});});});} TR_OUT.forEach(function(g){g[1].forEach(function(n){if(!t.outlets.some(function(o){return o.n===n;}))t.outlets.push({n:n,g:g[0]});});}); if(!Array.isArray(t.list))t.list=[]; if(!t.n)t.n=t.list.reduce(function(m,x){return Math.max(m,x.no||0);},0); return t;}
 function trDraft(){var t=trS(); if(!t.draft)t.draft={from:'',to:'',note:'',lines:[]}; return t.draft;}
 function trPool(){
   var seen={}, out=[];
