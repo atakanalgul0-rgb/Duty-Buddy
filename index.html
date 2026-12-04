@@ -4202,6 +4202,33 @@ function notUnderstood(a,c){
   var ex=['5 bottles of '+n0+' and 4 of '+n1+', add','3 '+n2+', sold','6 '+n0+', order list'];
   return {text:'I could not find an amount and a wine name in that. Please say it like this. Tap an example to copy it into the message box, then change the names and numbers.',sug:ex.map(function(x){return {label:x,text:x,fill:true};})};
 }
+/* ===== typed transfer: "Wine x 2 transfer" -> card: which wine, how many, FROM outlet, TO outlet ===== */
+function trfParse(a,c,text){
+  if(!(a.pour>0||a.stock)||!c.inv.length)return null;
+  var t=String(text).trim().replace(/[.!\s]+$/,''); if(/\n/.test(t)||t.length>160||/\?/.test(t))return null;
+  var fr=null, to=null, fm=t.match(/\s+from\s+(.+?)\s+to\s+(.+)$/i); if(fm){fr=fm[1]; to=fm[2]; t=t.slice(0,fm.index);}
+  var m=t.match(/^(?:please\s+)?(?:transfer(?:red)?|move|send)\s+(?:(\d+(?:[.,]\d+)?)\s*(?:bottles?|btls?|x)?\s+)?(.+?)(?:\s+(?:x|×)\s*(\d+(?:[.,]\d+)?))?$/i), name, q;
+  if(m&&/^(?:transfer(?:red)?)\b/i.test(t)){name=m[2]; q=m[1]||m[3];}
+  else{var m2=t.match(/^(.+?\S)\s+(?:(?:x|×)\s*)?(\d+(?:[.,]\d+)?)?\s*(?:bottles?|btls?)?\s*transfer(?:red)?(?:\s+(?:x\s*)?(\d+(?:[.,]\d+)?))?$/i); if(!m2)return null; name=m2[1]; q=m2[2]||m2[3];}
+  name=String(name||'').replace(/[\s,x×]+$/i,'').trim(); if(!/[a-zà-ɏ]{2}|\d{4,}/i.test(name))return null;
+  if(/\b(report|summary|list|show|how|what|which|history|recent)\b/i.test(name))return null;
+  return {name:name,qty:q?parseFloat(String(q).replace(',','.')):1,from:fr,to:to};
+}
+function trfOutMatch(v){
+  if(!v)return ''; var t=trS(), k=foldS(v); if(!k)return ''; var hit=t.outlets.filter(function(o){var n=foldS(o.n); return n===k||n.indexOf(k)>-1||k.indexOf(n)>-1;})[0]; return hit?hit.n:'';
+}
+function trfMsg(a,c,q){
+  var ms=resolve(c.inv,q.name); if(!ms.length){var am=autoMatch(c.inv,q.name,idfWeights(c.inv)); if(am&&am.item)ms=[am.item];}
+  var cands=ms.slice(0,6); if(!cands.length)cands=searchPool(c.inv,q.name,6);
+  if(!cands.length)return {text:'I do not have “'+q.name+'” in my list, so I cannot start a transfer. Add it first, or search the name another way.'};
+  return {text:'Transfer: '+(cands.length===1||ms.length===1?'check the wine, the amount, and say from which outlet to which outlet.':'which wine? Then say from which outlet to which outlet.'),
+    trf:{wid:cands[0].id,cands:cands.map(function(x){return x.id;}),qty:q.qty>0?q.qty:1,from:trfOutMatch(q.from),to:trfOutMatch(q.to),note:'',raw:q.name,done:false}};
+}
+function trfSave(id,m){
+  var c=S.chats[id], x=m.trf, it=c.inv.filter(function(i){return i.id===x.wid;})[0], o=S.chats.omar; if(x.done||!it||!o)return;
+  var t=trS(); t.n=(t.n||0)+1; var rec={id:uid(),no:t.n,ts:Date.now(),from:x.from,to:x.to,note:x.note||'',by:(byId[id]&&byId[id].name)||'Sofia',lines:[{code:it.code||'',stock:it.sheet||it.name,menu:(it.sheet&&it.name!==it.sheet)?it.name:'',qty:+x.qty,unit:'btl',man:false}]};
+  t.list.unshift(rec); x.done=true; x.no=rec.no; x.res=trNo(rec.no)+': '+num(rec.lines[0].qty)+' × '+it.name+' from '+x.from+' to '+x.to+'. Saved in Transfers (Omar). Your stock count does not change.'; save(); refreshChat(id);
+}
 function respondInner(id,text){
   text=listFix(text);
   var a=byId[id], c=S.chats[id];
@@ -4228,9 +4255,11 @@ function respondInner(id,text){
     return [{text:'How many for '+(it0?it0.name+(it0.code?' ('+it0.code+')':''):ref)+'? Tap an amount, or type any number.',sug:qs.slice(0,6).map(function(n){return {label:verb+' '+n,text:verb+' '+n+' '+ref};})}];
   }
   if(/^(undo|revert)\b/i.test(first))return [doUndo(a,c)];
+  /* RULE (never change): "Wine x 2 transfer" always asks FROM which outlet TO which outlet, in a card in the chat. Transfers are between outlets, never between shelves. */
+  var trq=trfParse(a,c,text); if(trq)return [trfMsg(a,c,trq)];
   /* RULE (never change): a typed stock command such as "Wine name x 1 sold" is ALWAYS a stock change, never a report or a question. It is handled before every report handler. */
   if((a.pour>0||a.stock)&&c.inv.length&&!isQuestion(first)&&lines.length===1){
-    var trl=text.trim().match(/^([^\n?]*?\S)\s+(sold|used|served|consumed|wasted|flat|removed?|add(?:ed)?|received?|delivered|restock(?:ed)?|arrived)\s*[.!]?$/i);
+    var trl=text.trim().match(/^([^\n?]*?\S)\s+(sold|used|served|consumed|wasted|flat|removed?|add(?:ed)?(?:\s+(?:in|into|to)(?:\s+the)?\s+stock)?|received?|delivered|restock(?:ed)?|arrived)\s*[.!]?$/i);
     if(trl&&/[a-z\u00e0-\u024f]{2}/i.test(trl[1])&&!/\b(report|summary|summari[sz]e|list|show|how|what|which|week|month|year|weekly|monthly|total|all)\b/i.test(trl[1])){
       var pvm0=/^(sold|used|served|consumed|wasted|flat|removed?)$/i.test(trl[2])?'sub':'add', pvr0=previewChange(a,c,text.trim().replace(/[.!\s]+$/,''),pvm0); if(pvr0)return [pvr0];
     }
@@ -4464,6 +4493,7 @@ function needsRules(a,c,text){
   var lines=text.split(/\n+/).map(function(x){return x.trim();}).filter(Boolean), first=lines[0]||'';
   if(/^(undo|revert|help|commands)\b/i.test(first)||first==='?')return true;
   if(/^\s*(?:save|confirm|keep)\s+(?:these|the)(?:\s+file)?\s+costs?\s*$|^\s*discard the file\s*$|^\s*use the file as\b/i.test(text))return true;
+  if(trfParse(a,c,text))return true;
   if(wrepIntent(a,c,text))return true;
   if((RPCAT.test(text.toLowerCase())&&text.length<90)||prepIntent(a,c,text))return true;
   if(extraIntent(a,c,text))return true;
@@ -5853,6 +5883,24 @@ function bubble0(m){
     }
     d.appendChild(pc);
   }
+  if(m.trf){
+    var tid=m.who||cur, tc=S.chats[tid], tx=m.trf, tcd=el('div','ec');
+    if(tx.done)tcd.appendChild(el('p',null,tx.res||'Done.'));
+    else{
+      var ws=el('select','cgs'); ws.setAttribute('aria-label','Wine to transfer'); tx.cands.forEach(function(i){var w=tc.inv.filter(function(z){return z.id===i;})[0]; if(!w)return; var o=el('option',null,(w.code?w.code+' \u00b7 ':'')+w.name); o.value=w.id; if(w.id===tx.wid)o.selected=true; ws.appendChild(o);}); ws.addEventListener('change',function(){tx.wid=ws.value; save();}); tcd.appendChild(ws);
+      var sr=el('div','er'); sr.style.cssText='margin-top:6px;gap:6px;flex-wrap:nowrap'; var si=el('input','eq'); si.type='text'; si.placeholder='Search your stock'; si.setAttribute('aria-label','Search stock to transfer'); si.style.cssText='flex:1;min-width:0'; var sl=el('div'); sl.style.marginTop='4px';
+      function dsr(){sl.textContent=''; var qq=si.value.trim(); if(!qq)return; searchPool(tc.inv,qq,6).forEach(function(w){var b=el('button','lnk',(w.code?w.code+' \u00b7 ':'')+w.name); b.type='button'; b.style.cssText='display:block;width:100%;text-align:left;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;padding:7px 9px;margin-top:4px;font-size:13.5px;min-height:34px'; b.addEventListener('click',function(){if(tx.cands.indexOf(w.id)<0)tx.cands.unshift(w.id); tx.wid=w.id; save(); refreshChat(tid);}); sl.appendChild(b);});}
+      si.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault(); dsr();}}); sr.appendChild(si); sr.appendChild(mkBtn('Search','ghost sm',dsr)); tcd.appendChild(sr); tcd.appendChild(sl);
+      var qr=el('div','er'); qr.style.cssText='margin-top:8px;align-items:center;gap:6px'; qr.appendChild(el('span',null,'Bottles')); var qi=el('input','cgi'); qi.type='text'; qi.inputMode='decimal'; qi.value=num(tx.qty); qi.setAttribute('aria-label','Bottles to transfer'); qi.addEventListener('input',function(){tx.qty=parseFloat(String(qi.value).replace(',','.'))||0; save();});
+      var mn2=mkBtn('\u2212','ghost sm',function(){tx.qty=Math.max(0,(+tx.qty||0)-1); qi.value=num(tx.qty); save();}), pl2=mkBtn('+','ghost sm',function(){tx.qty=(+tx.qty||0)+1; qi.value=num(tx.qty); save();}); qr.appendChild(mn2); qr.appendChild(qi); qr.appendChild(pl2); tcd.appendChild(qr);
+      tcd.appendChild(trOutSel('FROM which outlet?',tx.from,function(v){tx.from=v; save();})); tcd.appendChild(trOutSel('TO which outlet?',tx.to,function(v){tx.to=v; save();}));
+      var ni=el('input','eq'); ni.type='text'; ni.placeholder='Note (optional)'; ni.value=tx.note||''; ni.style.cssText='width:100%;margin-top:8px'; ni.addEventListener('input',function(){tx.note=ni.value; save();}); tcd.appendChild(ni);
+      var er=el('div'); er.style.cssText='color:#A32818;font-size:13px;margin-top:6px'; var tb=el('div','btns');
+      tb.appendChild(mkBtn('Save transfer','',function(){var msg=!tx.wid?'Choose the wine.':!(+tx.qty>0)?'Enter how many bottles.':!tx.from?'Choose the FROM outlet.':!tx.to?'Choose the TO outlet.':tx.from===tx.to?'FROM and TO are the same outlet.':''; if(msg){er.textContent=msg; return;} trfSave(tid,m);}));
+      tb.appendChild(mkBtn('Cancel','ghost',function(){tx.done=true; tx.res='Transfer cancelled.'; save(); refreshChat(tid);})); tcd.appendChild(tb); tcd.appendChild(er);
+    }
+    d.appendChild(tcd);
+  }
   if(m.seat){
     var sid=m.who||cur, c3=S.chats[sid], R3=rsv(c3), sc3=el('div','ec'), sk=m.seat;
     var fin=function(res){sk.done=true; sk.res=res; save(); refreshChat(sid);};
@@ -6161,7 +6209,7 @@ try{setTimeout(function(){snapNow('Opened the app');},6000); document.addEventLi
   document.addEventListener('click',function(e){if(Date.now()<swallow){e.stopPropagation(); e.preventDefault();}},true);
   document.addEventListener('contextmenu',function(e){if(e.target&&e.target.closest&&!e.target.closest('input,textarea,[contenteditable],.msgs,.msg')){if(Date.now()<swallow+600)e.preventDefault();}});
 })();
-var APPVER='Sidekick 126'; try{themeApply();}catch(e){}
+var APPVER='Sidekick 127'; try{themeApply();}catch(e){}
 var KEYNAME='dutybuddy.apikey', inClaude=false;
 function storedKey(){try{return localStorage.getItem(KEYNAME)||'';}catch(e){return '';}}
 function keyOn(){try{return localStorage.getItem('dutybuddy.keyoff')!=='1';}catch(e){return true;}}

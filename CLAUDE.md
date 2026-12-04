@@ -12,5 +12,8 @@ These rules never change. The design may change, the logic may not.
    - Code: `stockPlanApply`, `doChange0` (`sellGlasses`), Micros card (`l.gl`).
    - Guard test: `tests/glass-rule.py`. Run it before every release that touches sales or stock.
 
-2. **A typed stock command is always a stock command.** "Wine name x 1 sold", "sold 2 Wine", "Wine sold" typed to Sofia must always produce the stock change card. It must never turn into a sales report, a question or a search. Real reports need an explicit cue (report, summary, list, show, last week/month, a date range). The check sits in `respondInner` before every report handler (`handleRx`, `handleWrep`, `handlePrep`).
+2. **A typed stock command is always a stock command.** "Wine name x 1 sold", "sold 2 Wine", "Wine sold", "Wine x 3 add to stock", "Wine x 3 received" typed to Sofia must always produce the stock change card. It must never turn into a sales report, a question or a search. Real reports need an explicit cue (report, summary, list, show, last week/month, a date range). The check sits in `respondInner` before every report handler (`handleRx`, `handleWrep`, `handlePrep`).
    - Guard test: `tests/typed-sold.py`. Run it before every release that touches typed commands, reports or matching.
+
+3. **Transfer is between outlets, never between shelves.** "Wine x 2 transfer" (also "transfer 2 Wine", with or without "from X to Y") typed to Sofia must always open a card in the chat that shows the matched wine, the bottle count, and asks **FROM which outlet** and **TO which outlet** (Atlantis The Royal restaurants, Atlantis The Palm, Central stores). Save is blocked until both outlets are chosen and different. It saves a record in Omar's Transfers list (`trfParse`, `trfMsg`, `trfSave`). Moving bottles between cellar shelves is a different feature (`celMoveSheet`) and must never be triggered by the word "transfer".
+   - Guard test: `tests/transfer-rule.py`.
