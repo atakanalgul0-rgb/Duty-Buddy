@@ -2507,6 +2507,10 @@ async function pdfFromBlocks(blocks,dateTxt){
       else g.fillText(t,W/2,y+26); y+=42;}); y+=8;}
     else if(b.t==='note'){g.fillStyle='#777'; g.font='26px '+FF; g.fillText(b.x,W/2,y+24); y+=56;}
     else if(b.t==='thead'){g.fillStyle='#555'; g.font='bold 22px '+FF; g.textAlign='left'; g.fillText('STOCK CODE',100,y+20); g.fillText('STOCK NAME',350,y+20); g.textAlign='right'; g.fillText('ORDER QTY',W-100,y+20); g.fillStyle='#bbb'; g.fillRect(90,y+34,W-180,2); y+=60;}
+    else if(b.t==='phead'){g.fillStyle='#555'; g.font='bold 22px '+FF; g.textAlign='left'; g.fillText('WINE',100,y+20); g.textAlign='right'; g.fillText('IN STOCK',W-330,y+20); g.fillText('PAR',W-215,y+20); g.fillText('ORDER',W-100,y+20); g.fillStyle='#bbb'; g.fillRect(90,y+34,W-180,2); y+=60;}
+    else if(b.t==='prow'){g.font='bold 27px '+FF; var pn=wrap(b.a,640); g.font='19px '+FF; var ps=wrap(b.s||'',640), ph=pn.length*35+(ps.length?ps.length*25+4:0); if(y+ph>H-140){head();}
+      g.fillStyle='#111'; g.textAlign='left'; g.font='bold 27px '+FF; pn.forEach(function(t,i){g.fillText(t,100,y+26+i*35);}); g.font='19px '+FF; g.fillStyle='#777'; ps.forEach(function(t,i){g.fillText(t,100,y+26+pn.length*35-6+i*25);});
+      g.fillStyle='#111'; g.textAlign='right'; g.font='26px '+FF; g.fillText(String(b.h==null?'':b.h),W-330,y+26); g.fillText(String(b.p==null?'':b.p),W-215,y+26); g.font='bold 30px '+FF; g.fillText(String(b.c),W-100,y+26); g.fillStyle='#ddd'; g.fillRect(90,y+ph+8,W-180,1); y+=ph+24;}
     else if(b.t==='row'){g.font='26px '+FF; g.fillStyle='#111'; var nl=wrap(b.b,W-620), hh=Math.max(1,nl.length)*34; if(y+hh>H-140){head(); g.font='26px '+FF;} g.fillStyle='#111'; g.textAlign='left'; g.fillText(b.a,100,y+24); nl.forEach(function(t,i){g.fillText(t,350,y+24+i*34);}); g.textAlign='right'; g.font='bold 28px '+FF; g.fillText(String(b.c),W-100,y+24); g.fillStyle='#ddd'; g.fillRect(90,y+hh+8,W-180,1); y+=hh+22;}
   });
   var jp=[]; for(var i=0;i<pages.length;i++){var bl=await new Promise(function(r){pages[i].toBlob(r,'image/jpeg',0.92);}); jp.push(new Uint8Array(await bl.arrayBuffer()));}
@@ -2528,10 +2532,11 @@ async function lstPdf(rows,which){
   var d=new Date();
   try{var res=await pdfFromBlocks(bl,dayLongTxt()+' · '+pad2(d.getHours())+':'+pad2(d.getMinutes())); pdfShow('86/85 list','86-85 list '+tdy()+'.pdf',res);}catch(e){toast('Could not make the PDF.');}
 }
+function ordSub(l){var sn=l.sheet||l.name||''; return [l.code?'Stock code '+l.code:'',sn].filter(Boolean).join('  \u00b7  ');}
 async function orderPdf(c,lines){
   var ls=lines.filter(function(l){return l.qty>0;}); if(!ls.length){toast('There is nothing to put in the PDF.'); return;}
-  var bl=[{t:'thead'}]; ls.forEach(function(l){bl.push({t:'row',a:l.code||'',b:l.sheet||l.name,c:num(l.qty)});});
-  try{var res=await pdfFromBlocks(bl,'Order list · '+dayLongTxt()); pdfShow('Order list','Order list '+tdy()+'.pdf',res);}catch(e){toast('Could not make the PDF.');}
+  var bl=[{t:'phead'}]; ls.forEach(function(l){var it=(c.inv||[]).filter(function(x){return (l.id&&x.id===l.id)||(l.code&&x.code===l.code);})[0]||{}; bl.push({t:'prow',a:l.name||it.name||'',s:ordSub({code:l.code||it.code,sheet:l.sheet||it.sheet,name:l.name||it.name}),h:l.have!=null&&l.have!==''?l.have:(it.qty!=null?num(it.qty):''),p:l.par!=null?num(l.par):(it.pmax>0?num(it.pmax):''),c:num(l.qty)});});
+  try{var res=await pdfFromBlocks(bl,'Order list \u00b7 '+dayLongTxt()); pdfShow('Order list','Order list '+tdy()+'.pdf',res);}catch(e){toast('Could not make the PDF.');}
 }
 var FILL8685={list:1,lists:1,send:1,me:1,show:1,give:1,the:1,my:1,a:1,please:1,pls:1,plz:1,and:1,or:1,to:1,only:1,now:1,get:1,can:1,could:1,you:1,i:1,want:1,need:1,pdf:1,create:1,make:1,both:1,also:1,with:1,for:1,today:1,wine:1,wines:1,of:1,what:1,is:1,are:1,sofia:1,hey:1,hi:1,by:1,email:1,mail:1,share:1};
 function is8685Text(text){
@@ -5501,8 +5506,14 @@ function specialsSheet(){
     draw();
   });
 }
+function parSet(c){return (c.inv||[]).some(function(i){return i.pmax>0;});}
 function smartSug(){
   var a=byId.sofia, c=S.chats.sofia, cut=Date.now()-30*864e5, sold={}; (c.log||[]).forEach(function(e){if(e.kind!=='out'||e.ts<cut)return; (e.lines||[]).forEach(function(l){sold[l.name]=(sold[l.name]||0)+(parseFloat(l.qty)||0);});});
+  if(parSet(c)){
+    /* RULE: par level = the most we want on the shelf. Below it, order the difference (minus what is already on order). */
+    var out=[]; c.inv.forEach(function(i){if(!(i.pmax>0)||i.qty==null||i.qty>=i.pmax)return; var wt=ordWait(c,i), q=Math.ceil(i.pmax-i.qty-wt-1e-9); if(q<=0)return; out.push({it:i,par:i.pmax,wt:wt,s30:sold[i.name]||0,q:q,on:true,max:true});});
+    return out.sort(function(x,y){return (x.it.qty/x.par)-(y.it.qty/y.par);}).slice(0,200);
+  }
   return (c.inv||[]).filter(function(i){return i.qty!=null&&i.qty<=parOf(a,i);}).map(function(i){var par=parOf(a,i), s30=sold[i.name]||0, q=Math.max(par*2-i.qty,Math.ceil(s30/4),1); return {it:i,par:par,s30:s30,q:Math.min(q,36),on:true};}).sort(function(x,y){return (x.it.qty-x.par)-(y.it.qty-y.par);}).slice(0,30);
 }
 
@@ -6264,7 +6275,7 @@ try{setTimeout(function(){snapNow('Opened the app');},6000); document.addEventLi
   document.addEventListener('click',function(e){if(Date.now()<swallow){e.stopPropagation(); e.preventDefault();}},true);
   document.addEventListener('contextmenu',function(e){if(e.target&&e.target.closest&&!e.target.closest('input,textarea,[contenteditable],.msgs,.msg')){if(Date.now()<swallow+600)e.preventDefault();}});
 })();
-var APPVER='Sidekick 133'; try{themeApply();}catch(e){}
+var APPVER='Sidekick 134'; try{themeApply();}catch(e){}
 var KEYNAME='dutybuddy.apikey', inClaude=false;
 function storedKey(){try{return localStorage.getItem(KEYNAME)||'';}catch(e){return '';}}
 function keyOn(){try{return localStorage.getItem('dutybuddy.keyoff')!=='1';}catch(e){return true;}}
@@ -10210,7 +10221,7 @@ MODS.laundry={who:'elena',title:'Laundry',render:function(id,sub,box){
   });
 }};
 
-var MODBTN={karim:[['Staff','staff']],zara:[['Events','events'],['Event menu','evmenu']],marco:[['Chef menu','chefmenu']],omar:[['Price lists','pricelists'],['Transfers','transfers'],['Orders','orders']],james:[['Bar costs','barcosts']],sofia:[['Wine cellar','cellar'],['Wine costs','winecosts'],['Smart order','smartorder'],['Tasting radar','tasting'],['Count mode','count'],['Margin gauge','margin'],['Pairing finder','pairing'],['Scan bottle','scan'],['Glass rotation','glass']],elena:[['Rota','rota'],['Floor plan','floorplan'],['Floor costs','floorcosts'],['Laundry','laundry']],leo:[['Guests','guests'],['Guest moments','moments']],lina:[['Seating plan','seatplan'],['Service timeline','timeline'],['Live floor','livefloor'],['Smart paste','paste']],victor:[['Revenue','revenue'],['Shift report','shift'],['Top sellers','top']],chloe:[['Checklists','checklist']]};
+var MODBTN={karim:[['Staff','staff']],zara:[['Events','events'],['Event menu','evmenu']],marco:[['Chef menu','chefmenu']],omar:[['Price lists','pricelists'],['Transfers','transfers'],['Orders','orders']],james:[['Bar costs','barcosts']],sofia:[['Wine cellar','cellar'],['Wine costs','winecosts'],['Par level','parlevel'],['Smart order','smartorder'],['Tasting radar','tasting'],['Count mode','count'],['Margin gauge','margin'],['Pairing finder','pairing'],['Scan bottle','scan'],['Glass rotation','glass']],elena:[['Rota','rota'],['Floor plan','floorplan'],['Floor costs','floorcosts'],['Laundry','laundry']],leo:[['Guests','guests'],['Guest moments','moments']],lina:[['Seating plan','seatplan'],['Service timeline','timeline'],['Live floor','livefloor'],['Smart paste','paste']],victor:[['Revenue','revenue'],['Shift report','shift'],['Top sellers','top']],chloe:[['Checklists','checklist']]};
 function modTimers(){try{hrCheck();}catch(e){} try{evCheck();}catch(e){} try{chkCheck();}catch(e){}}
 
 /* ---------- MATCHING (Micros button name <-> stock name <-> menu name) ---------- */
@@ -10889,7 +10900,7 @@ function route(){
   if(MMDIRTY&&MMDH&&location.hash!==MMDH){var tgt=location.hash; location.hash=MMDH; mmAsk('You have changes that are not saved. Leave anyway?','Leave','Stay',function(){MMIMP=(/-match-import$/.test(MMDH)?null:MMIMP); mmDirty(false); location.hash=tgt;}); return;}
   closeAllOverlays();
   try{rsRestore();}catch(e){}
-  var h=location.hash.replace('#',''), m=h.match(/^([a-z]+)-info$/), gm=h.match(/^([a-z]+)-glass$/), wm=h.match(/^([a-z]+)-wines$/), om=h.match(/^([a-z]+)-off$/), sm=h.match(/^([a-z]+)-stock$/), lm=h.match(/^([a-z]+)-lib$/), rm2=h.match(/^([a-z]+)-recipes$/), sg2=h.match(/^([a-z]+)-seating$/), rp2=h.match(/^([a-z]+)-reports$/), wr2=h.match(/^([a-z]+)-wrep$/), pr2=h.match(/^([a-z]+)-prep$/), cm2=h.match(/^([a-z]+)-cmpr$/), cr2=h.match(/^([a-z]+)-crep$/), md=h.match(/^([a-z]+)-(staff|events|evmenu|chefmenu|pricelists|transfers|barcosts|winecosts|floorcosts|floorplan|seatplan|rota|laundry|cellar|guests|gprof|revenue|checklist|match|todo|preshift|timeline|shift|smartorder|livefloor|tasting|count|margin|paste|pairing|moments|top|orders|scan|glass)(?:-([a-z0-9]+))?$/);
+  var h=location.hash.replace('#',''), m=h.match(/^([a-z]+)-info$/), gm=h.match(/^([a-z]+)-glass$/), wm=h.match(/^([a-z]+)-wines$/), om=h.match(/^([a-z]+)-off$/), sm=h.match(/^([a-z]+)-stock$/), lm=h.match(/^([a-z]+)-lib$/), rm2=h.match(/^([a-z]+)-recipes$/), sg2=h.match(/^([a-z]+)-seating$/), rp2=h.match(/^([a-z]+)-reports$/), wr2=h.match(/^([a-z]+)-wrep$/), pr2=h.match(/^([a-z]+)-prep$/), cm2=h.match(/^([a-z]+)-cmpr$/), cr2=h.match(/^([a-z]+)-crep$/), md=h.match(/^([a-z]+)-(staff|events|evmenu|chefmenu|pricelists|transfers|barcosts|winecosts|floorcosts|floorplan|seatplan|rota|laundry|cellar|guests|gprof|revenue|checklist|match|todo|preshift|timeline|shift|smartorder|parlevel|livefloor|tasting|count|margin|paste|pairing|moments|top|orders|scan|glass)(?:-([a-z0-9]+))?$/);
   var bk2=h.match(/^([a-z]+)-bookings$/); var dp=wm||gm||om||sm;
   if(draft&&!(dp&&dp[1]===draft.id)){var had=draft.dirty; discardDraft(true); if(had)toast('Unsaved changes were discarded.');}
   if(md&&byId[md[1]])openMod(md[1],md[2],md[3]||null);
@@ -12478,11 +12489,36 @@ function spCol(r,list){var i=list.indexOf(r); return SP_COL[(i<0?0:i)%SP_COL.len
 function spAt(R,r,T){var s=r.status==='seated'&&r.seatedAt?r.seatedAt:t2m(r.time); return {on:s<=T&&T<s+lsDur(R,r),next:s>T&&s-T<=90};}
 function spMoveSheet(R,hc,r,T,done){fpSheet('Move '+r.name+' ('+r.pax+')',function(bx,close){var all=lsAll(R,r.date||R.date), ops=R.tables.map(function(t){return lsScore(R,all,t,r);}).filter(Boolean).sort(function(a,b){return b.sc-a.sc;});
   if(!ops.length)bx.appendChild(el('p',null,'No free table fits at this time.')); ops.forEach(function(o){var c=lsCap(o.t), b=mkBtn('Table '+o.t.name+' · '+c.norm+(c.max>c.norm?'–'+c.max:'')+' seats'+(o.why.length?' · '+o.why.slice(0,2).join(', '):''),'ghost',function(){r.table=o.t.id; r.pin=true; r.auto=false; r.why='moved by you'; r.warn=r.pax>c.norm?'Over normal seats ('+c.norm+'). Max '+c.max+'.':''; r.alt=[]; save(); close(); done();}); b.style.cssText='display:block;width:100%;margin-bottom:6px;text-align:left'; bx.appendChild(b);});});}
+var PL={q:'',f:'all',n:40};
+MODS.parlevel={who:'sofia',title:'Par level',render:function(id,sub,box){
+  var c=S.chats.sofia, inv=c.inv||[], nset=inv.filter(function(i){return i.pmax>0;}).length;
+  var cd=el('div','card'); cd.appendChild(el('h3',null,'Par level')); cd.appendChild(el('p',null,'Par level is the most bottles you want in stock for each wine. When the stock falls below it, Smart order suggests the difference. Leave it empty for wines you do not reorder. This never changes your stock.')); var cnt=el('p',null,''); cnt.style.fontWeight='700'; cd.appendChild(cnt); box.appendChild(cd);
+  var bar=el('div'); bar.style.cssText='margin:0 var(--gr) 8px var(--gl)'; var si=el('input'); si.type='search'; si.placeholder='Search name or stock code'; si.value=PL.q; si.setAttribute('aria-label','Search wines'); si.style.cssText='width:100%;height:42px;border:1px solid var(--line);border-radius:12px;padding:0 14px;font-size:15px;background:var(--surface);color:var(--ink)'; bar.appendChild(si);
+  var chips=el('div','chips'); chips.style.marginTop='8px'; [['all','All'],['set','Par set'],['unset','No par'],['below','Below par']].forEach(function(f){var b=el('button',PL.f===f[0]?'on':'',f[1]); b.type='button'; b.addEventListener('click',function(){PL.f=f[0]; PL.n=40; renderMod();}); chips.appendChild(b);}); bar.appendChild(chips); box.appendChild(bar);
+  var bk=el('div','btns'); bk.style.margin='0 var(--gr) 8px var(--gl)'; var fill=mkBtn('Set par = today\u2019s stock for wines without par','ghost sm',function(){if(!fill._a){fill._a=true; fill.textContent='Tap again to confirm'; setTimeout(function(){fill._a=false; fill.textContent='Set par = today\u2019s stock for wines without par';},3000); return;} var n=0; inv.forEach(function(i){if(!(i.pmax>0)&&i.qty>0){i.pmax=Math.ceil(i.qty); n++;}}); save(); toast('Par level set for '+n+' wines.'); renderMod();}); bk.appendChild(fill); box.appendChild(bk);
+  var list=el('div'); box.appendChild(list);
+  function upCnt(){nset=inv.filter(function(i){return i.pmax>0;}).length; cnt.textContent=nset+' of '+inv.length+' wines have a par level.';}
+  function draw(){
+    list.textContent=''; var q=foldS(PL.q).trim(), rows=inv.filter(function(i){
+      if(PL.f==='set'&&!(i.pmax>0))return false; if(PL.f==='unset'&&i.pmax>0)return false; if(PL.f==='below'&&!(i.pmax>0&&i.qty!=null&&i.qty<i.pmax))return false;
+      if(!q)return true; return foldS((i.name||'')+' '+(i.sheet||'')+' '+(i.code||'')).indexOf(q)>-1;}).sort(function(x,y){return String(x.name).localeCompare(String(y.name));});
+    rows.slice(0,PL.n).forEach(function(it){
+      var r=el('div','sor'); r.style.cursor='default'; var t=el('div'); t.style.cssText='flex:1;min-width:0'; var nm=el('b',null,it.name); nm.style.cssText='display:block;font-size:14px'; t.appendChild(nm); t.appendChild(el('small',null,(it.code?it.code+' \u00b7 ':'')+'in stock '+(it.qty==null?'no count':num(it.qty)))); r.appendChild(t);
+      var inp=el('input'); inp.type='text'; inp.inputMode='decimal'; inp.placeholder='Par'; inp.value=it.pmax>0?String(it.pmax):''; inp.setAttribute('aria-label','Par level of '+it.name); inp.style.cssText='width:64px;height:40px;text-align:center;border:1px solid var(--line);border-radius:10px;font-size:16px;font-weight:700;background:var(--surface);color:var(--ink)';
+      inp.addEventListener('click',function(e){e.stopPropagation();});
+      inp.addEventListener('change',function(){var v=parseFloat(String(inp.value).replace(',','.')); if(isNaN(v)||v<=0){delete it.pmax; inp.value='';} else{it.pmax=Math.round(v*100)/100; inp.value=String(it.pmax);} save(); upCnt();});
+      r.appendChild(inp); list.appendChild(r);});
+    if(!rows.length)list.appendChild(el('p',null,'No wines match.'));
+    if(rows.length>PL.n){var mb=mkBtn('Show more ('+(rows.length-PL.n)+' left)','ghost',function(){PL.n+=60; draw();}); mb.style.margin='8px var(--gl)'; list.appendChild(mb);}
+  }
+  var tm; si.addEventListener('input',function(){PL.q=si.value; PL.n=40; clearTimeout(tm); tm=setTimeout(draw,160);});
+  upCnt(); draw();
+}};
 MODS.smartorder={who:'sofia',title:'Smart order',render:function(id,sub,box){
-  var L=smartSug(), cd=el('div','card'); cd.appendChild(el('h3',null,'Suggested order')); cd.appendChild(el('p',null,L.length?'Wines at or below their minimum. The amount brings each one back to twice its minimum, or covers a week of sales if that is more. Tap a row to leave it out.':'Nothing is below its minimum right now.')); box.appendChild(cd); if(!L.length)return;
-  var wrap=el('div'); box.appendChild(wrap); var sb=el('div','btns'); sb.style.margin='6px var(--gr) 24px var(--gl)'; var send=mkBtn('','',function(){var ls=L.filter(function(x){return x.on;}); if(!ls.length){toast('Pick at least one wine.'); return;} var txt='Order request from Sofia:\n'+ls.map(function(x){return x.q+' \u00d7 '+x.it.name+(x.it.code?' ('+x.it.code+')':'');}).join('\n'); ordList().push({id:uid(),ts:Date.now(),st:0,lines:ls.map(function(x){return {id:x.it.id,name:x.it.name,q:x.q};})}); push('omar',{from:'me',text:txt}); save(); toast('Sent to Omar.'); location.hash='omar';}); sb.appendChild(send); box.appendChild(sb);
+  var L=smartSug(), cd=el('div','card'); var PM=parSet(S.chats.sofia); cd.appendChild(el('h3',null,'Suggested order')); cd.appendChild(el('p',null,L.length?(PM?'Wines below their par level. Each amount brings the wine back up to its par level, after what is already on order. Tap a row to leave it out.':'Wines at or below their minimum. The amount brings each one back to twice its minimum, or covers a week of sales if that is more. Tap a row to leave it out. Set a par level for each wine in Records > Par level and this list follows it.'):(PM?'Every wine with a par level is at or above it. Nothing to order.':'Nothing is below its minimum right now. Set par levels in Records > Par level.'))); box.appendChild(cd); if(!L.length)return;
+  var wrap=el('div'); box.appendChild(wrap); var sb=el('div','btns'); sb.style.margin='6px var(--gr) 24px var(--gl)'; var send=mkBtn('','',function(){var ls=L.filter(function(x){return x.on;}); if(!ls.length){toast('Pick at least one wine.'); return;} var txt='Order request from Sofia:\n'+ls.map(function(x){return x.q+' \u00d7 '+x.it.name+(x.it.code?' ('+x.it.code+')':'');}).join('\n'); ordList().push({id:uid(),ts:Date.now(),st:0,lines:ls.map(function(x){return {id:x.it.id,name:x.it.name,q:x.q};})}); push('omar',{from:'me',text:txt}); save(); toast('Sent to Omar.'); location.hash='omar';}); sb.appendChild(send); var pdfb=mkBtn('Create PDF','ghost',function(){var ls=L.filter(function(x){return x.on;}); if(!ls.length){toast('Pick at least one wine.'); return;} orderPdf(S.chats.sofia,ls.map(function(x){return {id:x.it.id,name:x.it.name,code:x.it.code||'',sheet:x.it.sheet||'',qty:x.q,have:num(x.it.qty),par:x.par};}));}); sb.appendChild(pdfb); box.appendChild(sb);
   function upd(){var n=L.filter(function(x){return x.on;}).length; send.textContent='Send to Omar \u00b7 '+n+(n===1?' wine':' wines');}
-  L.forEach(function(x,i){var r=el('div','sor on'); r.style.animation='tdin .4s '+(i*.05)+'s cubic-bezier(.2,1,.3,1) both'; var ck=el('span','ck','\u2713'); r.appendChild(ck); var t=el('div'); t.style.cssText='flex:1;min-width:0'; var nm=el('b',null,x.it.name); nm.style.cssText='display:block;font-size:14px'; t.appendChild(nm); t.appendChild(el('small',null,num(x.it.qty)+' left \u00b7 min '+num(x.par)+(x.s30?' \u00b7 sold '+num(x.s30)+' in 30 days':''))); r.appendChild(t);
+  L.forEach(function(x,i){var r=el('div','sor on'); r.style.animation='tdin .4s '+(i*.05)+'s cubic-bezier(.2,1,.3,1) both'; var ck=el('span','ck','\u2713'); r.appendChild(ck); var t=el('div'); t.style.cssText='flex:1;min-width:0'; var nm=el('b',null,x.it.name); nm.style.cssText='display:block;font-size:14px'; t.appendChild(nm); t.appendChild(el('small',null,num(x.it.qty)+' left \u00b7 '+(x.max?'par ':'min ')+num(x.par)+(x.wt?' \u00b7 '+num(x.wt)+' on order':'')+(x.s30?' \u00b7 sold '+num(x.s30)+' in 30 days':''))); r.appendChild(t);
     var st=el('div','st'), mn=el('button',null,'\u2212'), q=el('b',null,String(x.q)), pl=el('button',null,'+'); mn.type='button'; pl.type='button'; [mn,pl].forEach(function(b){b.addEventListener('click',function(e){e.stopPropagation();});}); mn.addEventListener('click',function(){x.q=Math.max(1,x.q-1); q.textContent=x.q;}); pl.addEventListener('click',function(){x.q+=1; q.textContent=x.q;}); st.appendChild(mn); st.appendChild(q); st.appendChild(pl); r.appendChild(st);
     r.addEventListener('click',function(){x.on=!x.on; r.classList.toggle('on',x.on); upd();}); wrap.appendChild(r);});
   upd();
