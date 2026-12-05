@@ -1124,7 +1124,7 @@ function serial(){
     Object.keys(S.chats).forEach(function(id){
       var c=S.chats[id];
       o.chats[id]={rev:c.rev||0,noMenu:c.noMenu,recipes:c.recipes||[],log:c.log||[],rsv:c.rsv||null,staff:c.staff||[],events:c.events||[],guests:c.guests||[],sales:c.sales||[],costs:c.costs||[],chkCfg:c.chkCfg||null,chkDay:c.chkDay||{},todo:c.todo||[],rem:c.rem||[],evmenus:c.evmenus||[],cx:c.cx||[],fp:c.fp||{days:{},cur:''},cellar:c.cellar||null,stk:c.stk||null,rota:c.rota||null,laundry:c.laundry||null,puPend:c.puPend||null,evDraft:c.evDraft||null,menuSnap:c.menuSnap||null,cmenu:c.cmenu||null,asked:c.asked||{},starterV:c.starterV||0,glassFix:c.glassFix||0,inv:c.inv,undo:c.undo,unread:c.unread,pour:c.pour,low:c.low,ml:c.ml,pool:c.pool,alias:c.alias,micros:c.micros||{},mm:c.mm||null,pendingText:c.pendingText,base:c.base||null,sheets:c.sheets||[],sheetUse:c.sheetUse||null,countPend:c.countPend||null,quiz:c.quiz,quizOff:c.quizOff,instr:c.instr,kb:c.kb,costList:c.costList||null,tr:c.tr||null,lg:c.lg||null,lgDraft:c.lgDraft||null,costRep:c.costRep||null,costHist:c.costHist||[],costBook:c.costBook||null,extCost:c.extCost||null,pick:c.pick||null,chosen:c.chosen||null,costPend:c.costPend||null,filePend:c.filePend||null,extra:c.extra||[],feedback:c.feedback,notes:c.notes,msgs:c.msgs.slice(-300).map(function(m){
-        var x={from:m.from,text:m.text||'',ts:m.ts}; if(m.who)x.who=m.who; if(m.ai)x.ai=1; if(m.dl)x.dl=m.dl; if(m.sug)x.sug=m.sug; if(m.wrep)x.wrep=m.wrep; if(m.prep)x.prep=m.prep; if(m.crep)x.crep=m.crep; if(m.rows)x.rows=m.rows; if(m.pg)x.pg=m.pg; if(m.react)x.react=m.react; if(m.fwd)x.fwd=m.fwd; if(m.edit)x.edit=m.edit; if(m.chg)x.chg=m.chg; if(m.opts)x.opts=m.opts; if(m.more)x.more=1; if(m.chosen)x.chosen=m.chosen; if(m.rc)x.rc=m.rc; if(m.plan)x.plan=m.plan; if(m.cf)x.cf=m.cf; if(m.seat)x.seat=m.seat; if(m.sales)x.sales=m.sales; if(m.rem)x.rem=m.rem; if(m.mc)x.mc=m.mc; if(m.img||m.photo)x.photo=true; if(m.pid)x.pid=m.pid; return x;})};
+        var x={from:m.from,text:m.text||'',ts:m.ts}; if(m.who)x.who=m.who; if(m.ai)x.ai=1; if(m.dl)x.dl=m.dl; if(m.sug)x.sug=m.sug; if(m.lnk)x.lnk=m.lnk; if(m.wrep)x.wrep=m.wrep; if(m.prep)x.prep=m.prep; if(m.crep)x.crep=m.crep; if(m.rows)x.rows=m.rows; if(m.pg)x.pg=m.pg; if(m.react)x.react=m.react; if(m.fwd)x.fwd=m.fwd; if(m.edit)x.edit=m.edit; if(m.chg)x.chg=m.chg; if(m.opts)x.opts=m.opts; if(m.more)x.more=1; if(m.chosen)x.chosen=m.chosen; if(m.rc)x.rc=m.rc; if(m.plan)x.plan=m.plan; if(m.cf)x.cf=m.cf; if(m.seat)x.seat=m.seat; if(m.sales)x.sales=m.sales; if(m.rem)x.rem=m.rem; if(m.mc)x.mc=m.mc; if(m.img||m.photo)x.photo=true; if(m.pid)x.pid=m.pid; return x;})};
     });
     return o;
 }
@@ -1273,7 +1273,25 @@ function chgRender(body,redraw){
   if(rows.length>st.n){var mb2=el('button','chgb','Show more ('+(rows.length-st.n)+' left)'); mb2.type='button'; mb2.style.margin='10px 12px'; mb2.addEventListener('click',function(){st.n+=100; redraw();}); body.appendChild(mb2);}
   var kp=el('div','sd','Everything is kept. Nothing is deleted automatically. Saved on this phone only.'); kp.style.margin='12px 16px 24px'; body.appendChild(kp);
 }
+var PCT=0, PCB=false;
+function parCheck(){
+  PCT=0; if(PCB)return; var c=S&&S.chats&&S.chats.sofia; if(!c||!Array.isArray(c.inv))return;
+  PCB=true; try{
+    var seen=c.parSeen=c.parSeen||{}, hit=[], first=!Object.keys(seen).length;
+    c.inv.forEach(function(i){
+      if(!(i.pmax>0)||i.qty==null){if(seen[i.id]!==undefined&&!(i.pmax>0))delete seen[i.id]; return;}
+      var prev=seen[i.id]; seen[i.id]=i.qty; if(prev===undefined||prev===i.qty)return;
+      if(i.qty<i.pmax){var wt=ordWait(c,i), q=Math.ceil(i.pmax-i.qty-wt-1e-9); if(q>0)hit.push({it:i,q:q});}
+    });
+    if(hit.length){
+      var L=hit.slice(0,8).map(function(h){return '\u2022 '+h.it.name+': '+num(h.it.qty)+' left, par '+num(h.it.pmax)+'. Order '+h.q+'?';}).join('\n');
+      push('sofia',{from:'bot',text:(hit.length===1?'Par level: ':'Below par level after this change:\n')+(hit.length===1?L.slice(2):L)+(hit.length>8?'\n\u2022 and '+(hit.length-8)+' more':''),lnk:{label:'Open Smart order',hash:'sofia-smartorder'}});
+      save(); try{toast('Par level: '+hit.length+(hit.length===1?' wine is':' wines are')+' below par.');}catch(e){}
+    }
+  }catch(e){} PCB=false;
+}
 function save(){
+  if(!PCT&&!PCB)PCT=setTimeout(parCheck,500);
   if(draft&&draft.dirty)return;
   try{
     var o=serial();
@@ -5685,6 +5703,7 @@ function bubble0(m){
     d.appendChild(kb);
   }
   if(m.cmp&&m.from==='bot'){d.appendChild(cmpCard(m)); var cdb=el('div','btns'); cdb.appendChild(mkBtn('Open report','',function(){openCmpReport(cur,m.cmp);})); d.appendChild(cdb);}
+  if(m.lnk&&m.from==='bot'){var lb0=el('div','btns'); lb0.appendChild(mkBtn(m.lnk.label,'ghost sm',function(){location.hash=m.lnk.hash;})); d.appendChild(lb0);}
   if(m.sug&&m.sug.length&&m.from==='bot'){var sb=el('div','btns'); m.sug.forEach(function(x){var lb=typeof x==='string'?x:x.label, tx=typeof x==='string'?x:x.text; sb.appendChild(mkBtn(lb,'ghost sm',function(){if(cur&&!m.sugUsed){var tw=(cur==='team'&&m.who&&byId[m.who])?m.who:null, ttx=tw?'@'+byId[tw].name+' '+tx:tx; if(x.fill){var ta0=$('text'); ta0.value=ttx; grow(); ta0.focus(); return;} if(x.pend&&S.chats[tw||cur])S.chats[tw||cur].cmpPend=x.pend; send(ttx);}}));}); d.appendChild(sb);}
   if(m.rem&&m.from==='bot'&&cur&&cur!=='team')remBubbleUI(d,m);
   if(m.mc&&m.from==='bot'&&cur&&cur!=='team')mcUI(d,m);
@@ -6275,7 +6294,7 @@ try{setTimeout(function(){snapNow('Opened the app');},6000); document.addEventLi
   document.addEventListener('click',function(e){if(Date.now()<swallow){e.stopPropagation(); e.preventDefault();}},true);
   document.addEventListener('contextmenu',function(e){if(e.target&&e.target.closest&&!e.target.closest('input,textarea,[contenteditable],.msgs,.msg')){if(Date.now()<swallow+600)e.preventDefault();}});
 })();
-var APPVER='Sidekick 134'; try{themeApply();}catch(e){}
+var APPVER='Sidekick 135'; try{themeApply();}catch(e){}
 var KEYNAME='dutybuddy.apikey', inClaude=false;
 function storedKey(){try{return localStorage.getItem(KEYNAME)||'';}catch(e){return '';}}
 function keyOn(){try{return localStorage.getItem('dutybuddy.keyoff')!=='1';}catch(e){return true;}}
@@ -12489,30 +12508,39 @@ function spCol(r,list){var i=list.indexOf(r); return SP_COL[(i<0?0:i)%SP_COL.len
 function spAt(R,r,T){var s=r.status==='seated'&&r.seatedAt?r.seatedAt:t2m(r.time); return {on:s<=T&&T<s+lsDur(R,r),next:s>T&&s-T<=90};}
 function spMoveSheet(R,hc,r,T,done){fpSheet('Move '+r.name+' ('+r.pax+')',function(bx,close){var all=lsAll(R,r.date||R.date), ops=R.tables.map(function(t){return lsScore(R,all,t,r);}).filter(Boolean).sort(function(a,b){return b.sc-a.sc;});
   if(!ops.length)bx.appendChild(el('p',null,'No free table fits at this time.')); ops.forEach(function(o){var c=lsCap(o.t), b=mkBtn('Table '+o.t.name+' · '+c.norm+(c.max>c.norm?'–'+c.max:'')+' seats'+(o.why.length?' · '+o.why.slice(0,2).join(', '):''),'ghost',function(){r.table=o.t.id; r.pin=true; r.auto=false; r.why='moved by you'; r.warn=r.pax>c.norm?'Over normal seats ('+c.norm+'). Max '+c.max+'.':''; r.alt=[]; save(); close(); done();}); b.style.cssText='display:block;width:100%;margin-bottom:6px;text-align:left'; bx.appendChild(b);});});}
-var PL={q:'',f:'all',n:40};
+var PL={q:'',f:'all',n:60};
+function parRows(c){var out=[]; [true,false].forEach(function(m){STK_ORD.forEach(function(t){c.inv.forEach(function(it){if((it.type||'Other')!==t&&!(STK_ORD.indexOf(it.type)<0&&t==='Other'))return; if(!!it.menu!==m)return; out.push({it:it,menu:m,type:t});});});}); return out;}
 MODS.parlevel={who:'sofia',title:'Par level',render:function(id,sub,box){
-  var c=S.chats.sofia, inv=c.inv||[], nset=inv.filter(function(i){return i.pmax>0;}).length;
-  var cd=el('div','card'); cd.appendChild(el('h3',null,'Par level')); cd.appendChild(el('p',null,'Par level is the most bottles you want in stock for each wine. When the stock falls below it, Smart order suggests the difference. Leave it empty for wines you do not reorder. This never changes your stock.')); var cnt=el('p',null,''); cnt.style.fontWeight='700'; cd.appendChild(cnt); box.appendChild(cd);
+  var c=S.chats.sofia, inv=c.inv||[];
+  var cd=el('div','card'); cd.appendChild(el('h3',null,'Par level')); cd.appendChild(el('p',null,'Par level is the most bottles you want in stock of each wine (menu and off menu). When the stock falls below it after a sale, a delivery or a transfer, Sofia tells you and Smart order suggests the difference. This page never changes your stock.')); box.appendChild(cd);
+  var tl=el('div'); tl.style.cssText='display:flex;gap:8px;margin:0 var(--gr) 10px var(--gl)'; box.appendChild(tl);
   var bar=el('div'); bar.style.cssText='margin:0 var(--gr) 8px var(--gl)'; var si=el('input'); si.type='search'; si.placeholder='Search name or stock code'; si.value=PL.q; si.setAttribute('aria-label','Search wines'); si.style.cssText='width:100%;height:42px;border:1px solid var(--line);border-radius:12px;padding:0 14px;font-size:15px;background:var(--surface);color:var(--ink)'; bar.appendChild(si);
-  var chips=el('div','chips'); chips.style.marginTop='8px'; [['all','All'],['set','Par set'],['unset','No par'],['below','Below par']].forEach(function(f){var b=el('button',PL.f===f[0]?'on':'',f[1]); b.type='button'; b.addEventListener('click',function(){PL.f=f[0]; PL.n=40; renderMod();}); chips.appendChild(b);}); bar.appendChild(chips); box.appendChild(bar);
-  var bk=el('div','btns'); bk.style.margin='0 var(--gr) 8px var(--gl)'; var fill=mkBtn('Set par = today\u2019s stock for wines without par','ghost sm',function(){if(!fill._a){fill._a=true; fill.textContent='Tap again to confirm'; setTimeout(function(){fill._a=false; fill.textContent='Set par = today\u2019s stock for wines without par';},3000); return;} var n=0; inv.forEach(function(i){if(!(i.pmax>0)&&i.qty>0){i.pmax=Math.ceil(i.qty); n++;}}); save(); toast('Par level set for '+n+' wines.'); renderMod();}); bk.appendChild(fill); box.appendChild(bk);
+  var chips=el('div','chips'); chips.style.marginTop='8px'; bar.appendChild(chips); box.appendChild(bar);
+  var bk=el('div','btns'); bk.style.margin='0 var(--gr) 8px var(--gl)'; var fl='Set par = today’s stock for wines without par'; var fill=mkBtn(fl,'ghost sm',function(){if(!fill._a){fill._a=true; fill.textContent='Tap again to confirm'; setTimeout(function(){fill._a=false; fill.textContent=fl;},3000); return;} var n=0; inv.forEach(function(i){if(!(i.pmax>0)&&i.qty>0){i.pmax=Math.ceil(i.qty); n++;}}); save(); toast('Par level set for '+n+' wines.'); renderMod();}); bk.appendChild(fill); box.appendChild(bk);
   var list=el('div'); box.appendChild(list);
-  function upCnt(){nset=inv.filter(function(i){return i.pmax>0;}).length; cnt.textContent=nset+' of '+inv.length+' wines have a par level.';}
+  function tiles(){
+    var low=inv.filter(function(i){return i.pmax>0&&i.qty!=null&&i.qty<i.pmax;}).length, zero=inv.filter(function(i){return i.qty!=null&&i.qty<=0;}).length, set=inv.filter(function(i){return i.pmax>0;}).length;
+    tl.textContent=''; [['Low wine',low,'below'],['Zero · 86',zero,'zero'],['Par set',set+'/'+inv.length,'set']].forEach(function(x){var t=el('button'); t.type='button'; t.style.cssText='flex:1;border:1px solid var(--line);border-radius:14px;background:'+(PL.f===x[2]?'var(--chip-on)':'var(--soft)')+';padding:10px 6px;text-align:center'; var n=el('div',null,String(x[1])); n.style.cssText='font-size:22px;font-weight:800;'+(x[2]==='below'&&low?'color:var(--danger)':x[2]==='zero'&&zero?'color:var(--danger)':''); t.appendChild(n); var l=el('div',null,x[0]); l.style.cssText='font-size:11.5px;color:var(--muted);font-weight:600'; t.appendChild(l); t.addEventListener('click',function(){PL.f=(PL.f===x[2]?'all':x[2]); PL.n=60; tiles(); chipsD(); draw();}); tl.appendChild(t);});
+  }
+  function chipsD(){chips.textContent=''; [['all','All'],['set','Par set'],['unset','No par'],['below','Below par'],['zero','Zero']].forEach(function(f){var b=el('button',PL.f===f[0]?'on':'',f[1]); b.type='button'; b.addEventListener('click',function(){PL.f=f[0]; PL.n=60; tiles(); chipsD(); draw();}); chips.appendChild(b);});}
   function draw(){
-    list.textContent=''; var q=foldS(PL.q).trim(), rows=inv.filter(function(i){
-      if(PL.f==='set'&&!(i.pmax>0))return false; if(PL.f==='unset'&&i.pmax>0)return false; if(PL.f==='below'&&!(i.pmax>0&&i.qty!=null&&i.qty<i.pmax))return false;
-      if(!q)return true; return foldS((i.name||'')+' '+(i.sheet||'')+' '+(i.code||'')).indexOf(q)>-1;}).sort(function(x,y){return String(x.name).localeCompare(String(y.name));});
-    rows.slice(0,PL.n).forEach(function(it){
-      var r=el('div','sor'); r.style.cursor='default'; var t=el('div'); t.style.cssText='flex:1;min-width:0'; var nm=el('b',null,it.name); nm.style.cssText='display:block;font-size:14px'; t.appendChild(nm); t.appendChild(el('small',null,(it.code?it.code+' \u00b7 ':'')+'in stock '+(it.qty==null?'no count':num(it.qty)))); r.appendChild(t);
+    list.textContent=''; var q=foldS(PL.q).trim(), rows=parRows(c).filter(function(r){var i=r.it;
+      if(PL.f==='set'&&!(i.pmax>0))return false; if(PL.f==='unset'&&i.pmax>0)return false; if(PL.f==='below'&&!(i.pmax>0&&i.qty!=null&&i.qty<i.pmax))return false; if(PL.f==='zero'&&!(i.qty!=null&&i.qty<=0))return false;
+      if(!q)return true; return foldS((i.name||'')+' '+(i.sheet||'')+' '+(i.code||'')).indexOf(q)>-1;});
+    var lastM=null, lastT=null; rows.slice(0,PL.n).forEach(function(r){var it=r.it;
+      if(r.menu!==lastM){lastM=r.menu; lastT=null; var h=el('h3',null,r.menu?'On the menu':'Off menu'); h.style.cssText='margin:14px var(--gl) 4px;font-size:15px'; list.appendChild(h);}
+      if(r.type!==lastT){lastT=r.type; var h2=el('div',null,(STK_LAB[r.type]||r.type).toUpperCase()); h2.style.cssText='margin:8px var(--gl) 2px;font-size:11px;font-weight:700;letter-spacing:.8px;color:var(--muted)'; list.appendChild(h2);}
+      var row=el('div','sor'); row.style.cursor='default'; var t=el('div'); t.style.cssText='flex:1;min-width:0'; var nm=el('b',null,it.name); nm.style.cssText='display:block;font-size:14px'; t.appendChild(nm);
+      var low=it.pmax>0&&it.qty!=null&&it.qty<it.pmax, sm=el('small',null,(it.code?it.code+' · ':'')+'in stock '+(it.qty==null?'no count':num(it.qty))+(low?' · below par':'')); if(low||(it.qty!=null&&it.qty<=0))sm.style.color='var(--danger)'; t.appendChild(sm); row.appendChild(t);
       var inp=el('input'); inp.type='text'; inp.inputMode='decimal'; inp.placeholder='Par'; inp.value=it.pmax>0?String(it.pmax):''; inp.setAttribute('aria-label','Par level of '+it.name); inp.style.cssText='width:64px;height:40px;text-align:center;border:1px solid var(--line);border-radius:10px;font-size:16px;font-weight:700;background:var(--surface);color:var(--ink)';
       inp.addEventListener('click',function(e){e.stopPropagation();});
-      inp.addEventListener('change',function(){var v=parseFloat(String(inp.value).replace(',','.')); if(isNaN(v)||v<=0){delete it.pmax; inp.value='';} else{it.pmax=Math.round(v*100)/100; inp.value=String(it.pmax);} save(); upCnt();});
-      r.appendChild(inp); list.appendChild(r);});
+      inp.addEventListener('change',function(){var v=parseFloat(String(inp.value).replace(',','.')); c.parSeen=c.parSeen||{}; if(isNaN(v)||v<=0){delete it.pmax; delete c.parSeen[it.id]; inp.value='';} else{it.pmax=Math.round(v*100)/100; inp.value=String(it.pmax); if(it.qty!=null)c.parSeen[it.id]=it.qty;} save(); tiles();});
+      row.appendChild(inp); list.appendChild(row);});
     if(!rows.length)list.appendChild(el('p',null,'No wines match.'));
-    if(rows.length>PL.n){var mb=mkBtn('Show more ('+(rows.length-PL.n)+' left)','ghost',function(){PL.n+=60; draw();}); mb.style.margin='8px var(--gl)'; list.appendChild(mb);}
+    if(rows.length>PL.n){var mb=mkBtn('Show more ('+(rows.length-PL.n)+' left)','ghost',function(){PL.n+=80; draw();}); mb.style.margin='8px var(--gl)'; list.appendChild(mb);}
   }
-  var tm; si.addEventListener('input',function(){PL.q=si.value; PL.n=40; clearTimeout(tm); tm=setTimeout(draw,160);});
-  upCnt(); draw();
+  var tm; si.addEventListener('input',function(){PL.q=si.value; PL.n=60; clearTimeout(tm); tm=setTimeout(draw,160);});
+  tiles(); chipsD(); draw();
 }};
 MODS.smartorder={who:'sofia',title:'Smart order',render:function(id,sub,box){
   var L=smartSug(), cd=el('div','card'); var PM=parSet(S.chats.sofia); cd.appendChild(el('h3',null,'Suggested order')); cd.appendChild(el('p',null,L.length?(PM?'Wines below their par level. Each amount brings the wine back up to its par level, after what is already on order. Tap a row to leave it out.':'Wines at or below their minimum. The amount brings each one back to twice its minimum, or covers a week of sales if that is more. Tap a row to leave it out. Set a par level for each wine in Records > Par level and this list follows it.'):(PM?'Every wine with a par level is at or above it. Nothing to order.':'Nothing is below its minimum right now. Set par levels in Records > Par level.'))); box.appendChild(cd); if(!L.length)return;
