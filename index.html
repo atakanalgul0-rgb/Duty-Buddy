@@ -2141,6 +2141,7 @@ function handleSettings(a,c,text){
   if(/\b(sold|sell|served)\b/.test(low)||/\?/.test(text))return null;
   var m=text.match(/(?:low[- ]?stock(?:\s+(?:alert|warning|level))?|alert|warn(?:ing)?)[^\d\n]*?\b(?:to|at|below|under|when|than)\b[^\d\n]*(\d+)/i);
   if(m){
+    if(a.id==='sofia')return [{text:'Sofia no longer has a low stock alert. Set a par level for each wine in Records > Par level and I will tell you when a wine falls below it.'}];
     var n=parseInt(m[1],10);
     if(!(n>=1&&n<=99))return [{text:'Use a number from 1 to 99 for the low stock alert.'}];
     c.low=n; syncLow(); var lows=c.inv.filter(function(i){return isLow(a,i);}).length;
@@ -6294,7 +6295,7 @@ try{setTimeout(function(){snapNow('Opened the app');},6000); document.addEventLi
   document.addEventListener('click',function(e){if(Date.now()<swallow){e.stopPropagation(); e.preventDefault();}},true);
   document.addEventListener('contextmenu',function(e){if(e.target&&e.target.closest&&!e.target.closest('input,textarea,[contenteditable],.msgs,.msg')){if(Date.now()<swallow+600)e.preventDefault();}});
 })();
-var APPVER='Sidekick 136'; try{themeApply();}catch(e){}
+var APPVER='Sidekick 137'; try{themeApply();}catch(e){}
 var KEYNAME='dutybuddy.apikey', inClaude=false;
 function storedKey(){try{return localStorage.getItem(KEYNAME)||'';}catch(e){return '';}}
 function keyOn(){try{return localStorage.getItem('dutybuddy.keyoff')!=='1';}catch(e){return true;}}
@@ -7228,13 +7229,13 @@ function renderInfo(id,keepScroll){
     var lr=el('div','kv'); lr.style.margin='16px 16px 24px'; lr.appendChild(el('span',null,'Low stock alert at (or fewer)'));
     var li0=el('input'); li0.type='number'; li0.min='1'; li0.max='99'; li0.inputMode='numeric'; li0.value=String(a.low); li0.setAttribute('aria-label','Low stock alert at or fewer');
     li0.addEventListener('change',function(){var v=Math.round(parseFloat(li0.value)); if(v>=1&&v<=99){c.low=v; syncLow(); save(); toast('Saved. Alert at '+v+' or fewer.');} else {li0.value=String(a.low); toast('Use a number from 1 to 99.');}});
-    lr.appendChild(li0); if(stkUI(a))box.appendChild(lr);
+    lr.appendChild(li0); if(stkUI(a)&&id!=='sofia')box.appendChild(lr);
     box.scrollTop=keepScroll||0; return;
   }
   var lr=el('div','kv'); lr.appendChild(el('span',null,'Low stock alert at (or fewer)'));
   var li0=el('input'); li0.type='number'; li0.min='1'; li0.max='99'; li0.inputMode='numeric'; li0.value=String(a.low); li0.setAttribute('aria-label','Low stock alert at or fewer');
   li0.addEventListener('change',function(){var v=Math.round(parseFloat(li0.value)); if(v>=1&&v<=99){c.low=v; syncLow(); save(); toast('Saved. Alert at '+v+' or fewer.');} else {li0.value=String(a.low); toast('Use a number from 1 to 99.');}});
-  lr.appendChild(li0); if(stkUI(a))s1.appendChild(lr);
+  lr.appendChild(li0); if(stkUI(a)&&id!=='sofia')s1.appendChild(lr);
   var jd=ROLES[id], jc=el('div','card jd'); jc.appendChild(el('h3',null,'Job description'));
   jc.appendChild(el('p',null,jd.mission));
   function jdList(title,arr){jc.appendChild(el('h4',null,title)); var ul=el('ul'); arr.forEach(function(x){ul.appendChild(el('li',null,x));}); jc.appendChild(ul);}
