@@ -523,7 +523,7 @@ textarea:not(#text){min-height:44px!important;height:auto;resize:none!important;
 .row{border-radius:16px;margin:0 8px}
 .badge{background:var(--mint2);color:#06382E}
 .fab{bottom:calc(74px + var(--sab));background:var(--mint);border-radius:28px;z-index:6}
-#tabBar{flex:none;display:flex;justify-content:space-around;align-items:center;background:var(--surface);border-top:1px solid var(--line);padding:6px 6px calc(6px + var(--sab));position:relative;z-index:7}
+#tabBar{flex:none;display:flex;justify-content:space-around;align-items:center;background:var(--surface);border-top:1px solid var(--line);padding:6px 6px calc(8px + max(var(--sab),16px));position:relative;z-index:7}
 #tabBar button{flex:1;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--muted);font-size:11.5px;font-weight:600;padding:0}
 #tabBar .tpill{width:56px;height:30px;border-radius:15px;display:flex;align-items:center;justify-content:center}
 #tabBar button.on{color:var(--mint)}#tabBar button.on .tpill{background:var(--tile)}
@@ -6314,7 +6314,7 @@ try{setTimeout(function(){snapNow('Opened the app');},6000); document.addEventLi
   document.addEventListener('click',function(e){if(Date.now()<swallow){e.stopPropagation(); e.preventDefault();}},true);
   document.addEventListener('contextmenu',function(e){if(e.target&&e.target.closest&&!e.target.closest('input,textarea,[contenteditable],.msgs,.msg')){if(Date.now()<swallow+600)e.preventDefault();}});
 })();
-var APPVER='Sidekick 139'; try{themeApply();}catch(e){}
+var APPVER='Sidekick 140'; try{themeApply();}catch(e){}
 var KEYNAME='dutybuddy.apikey', inClaude=false;
 function storedKey(){try{return localStorage.getItem(KEYNAME)||'';}catch(e){return '';}}
 function keyOn(){try{return localStorage.getItem('dutybuddy.keyoff')!=='1';}catch(e){return true;}}
@@ -6659,7 +6659,15 @@ async function saveFile(name,data){
     try{await d.save({filename:name,data:data}); toast('Saved '+name+'.'); return true;}
     catch(e){if(e&&e.code==='declined'){toast('Not saved.'); return false;} toast('This view cannot save '+name.split('.').pop()+' files ('+((e&&e.code)||'error')+').'); return false;}
   }
-  try{var b=data instanceof Blob?data:new Blob([data]), u=URL.createObjectURL(b), an=document.createElement('a'); an.href=u; an.download=name; document.body.appendChild(an); an.click(); an.remove(); setTimeout(function(){URL.revokeObjectURL(u);},4000); toast('Download started: '+name); return true;}
+  try{
+    var b0=data instanceof Blob?data:new Blob([data]), mt={pdf:'application/pdf',csv:'text/csv',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',zip:'application/zip',json:'application/json',txt:'text/plain'}[(name.split('.').pop()||'').toLowerCase()]||b0.type||'application/octet-stream';
+    var f0=new File([b0],name,{type:mt});
+    if(navigator.canShare&&navigator.canShare({files:[f0]})){
+      try{await navigator.share({files:[f0],title:name}); toast('Choose where to save '+name+' in the share sheet.'); return true;}
+      catch(e3){if(e3&&e3.name==='AbortError'){toast('Not saved.'); return false;}}
+    }
+  }catch(e4){}
+  try{var b=data instanceof Blob?data:new Blob([data]), u=URL.createObjectURL(b), an=document.createElement('a'); an.href=u; an.download=name; document.body.appendChild(an); an.click(); an.remove(); setTimeout(function(){URL.revokeObjectURL(u);},4000); toast('Download started: '+name+'. If no file appears, use Share or Copy instead.'); return true;}
   catch(e2){toast('This view cannot save files.'); return false;}
 }
 async function exportStock(id,fmt){
@@ -10985,6 +10993,7 @@ $('text').setAttribute('enterkeyhint','enter');
 $('attachBtn').addEventListener('click',function(){$('file').click();});
 $('file').addEventListener('change',async function(){var fs=Array.prototype.slice.call(this.files||[]); this.value=''; for(var i=0;i<fs.length;i++){await sendAnyFile(fs[i]);}});
 var VOICE=null;
+try{if(!(window.SpeechRecognition||window.webkitSpeechRecognition)||localStorage.getItem('dutybuddy.nomic')==='1')$('micBtn').style.display='none';}catch(e){}
 $('micBtn').addEventListener('click',function(){
   var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
   if(SR){
@@ -10993,7 +11002,7 @@ $('micBtn').addEventListener('click',function(){
     function done(){if(bar.parentNode)bar.parentNode.removeChild(bar); VOICE=null; ta.focus();}
     try{rec=new SR(); rec.lang='en-US'; rec.interimResults=true; rec.continuous=false;
       rec.onresult=function(e){var t=''; for(var k=0;k<e.results.length;k++)t+=e.results[k][0].transcript; ta.value=(base?base.replace(/\s*$/,' '):'')+t; ta.dispatchEvent(new Event('input'));};
-      rec.onerror=function(ev){done(); if(ev&&/not-allowed|service-not-allowed/.test(ev.error))toast('Voice typing is not available inside this app on this phone. Tap the microphone key on your keyboard instead.'); try{ta.focus();}catch(e2){}};
+      rec.onerror=function(ev){done(); if(ev&&/not-allowed|service-not-allowed/.test(ev.error)){try{localStorage.setItem('dutybuddy.nomic','1');}catch(e5){} $('micBtn').style.display='none';} try{ta.focus();}catch(e2){}};
       rec.onend=done; VOICE=rec; rec.start(); return;
     }catch(e){done();}
   }
