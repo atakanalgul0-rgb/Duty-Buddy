@@ -6314,7 +6314,7 @@ try{setTimeout(function(){snapNow('Opened the app');},6000); document.addEventLi
   document.addEventListener('click',function(e){if(Date.now()<swallow){e.stopPropagation(); e.preventDefault();}},true);
   document.addEventListener('contextmenu',function(e){if(e.target&&e.target.closest&&!e.target.closest('input,textarea,[contenteditable],.msgs,.msg')){if(Date.now()<swallow+600)e.preventDefault();}});
 })();
-var APPVER='Sidekick 140'; try{themeApply();}catch(e){}
+var APPVER='Sidekick 141'; try{themeApply();}catch(e){}
 var KEYNAME='dutybuddy.apikey', inClaude=false;
 function storedKey(){try{return localStorage.getItem(KEYNAME)||'';}catch(e){return '';}}
 function keyOn(){try{return localStorage.getItem('dutybuddy.keyoff')!=='1';}catch(e){return true;}}
@@ -6667,7 +6667,7 @@ async function saveFile(name,data){
       catch(e3){if(e3&&e3.name==='AbortError'){toast('Not saved.'); return false;}}
     }
   }catch(e4){}
-  try{var b=data instanceof Blob?data:new Blob([data]), u=URL.createObjectURL(b), an=document.createElement('a'); an.href=u; an.download=name; document.body.appendChild(an); an.click(); an.remove(); setTimeout(function(){URL.revokeObjectURL(u);},4000); toast('Download started: '+name+'. If no file appears, use Share or Copy instead.'); return true;}
+  try{var b=data instanceof Blob?data:new Blob([data]), u=URL.createObjectURL(b), an=document.createElement('a'); an.href=u; an.download=name; document.body.appendChild(an); an.click(); an.remove(); setTimeout(function(){URL.revokeObjectURL(u);},4000); var ext=(name.split('.').pop()||'').toLowerCase(); if(/^(csv|txt|json)$/.test(ext)&&typeof data==='string'&&navigator.clipboard&&navigator.clipboard.writeText){try{await navigator.clipboard.writeText(data); toast('Saved '+name+' and copied its text. Paste it into Notes if no file appears.'); return true;}catch(e6){}} toast('Download started: '+name+'. If no file appears, check your Downloads folder.'); return true;}
   catch(e2){toast('This view cannot save files.'); return false;}
 }
 async function exportStock(id,fmt){
@@ -10992,6 +10992,22 @@ $('text').addEventListener('input',grow);
 $('text').setAttribute('enterkeyhint','enter');
 $('attachBtn').addEventListener('click',function(){$('file').click();});
 $('file').addEventListener('change',async function(){var fs=Array.prototype.slice.call(this.files||[]); this.value=''; for(var i=0;i<fs.length;i++){await sendAnyFile(fs[i]);}});
+/* edge swipe = back (HarmonyOS gesture rule) */
+(function(){
+  var x0=0,y0=0,on=false;
+  function vis(b){return b&&b.offsetParent!==null&&b.getClientRects().length>0;}
+  function goBack(){
+    var ovs=[]; var n=document.body.children; for(var i=0;i<n.length;i++){var g=n[i].querySelector&&n[i].querySelector(':scope > [data-gb]'); if(g&&vis(g))ovs.push(g);}
+    var po=document.getElementById('printOv'); if(po&&!po.hidden){var pg=po.querySelector(':scope > [data-gb]'); if(pg)ovs.push(pg);}
+    if(ovs.length){ovs[ovs.length-1].click(); return true;}
+    var ib=document.getElementById('infoBack'); if(vis(ib)){ib.click(); return true;}
+    var bb=document.getElementById('backBtn'); if(vis(bb)){bb.click(); return true;}
+    return false;
+  }
+  document.addEventListener('touchstart',function(e){var t=e.touches[0]; on=e.touches.length===1&&t.clientX<28; x0=t.clientX; y0=t.clientY;},{passive:true});
+  document.addEventListener('touchend',function(e){if(!on)return; on=false; var t=e.changedTouches[0]; if(t.clientX-x0>70&&Math.abs(t.clientY-y0)<60)goBack();},{passive:true});
+  document.addEventListener('touchcancel',function(){on=false;},{passive:true});
+})();
 var VOICE=null;
 try{if(!(window.SpeechRecognition||window.webkitSpeechRecognition)||localStorage.getItem('dutybuddy.nomic')==='1')$('micBtn').style.display='none';}catch(e){}
 $('micBtn').addEventListener('click',function(){
@@ -12928,7 +12944,7 @@ function closeSheet(){
     function draw(){prog(); body.textContent=''; if(step===0){body.appendChild(el('h3',null,'1 · Open bottles')); body.appendChild(el('p',null,D.open.length?'These bottles are marked open. Check each one is corked and stored:':'No open bottles are marked.')); D.open.slice(0,8).forEach(function(i){body.appendChild(el('div',null,'• '+i.name+' ('+i.open+')'));}); body.appendChild(mkBtn('All checked ✓','',function(){step=1; draw();}));}
       else if(step===1){body.appendChild(el('h3',null,'2 · 86 list')); body.appendChild(el('p',null,D.e86.length?D.e86.length+' wines are out. Is the list up to date?':'Nothing is out of stock.')); D.e86.slice(0,8).forEach(function(n){body.appendChild(el('div',null,'• '+n));}); body.appendChild(mkBtn('Reviewed ✓','',function(){step=2; draw();}));}
       else if(step===2){body.appendChild(el('h3',null,'3 · Shift note')); body.appendChild(el('p',null,'Anything the next shift should know? Optional.')); var t=el('textarea'); t.rows=3; t.style.cssText='width:100%;padding:10px;border-radius:12px;border:1px solid var(--line);font:inherit;box-sizing:border-box;background:var(--surface);color:var(--ink);margin-bottom:8px'; body.appendChild(t); body.appendChild(mkBtn('Finish ✓','',function(){note=t.value.trim(); if(note)notesList().push({id:uid(),ts:Date.now(),text:note,seen:0}); S.closed={date:tdy(),ts:Date.now()}; save(); step=3; renderToday(); draw();}));}
-      else{var txt='Shift closed '+dmyShort(tdy())+'\n'+D.covers+' covers · '+num(D.sold)+' bottles sold\n86 list: '+(D.e86.length?D.e86.join(', '):'none')+'\nBelow par: '+D.low+' wines'+(note?'\nNote: '+note:''); body.appendChild(el('h3',null,'Shift closed')); var pre=el('div',null,txt); pre.style.cssText='white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:12px;margin:8px 0 12px'; body.appendChild(pre); body.appendChild(mkBtn('Share summary','',function(){if(navigator.share){navigator.share({text:txt}).catch(function(){});} else if(navigator.clipboard){navigator.clipboard.writeText(txt).then(function(){toast('Summary copied.');});}}));}}
+      else{var txt='Shift closed '+dmyShort(tdy())+'\n'+D.covers+' covers · '+num(D.sold)+' bottles sold\n86 list: '+(D.e86.length?D.e86.join(', '):'none')+'\nBelow par: '+D.low+' wines'+(note?'\nNote: '+note:''); body.appendChild(el('h3',null,'Shift closed')); var pre=el('div',null,txt); pre.style.cssText='white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:12px;margin:8px 0 12px'; body.appendChild(pre); body.appendChild(mkBtn('Share summary','',function(){var cp=function(){try{if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(txt).then(function(){toast('Summary copied. Paste it into a message.');},function(){toast('Could not copy.');});}catch(e){} toast('Could not copy.');}; cp(); try{if(navigator.share){navigator.share({text:txt}).catch(function(){});}}catch(e){}}));}}
     draw();
   });
 }
