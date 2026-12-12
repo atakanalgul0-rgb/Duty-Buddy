@@ -30,3 +30,6 @@ These rules never change. The design may change, the logic may not.
 
 8. **A backup must be able to leave the phone without a file download.** Settings > Backup always offers "Copy backup as text" (`openXfer`, `packData`/`unpackData`/`applyPacked`), because on some phones (HarmonyOS ArkWeb) a ZIP download writes no file. The text includes the change log. `bkNag` reminds after 3 days without a backup. `sw.js` must never be empty.
    - Guard test: `tests/backup-text.py`.
+
+9. **Event menus export as four things only:** Food menu, Food menu with price, Beverage menu, Beverage menu with price (`emExport`, `emPreview`, `emDoc`, `emPdf`). Without price there is no price on the paper; with price there is. Allergens are letters under each dish. The PDF is made straight away, a round download button (bottom right) saves it as "<name> <date> <time>.pdf". The cost field stays in the data (`cost`, `o.cost`) but there is no cost choice on screen until the person asks for it. Prices and allergens of the chef menu come from `MENU26_*` (`cmUpd26`).
+   - Guard test: `tests/event-menu.py`.
