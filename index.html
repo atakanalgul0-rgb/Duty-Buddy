@@ -146,6 +146,12 @@ button{cursor:pointer}
 @media (min-width:600px){#app{border-left:1px solid var(--line);border-right:1px solid var(--line)}}
 [hidden]{display:none!important}
 
+body.vo #listView,body.vo #tabBar,body.vo #widePh,body.vo #backBtn,body.vo #attachBtn,body.vo #micBtn,body.vo #shareBtn,body.vo #teamBtn{display:none!important}
+@media (min-width:700px){body.vo #app>.view:not(#listView){left:0!important}body.vo #app{max-width:980px;margin:0 auto}body.vo #chatView .msg{max-width:min(620px,84%)}}
+.vlock{display:flex;align-items:center;gap:8px;background:#fff6e0;color:#7a5a00;font-size:13px;padding:9px 12px;border-radius:10px;margin:6px 0 10px}
+.vrow{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;padding:9px 2px;border-bottom:1px solid var(--line);font-size:14px}.vrow small{display:block;color:var(--muted);font-size:11.5px}.vrow b{font-variant-numeric:tabular-nums}
+.shopt{border:2px solid var(--line);border-radius:12px;padding:11px 13px;margin:8px 0;font-size:13px;color:var(--muted)}.shopt b{display:block;font-size:15px;color:var(--ink);margin-bottom:2px}.shopt.on{border-color:#0b6b5c;background:var(--tile,#eaf5f2)}.shopt.off{opacity:.5}
+.shlk{display:block;width:100%;padding:11px;border-radius:12px;border:1px solid var(--line);font:inherit;font-size:12.5px;background:var(--soft,#f1f4f3);color:inherit;margin:10px 0 4px}
 #widePh{display:none}
 @media (min-width:700px){
   #app{max-width:1400px;--lw:clamp(350px,42%,400px)}
@@ -698,6 +704,7 @@ textarea:not(#text){min-height:44px!important;height:auto;resize:none!important;
         <span id="chatAv"></span>
         <span class="who"><b id="chatName"></b><span id="chatSub"></span></span>
       </button>
+      <button id="shareBtn" class="icon-btn" type="button" aria-label="Share a link to this chat" hidden><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="M8.3 10.8 15.7 6.2M8.3 13.2l7.4 4.6"/></svg></button>
       <button id="stockBtn" class="icon-btn" type="button" aria-label="Show stock list">
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z"/><path d="m3 7.5 9 4.5 9-4.5M12 12v9"/></svg>
       </button>
@@ -856,7 +863,8 @@ try{
   document.addEventListener('visibilitychange',function(){try{localStorage.setItem(ELIVE,document.visibilityState==='hidden'?'0':'1');}catch(e){}});
   window.addEventListener('pagehide',function(){try{localStorage.setItem(ELIVE,'0');}catch(e){}});
 }catch(e){}
-var KEY='dutybuddy.v2';
+var VQ=(function(){try{var m=location.search.match(/[?&]v=([^&#]+)/);return m?m[1]:null;}catch(e){return null;}})(), VIEWONLY=!!VQ;
+var KEY=VIEWONLY?'dutybuddy.viewer':'dutybuddy.v2';
 
 /* DATA START */
 var A=[
@@ -1291,6 +1299,7 @@ function parCheck(){
   }catch(e){} PCB=false;
 }
 function save(){
+  if(VIEWONLY)return;
   if(!PCT&&!PCB)PCT=setTimeout(parCheck,500);
   if(draft&&draft.dirty)return;
   try{
@@ -1495,6 +1504,7 @@ var SNAPLAST=0, SNAPSIG='', SNAPT=null;
 function snapDB(){return new Promise(function(res){try{var rq=indexedDB.open('dutybuddy.snaps',1); rq.onupgradeneeded=function(){rq.result.createObjectStore('s',{keyPath:'t'});}; rq.onsuccess=function(){res(rq.result);}; rq.onerror=function(){res(null);}; rq.onblocked=function(){res(null);};}catch(e){res(null);}});}
 function snapRun(mode,fn){return snapDB().then(function(db){return new Promise(function(res){if(!db){res(null); return;} var tx,r; try{tx=db.transaction('s',mode); r=fn(tx.objectStore('s'));}catch(e){db.close(); res(null); return;} tx.oncomplete=function(){db.close(); res(r&&r.result!==undefined?r.result:true);}; tx.onerror=tx.onabort=function(){db.close(); res(null);};});});}
 function snapNow(label,force){
+  if(VIEWONLY)return;
   try{
     var o=serial(); Object.keys(o.chats).forEach(function(id){o.chats[id].undo=[];});
     var sg=Object.keys(o.chats).map(function(id){return chatSig(o.chats[id]);}).join('|');
@@ -1640,6 +1650,7 @@ function openBackup(){
 function bkMark(){try{localStorage.setItem('dutybuddy.lastfile',String(Date.now()));}catch(e){}}
 /* no backup for 3 days: Sofia says so, at most once a day */
 function bkNag(){
+  if(VIEWONLY)return;
   try{
     var c=S&&S.chats&&S.chats.sofia; if(!c)return;
     var has=Object.keys(S.chats).some(function(id){var x=S.chats[id]; return x&&((x.inv&&x.inv.length)||(x.msgs&&x.msgs.length>3));}); if(!has)return;
@@ -2635,6 +2646,7 @@ function barApply(c,lines){
 }
 function ntf(title,body){try{if('Notification' in window&&Notification.permission==='granted'&&navigator.serviceWorker){navigator.serviceWorker.ready.then(function(reg){reg.showNotification(title,{body:body,tag:'dbd-'+title});});}}catch(e){}}
 function dailyBar(id,c,a){
+  if(VIEWONLY)return false;
   if(!(a.pour>0)||!c.inv||!c.inv.length)return false; var now=new Date(), t=tdy();
   if(now.getHours()<12||c.bar12===t)return false; c.bar12=t;
   var bl=barLines(c), pn=celPendN(c), wo=0; (c.orders||[]).forEach(function(o){(o.lines||[]).forEach(function(l){if((l.qty||0)>(l.got||0)+1e-9)wo++;});});
@@ -2644,6 +2656,7 @@ function dailyBar(id,c,a){
   ntf('12:00 \u00b7 Duty Buddy',tasks.join(' \u00b7 ')); return true;
 }
 function dailyList(id,c,a){
+  if(VIEWONLY)return false;
   if(!stkUI(a)||!menuItems(c).length)return false; var now=new Date(), t=tdy();
   if(now.getHours()<16||c.list4===t)return false;
   var rows=list8685(c); c.list4=t;
@@ -4346,6 +4359,7 @@ function trfSave(id,m){
   var tn=trApplyStock(rec); t.list.unshift(rec); x.done=true; x.no=rec.no; x.res=trNo(rec.no)+': '+num(rec.lines[0].qty)+' × '+it.name+' from '+x.from+' to '+x.to+'. Saved in Settings, Transfers. '+(rec.stock==='out'?'Stock: '+num(rec.lines[0].qty)+' bottles taken off.':rec.stock==='in'?'Stock: '+num(rec.lines[0].qty)+' bottles added.':(trOurs(rec.from)===trOurs(rec.to)?'Your stock does not change (neither outlet is Ling Ling, or both are).':'Your stock did not change.'))+(tn.length?' '+tn.join(' '):''); save(); refreshChat(id);
 }
 function respondInner(id,text){
+  if(VIEWONLY){var vg=viewGuard(text); if(vg)return vg;}
   text=listFix(text);
   var a=byId[id], c=S.chats[id];
   text=voiceFix(a,c,text);
@@ -6165,14 +6179,14 @@ function renderHead(){
   if(cur==='team'){
     av.appendChild(teamAvatarEl(40)); $('chatName').textContent='Team meeting';
     $('chatSub').textContent=A.map(function(a){return a.name;}).join(', ');
-    $('stockBtn').hidden=true; $('attachBtn').hidden=true; $('whoBtn').setAttribute('aria-label','Team meeting');
+    $('stockBtn').hidden=true; $('shareBtn').hidden=true; $('attachBtn').hidden=true; $('whoBtn').setAttribute('aria-label','Team meeting');
     return;
   }
   var a=byId[cur];
   av.appendChild(avatarEl(cur,40)); $('chatName').textContent=a.name;
   var t=total(c.inv);
   $('chatSub').textContent=roleLine(a);
-  $('stockBtn').hidden=false; $('attachBtn').hidden=false; $('whoBtn').setAttribute('aria-label','Open '+a.name+'\u2019s profile');
+  $('stockBtn').hidden=false; $('attachBtn').hidden=false; $('shareBtn').hidden=VIEWONLY||!(a.pour>0||a.stock); $('whoBtn').setAttribute('aria-label','Open '+a.name+'\u2019s profile');
 }
 var HEADT={sofia:'Head Sommelier'};
 function roleLine(a){return HEADT[a.id]||a.role;}
@@ -6337,7 +6351,7 @@ try{setTimeout(function(){snapNow('Opened the app');},6000); document.addEventLi
   document.addEventListener('click',function(e){if(Date.now()<swallow){e.stopPropagation(); e.preventDefault();}},true);
   document.addEventListener('contextmenu',function(e){if(e.target&&e.target.closest&&!e.target.closest('input,textarea,[contenteditable],.msgs,.msg')){if(Date.now()<swallow+600)e.preventDefault();}});
 })();
-var APPVER='Sidekick 145'; try{themeApply();}catch(e){}
+var APPVER='Sidekick 146'; try{themeApply();}catch(e){}
 var KEYNAME='dutybuddy.apikey', inClaude=false;
 function storedKey(){try{return localStorage.getItem(KEYNAME)||'';}catch(e){return '';}}
 function keyOn(){try{return localStorage.getItem('dutybuddy.keyoff')!=='1';}catch(e){return true;}}
@@ -11095,6 +11109,7 @@ mainLabel();
 
 $('whoBtn').addEventListener('click',function(){if(cur&&cur!=='team')location.hash=cur+'-info';});
 $('stockBtn').addEventListener('click',function(){send('Show stock');});
+$('shareBtn').addEventListener('click',function(){if(cur&&cur!=='team')shareSheet(cur);});
 $('teamBtn').addEventListener('click',function(){location.hash='team';});
 /* ---------- Settings page (replaces the small three-dot menu) ---------- */
 var SETVIEW=null, SETSIG='';
@@ -15070,13 +15085,79 @@ function stkImport(c,again){
   fi.click();
 }
 
-S=load(); sigInit(); syncLow(); route(); try{rsvCheck();}catch(e){} modTimers();
-syncStart();
+
+/* ---------- share link (view only) ---------- */
+function b64u(u8){return b64enc(u8).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}
+function b64uDec(t){t=String(t).replace(/-/g,'+').replace(/_/g,'/'); while(t.length%4)t+='='; return b64dec(t);}
+async function shareMake(id,withPrice){
+  var c=S.chats[id], a=byId[id];
+  var o={a:id,t:Date.now(),pr:withPrice?1:0,i:(c.inv||[]).map(function(it){return [it.code||'',it.name,it.qty||0,it.open||0,it.type||'',it.menu===false?0:1,it.size||750,withPrice?(it.price||''):'',withPrice?(it.gprice||''):'',it.gml||0];})};
+  var u=new TextEncoder().encode(JSON.stringify(o)), body;
+  try{var cs=new Blob([u]).stream().pipeThrough(new CompressionStream('gzip')); body='z'+b64u(new Uint8Array(await new Response(cs).arrayBuffer()));}catch(e){body='p'+b64u(u);}
+  return location.origin+location.pathname+'?v='+body;
+}
+async function shareRead(v){
+  var u=b64uDec(v.slice(1));
+  if(v[0]==='z'){var ds=new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip')); u=new Uint8Array(await new Response(ds).arrayBuffer());}
+  var o=JSON.parse(new TextDecoder().decode(u)); if(!o||!o.a||!byId[o.a]||!Array.isArray(o.i))throw new Error('format'); return o;
+}
+function shareSheet(id){
+  var a=byId[id]; if(!a)return;
+  fpSheet('Share '+a.name+'’s chat',function(bx,close){
+    var p=el('p',null,'Anyone with the link sees only '+a.name+'. They can ask questions and read stock, codes and prices. They cannot change anything.'); p.style.cssText='font-size:13.5px;color:var(--muted);margin:2px 0 8px'; bx.appendChild(p);
+    var o1=el('div','shopt on'); o1.innerHTML='<b>View and ask only</b>Read stock, codes, prices, ask questions, make the wine list PDF.'; bx.appendChild(o1);
+    var o2=el('div','shopt off'); o2.innerHTML='<b>Can edit</b>Coming later, with permissions per person.'; bx.appendChild(o2);
+    var lb=el('label'); lb.style.cssText='display:flex;gap:9px;align-items:center;font-size:14px;margin:10px 0'; var cb=el('input'); cb.type='checkbox'; cb.checked=true; lb.appendChild(cb); lb.appendChild(document.createTextNode('Show prices')); bx.appendChild(lb);
+    var inp=el('input','shlk'); inp.readOnly=true; inp.value='Making the link...'; inp.setAttribute('aria-label','Link'); bx.appendChild(inp);
+    var note=el('div',null,''); note.style.cssText='font-size:12px;color:var(--muted);margin-bottom:8px'; bx.appendChild(note);
+    var url='';
+    async function gen(){inp.value='Making the link...'; url=await shareMake(id,cb.checked); inp.value=url; var d=new Date(); note.textContent='Stock as of '+d.toLocaleString([], {day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+'. This link shows the stock of this moment. Share again to refresh it. Cost is never included.';}
+    cb.addEventListener('change',gen); inp.addEventListener('focus',function(){inp.select();});
+    var row=el('div','btns'); row.appendChild(mkBtn('Copy link','',function(){if(url)copyText(url);}));
+    if(navigator.share)row.appendChild(mkBtn('Share...','ghost',function(){if(url)navigator.share({title:a.name+' | Duty Buddy',url:url}).catch(function(){});}));
+    bx.appendChild(row); gen();
+  });
+}
+function viewGuard(text){
+  var t=String(text||'');
+  if(/\b(sold|sell|received|deliver(y|ed)?|transfers?|moved?|change|update|delete|remove|rename|reset|import|restore|undo|cancel|book|reserve)\b|\badd(ed)?\b|\bset\b|\bcount\b|\bx\s*\d|\d\s*x\b/i.test(t))
+    return [{text:'This is a view-only link. I can answer questions and show stock, codes and prices, but nothing can be changed here.'}];
+  return null;
+}
+function viewSheet(){
+  var id=cur, c=S.chats[id], a=byId[id];
+  fpSheet(a.name+' · '+roleLine(a),function(bx,close){
+    var lk=el('div','vlock'); lk.innerHTML='<svg width="14" height="14" viewBox="0 0 24 24"><path fill="#7a5a00" d="M6 10V8a6 6 0 1112 0v2h1v12H5V10zm2 0h8V8a4 4 0 00-8 0z"/></svg>View only. You can read, nothing can be changed.'; bx.appendChild(lk);
+    var q=el('input'); q.type='search'; q.placeholder='Search stock'; q.setAttribute('aria-label','Search stock'); q.style.cssText='width:100%;padding:10px;border-radius:12px;border:1px solid var(--line);font:inherit;margin-bottom:6px'; bx.appendChild(q);
+    var box=el('div'); bx.appendChild(box);
+    function draw(){var f=q.value.toLowerCase().trim(), n=0; box.textContent='';
+      c.inv.forEach(function(it){var hay=(it.name+' '+(it.code||'')).toLowerCase(); if(f&&hay.indexOf(f)<0)return; if(n++>=80)return;
+        var r=el('div','vrow'), L=el('div'); L.innerHTML=''; var nm=el('span',null,it.name); L.appendChild(nm); var sm=el('small',null,(it.code||'no code')+(it.size&&it.size!==750?' · '+it.size+' ml':'')); L.appendChild(sm);
+        var qt=el('b',null,(it.qty||0)+(it.open?' +'+it.open+' gl':'')); var pr=el('span',null,it.price?String(it.price):''); pr.style.color='var(--muted)';
+        r.appendChild(L); r.appendChild(qt); r.appendChild(pr); box.appendChild(r);});
+      if(!n)box.appendChild(el('p',null,'Nothing found.'));}
+    q.addEventListener('input',draw); draw();
+  });
+}
+async function viewBoot(){
+  try{
+    var o=await shareRead(VQ); S=freshState(); var id=o.a, c=S.chats[id];
+    c.inv=o.i.map(function(r,k){return {id:'v'+k,code:r[0],name:r[1],qty:r[2],open:r[3],pour:0,src:null,type:r[4],glass:true,menu:!!r[5],size:r[6],price:r[7],gprice:r[8],gml:r[9]||undefined};});
+    var d=new Date(o.t); c.msgs=[{from:'bot',ts:Date.now(),text:'This is a view-only link to '+byId[id].name+', '+roleLine(byId[id])+'. Stock as of '+d.toLocaleString([], {day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+'. Ask me about stock, codes and prices, or type “wine list with stock” for the PDF. Nothing can be changed here.'}];
+    document.body.classList.add('vo'); openChat(id);
+    var guard=function(e){e.preventDefault(); e.stopImmediatePropagation(); viewSheet();}; $('whoBtn').addEventListener('click',guard,true); $('stockBtn').addEventListener('click',guard,true);
+    var vb=document.createElement('div'); vb.className='vlock'; vb.style.cssText='margin:0 12px;justify-content:center'; vb.innerHTML='<svg width="14" height="14" viewBox="0 0 24 24"><path fill="#7a5a00" d="M6 10V8a6 6 0 1112 0v2h1v12H5V10zm2 0h8V8a4 4 0 00-8 0z"/></svg>View only. You can ask questions, nothing can be changed.'; var mg=$('msgs'); mg.parentNode.insertBefore(vb,mg);
+    var sub=$('chatSub'); if(sub)sub.textContent=roleLine(byId[id])+' · view only';
+  }catch(e){document.body.innerHTML='<div style="font:16px Helvetica,Arial;padding:40px;text-align:center">This link could not be opened. Ask for a new one.</div>';}
+}
+
+S=load(); sigInit(); syncLow(); route(); if(VIEWONLY)viewBoot(); try{rsvCheck();}catch(e){} modTimers();
+if(!VIEWONLY)syncStart();
 A.forEach(function(x){kbLoad(x.id).then(function(){kbResumeAll(x.id); kbBarUpdate(); if((libId===x.id||libId==='lib')&&!$('libView').hidden)renderLib(libId);});});
 kbLoad('lib').then(function(){kbResumeAll('lib'); kbBarUpdate(); if(libId==='lib'&&!$('libView').hidden)renderLib('lib');});
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'){A.forEach(function(x){kbResumeAll(x.id);}); kbWake(); kbBarUpdate();}});
 setTimeout(bkNag,6000);
-if(window.__DB_TEST__)window.__DB_TEST__({cmGet:cmGet,emDoc:emDoc,emPdf:emPdf,emPull:emPull,emMenu:emMenu,emPick:emPick,cmPrice:cmPrice,emExport:emExport,emHas:emHas,wlPdf:wlPdf,wlHtml:wlHtml,wlCmd:wlCmd,wlRows:wlRows,wlOpt:wlOpt,sendPhoto:sendPhoto,send:send,getSample:getSample,beginDraft:beginDraft,dsave:dsave,getDraft:function(){return draft;},KEY:KEY,wineEditSheet:wineEditSheet,celDiffs:celDiffs,photoFollow:photoFollow,PHPEND:PHPEND,push:push,save:save,modGo:modGo,mcRows:mcRows,celOutIt:celOutIt,celIn:celIn,celLocs:celLocs,celApply:celApply,renderSettings:renderSettings,renderInfo:renderInfo,celStore:celStore,celShFree:celShFree,celWineFree:celWineFree,celShTot:celShTot,SS:function(){return S;},kbBest:kbBest,kbClean:kbClean,kbBuild:kbBuild,studySend:studySend,rsPlan:rsPlan,tbDim:tbDim,tbShape:tbShape,tbMerge:tbMerge,tbSnap:tbSnap,tbSplit:tbSplit,wineAny:wineAny,mxInit:mxInit,mxLearn:mxLearn,wineOpen:wineOpen,photoOrOcr:photoOrOcr,gqCount:gqCount,kbSlot:kbSlot,libAll:libAll,renderLib:renderLib,libPicker:libPicker,kbShare:kbShare,celInvTotals:celInvTotals,stkPdfRes:stkPdfRes,stkReportRes:stkReportRes,bkStatus:bkStatus,openBackup:openBackup,packData:packData,unpackData:unpackData,applyPacked:applyPacked,bkNag:bkNag,todoPoke:todoPoke,save:save,barPlan:barPlan,celSale:celSale,wineOpen:wineOpen,chgLoad:chgLoad,openSettings:openSettings,chgStore:chgStore,chgDiff:chgDiff,stkRows:stkRows,stkCounts:stkCounts,stkParse:stkParse,stkApplyImport:stkApplyImport,stkAccept:stkAccept,stkSheets:stkSheets,stkStore:stkStore,celParseCsv:celParseCsv,celStore:celStore,celParseRows:celParseRows,celParseCsv:celParseCsv,celApplyImport:celApplyImport,celRows:celRows,celXlsx:celXlsx,celCollect:celCollect,celApply:celApply,celSwap:celSwap,rtSeed:rtSeed,evMenuItems:evMenuItems,evFind:evFind,evAddDish:evAddDish,rtGridArr:rtGridArr,rtXlsx:rtXlsx,rtDiff:rtDiff,rtPages:rtPages,rtGrid:rtGrid,rtParseGrid:rtParseGrid,rtHandle:rtHandle,rtApplyImport:rtApplyImport,fpImportBuf:fpImportBuf,fpPut:fpPut,fpPlan:fpPlan,fpHandle:fpHandle,fpTablesOf:fpTablesOf,getS:function(){return S;},cmGet:cmGet,fileRoute:fileRoute,costRefresh:costRefresh,pbL:pbL,pbSearch:pbSearch,cmRecipeSheets:cmRecipeSheets,cmDishCost:cmDishCost,pcTeam:pcTeam,cxList:cxList,pbSet:pbSet,cmTouch:cmTouch,emMenu:emMenu,emPick:emPick,emCount:emCount,emPages:emPages,emDoc:emDoc,emOpenDiff:emOpenDiff,emApply:emApply,emTeam:emTeam,emCmd:emCmd,evIntentRx:evIntentRx,save:save,send:send,openChat:openChat,teamFlow:teamFlow,foreignGuard:foreignGuard,kbDetail:kbDetail,baseApply:baseApply,BASE:BASE,kbAdd:kbAdd,kbEnqueue:kbEnqueue,kbSearch:kbSearch,kbLoad:kbLoad,kbRemove:kbRemove,kbCloze:kbCloze,kbSlot:kbSlot,kbAnswer:kbAnswer,readAny:readAny,exportRows:exportRows,xlsxBuild:xlsxBuild,pdfBuild:pdfBuild,csvBuild:csvBuild,handleExport:handleExport,exportStock:exportStock,needsRules:needsRules,buildPrompt:buildPrompt,teamSpeakersFor:teamSpeakersFor,dataBlock:dataBlock,stockRows:stockRows,parseCount:parseCount,splitCount:splitCount,idfWeights:idfWeights,rankMatches:rankMatches,aliasSet:aliasSet,handleMatches:handleMatches,respond:respond,respondTeam:respondTeam,parseList:parseList,applyList:applyList,avatarSVG:avatarSVG,glassCard:glassCard,parseMenuText:parseMenuText,looksMenu:looksMenu,autoMatch:autoMatch,searchPool:searchPool,scoreName:scoreName,sendGlassEdit:sendGlassEdit,guessType:guessType,getS:function(){return S;},A:A});
+if(window.__DB_TEST__)window.__DB_TEST__({shareMake:shareMake,cmGet:cmGet,emDoc:emDoc,emPdf:emPdf,emPull:emPull,emMenu:emMenu,emPick:emPick,cmPrice:cmPrice,emExport:emExport,emHas:emHas,wlPdf:wlPdf,wlHtml:wlHtml,wlCmd:wlCmd,wlRows:wlRows,wlOpt:wlOpt,sendPhoto:sendPhoto,send:send,getSample:getSample,beginDraft:beginDraft,dsave:dsave,getDraft:function(){return draft;},KEY:KEY,wineEditSheet:wineEditSheet,celDiffs:celDiffs,photoFollow:photoFollow,PHPEND:PHPEND,push:push,save:save,modGo:modGo,mcRows:mcRows,celOutIt:celOutIt,celIn:celIn,celLocs:celLocs,celApply:celApply,renderSettings:renderSettings,renderInfo:renderInfo,celStore:celStore,celShFree:celShFree,celWineFree:celWineFree,celShTot:celShTot,SS:function(){return S;},kbBest:kbBest,kbClean:kbClean,kbBuild:kbBuild,studySend:studySend,rsPlan:rsPlan,tbDim:tbDim,tbShape:tbShape,tbMerge:tbMerge,tbSnap:tbSnap,tbSplit:tbSplit,wineAny:wineAny,mxInit:mxInit,mxLearn:mxLearn,wineOpen:wineOpen,photoOrOcr:photoOrOcr,gqCount:gqCount,kbSlot:kbSlot,libAll:libAll,renderLib:renderLib,libPicker:libPicker,kbShare:kbShare,celInvTotals:celInvTotals,stkPdfRes:stkPdfRes,stkReportRes:stkReportRes,bkStatus:bkStatus,openBackup:openBackup,packData:packData,unpackData:unpackData,applyPacked:applyPacked,bkNag:bkNag,todoPoke:todoPoke,save:save,barPlan:barPlan,celSale:celSale,wineOpen:wineOpen,chgLoad:chgLoad,openSettings:openSettings,chgStore:chgStore,chgDiff:chgDiff,stkRows:stkRows,stkCounts:stkCounts,stkParse:stkParse,stkApplyImport:stkApplyImport,stkAccept:stkAccept,stkSheets:stkSheets,stkStore:stkStore,celParseCsv:celParseCsv,celStore:celStore,celParseRows:celParseRows,celParseCsv:celParseCsv,celApplyImport:celApplyImport,celRows:celRows,celXlsx:celXlsx,celCollect:celCollect,celApply:celApply,celSwap:celSwap,rtSeed:rtSeed,evMenuItems:evMenuItems,evFind:evFind,evAddDish:evAddDish,rtGridArr:rtGridArr,rtXlsx:rtXlsx,rtDiff:rtDiff,rtPages:rtPages,rtGrid:rtGrid,rtParseGrid:rtParseGrid,rtHandle:rtHandle,rtApplyImport:rtApplyImport,fpImportBuf:fpImportBuf,fpPut:fpPut,fpPlan:fpPlan,fpHandle:fpHandle,fpTablesOf:fpTablesOf,getS:function(){return S;},cmGet:cmGet,fileRoute:fileRoute,costRefresh:costRefresh,pbL:pbL,pbSearch:pbSearch,cmRecipeSheets:cmRecipeSheets,cmDishCost:cmDishCost,pcTeam:pcTeam,cxList:cxList,pbSet:pbSet,cmTouch:cmTouch,emMenu:emMenu,emPick:emPick,emCount:emCount,emPages:emPages,emDoc:emDoc,emOpenDiff:emOpenDiff,emApply:emApply,emTeam:emTeam,emCmd:emCmd,evIntentRx:evIntentRx,save:save,send:send,openChat:openChat,teamFlow:teamFlow,foreignGuard:foreignGuard,kbDetail:kbDetail,baseApply:baseApply,BASE:BASE,kbAdd:kbAdd,kbEnqueue:kbEnqueue,kbSearch:kbSearch,kbLoad:kbLoad,kbRemove:kbRemove,kbCloze:kbCloze,kbSlot:kbSlot,kbAnswer:kbAnswer,readAny:readAny,exportRows:exportRows,xlsxBuild:xlsxBuild,pdfBuild:pdfBuild,csvBuild:csvBuild,handleExport:handleExport,exportStock:exportStock,needsRules:needsRules,buildPrompt:buildPrompt,teamSpeakersFor:teamSpeakersFor,dataBlock:dataBlock,stockRows:stockRows,parseCount:parseCount,splitCount:splitCount,idfWeights:idfWeights,rankMatches:rankMatches,aliasSet:aliasSet,handleMatches:handleMatches,respond:respond,respondTeam:respondTeam,parseList:parseList,applyList:applyList,avatarSVG:avatarSVG,glassCard:glassCard,parseMenuText:parseMenuText,looksMenu:looksMenu,autoMatch:autoMatch,searchPool:searchPool,scoreName:scoreName,sendGlassEdit:sendGlassEdit,guessType:guessType,getS:function(){return S;},A:A});
 })();
 </script>
 
