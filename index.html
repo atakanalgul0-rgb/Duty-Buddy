@@ -6337,7 +6337,7 @@ try{setTimeout(function(){snapNow('Opened the app');},6000); document.addEventLi
   document.addEventListener('click',function(e){if(Date.now()<swallow){e.stopPropagation(); e.preventDefault();}},true);
   document.addEventListener('contextmenu',function(e){if(e.target&&e.target.closest&&!e.target.closest('input,textarea,[contenteditable],.msgs,.msg')){if(Date.now()<swallow+600)e.preventDefault();}});
 })();
-var APPVER='Sidekick 144'; try{themeApply();}catch(e){}
+var APPVER='Sidekick 145'; try{themeApply();}catch(e){}
 var KEYNAME='dutybuddy.apikey', inClaude=false;
 function storedKey(){try{return localStorage.getItem(KEYNAME)||'';}catch(e){return '';}}
 function keyOn(){try{return localStorage.getItem('dutybuddy.keyoff')!=='1';}catch(e){return true;}}
@@ -11814,7 +11814,7 @@ function wlGmMatch(it){
 function wlGmPages(o,c){
   var ORD=['CHAMPAGNE & SPARKLING','WHITE WINE','ROSÉ WINE','RED WINE','DESSERT WINE','SAKE','OTHER WINES'], TY={sparkling:0,champagne:0,white:1,'rosé':2,rose:2,red:3,sweet:4,fortified:4,sake:5};
   var items=[]; (c.inv||[]).forEach(function(it){
-    if(!(it.qty>0))return; var m=wlGmMatch(it), ty=String(it.type||'').toLowerCase();
+    if(!(it.qty>0))return; var m=wlGmMatch(it), ty=String(it.type||'').toLowerCase(); if(!m)return; /* off menu wines stay in the stock list only */
     var sec=m?m.sec:(TY[ty]!=null?ORD[TY[ty]]:'OTHER WINES');
     items.push({sec:sec,size:m?m.size:(it.size||750),yr:m?m.yr:'',name:String(m?m.name:it.name).replace(/\s*\(\d+\s*ml\)\s*$/i,''),price:m?m.price:(it.price?String(it.price):''),ord:m?m.ord:99999,qty:it.qty,cost:wlCostTxt(it)});
   });
