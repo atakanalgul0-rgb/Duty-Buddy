@@ -15357,7 +15357,7 @@ function sqPlace(a){
   if(stkUI(a))return 'Search wine, stock code, Micros code, price'; if(a.id==='hana'||a.id==='lina')return 'Search a booking by name'; if(a.id==='omar')return 'Search transfers'; if(a.id==='karim')return 'Search staff'; if(a.id==='leo')return 'Search guests';
   return 'Search '+a.name;
 }
-function sqCmd(it,n,kind){return it.name+(it.code?' ('+it.code+')':'')+' x '+n+(kind==='sold'?' sold':kind==='add'?' add to stock':' transfer');}
+function sqCmd(it,n,kind){return (it.code||it.name)+' x '+n+(kind==='sold'?' sold':kind==='add'?' add to stock':' transfer');}
 function sqItems(id,q){
   var a=byId[id], c=S.chats[id], out=[], qs=q.toLowerCase().split(/\s+/).filter(Boolean);
   function ok(h){h=String(h||'').toLowerCase(); return qs.every(function(w){return h.indexOf(w)>=0;});}
