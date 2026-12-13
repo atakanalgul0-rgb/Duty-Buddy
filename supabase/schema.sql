@@ -83,7 +83,7 @@ create or replace function public.shared_chat(p_token text) returns jsonb langua
         'menu', i->'menu', 'size', i->'size', 'gml', i->'gml',
         'price', case when l.show_prices then i->'price' else null end,
         'gprice', case when l.show_prices then i->'gprice' else null end))
-      from jsonb_array_elements(coalesce(c.data->'inv', '[]'::jsonb)) i), '[]'::jsonb))
+      from jsonb_array_elements(coalesce(((c.data->>'json')::jsonb)->'inv', c.data->'inv', '[]'::jsonb)) i), '[]'::jsonb))
   from public.share_links l join public.chats c on c.assistant_id = l.assistant_id
   where l.token = p_token and not l.revoked
 $$;
