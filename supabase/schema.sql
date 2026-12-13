@@ -1,0 +1,93 @@
+-- Duty Buddy cloud schema (Supabase). Stock numbers live in chats.data per manager (rule 11: never mixed).
+create table if not exists public.profiles (
+  id uuid primary key references auth.users(id) on delete cascade,
+  phone text unique,
+  full_name text not null default '',
+  role text not null default 'member' check (role in ('owner','member')),
+  approved boolean not null default false,
+  created_at timestamptz not null default now()
+);
+create or replace function public.is_approved() returns boolean language sql stable security definer set search_path = public as $$
+  select coalesce((select approved from public.profiles where id = auth.uid()), false)
+$$;
+create or replace function public.is_owner() returns boolean language sql stable security definer set search_path = public as $$
+  select coalesce((select approved and role = 'owner' from public.profiles where id = auth.uid()), false)
+$$;
+create or replace function public.handle_new_user() returns trigger language plpgsql security definer set search_path = public as $$
+declare first_user boolean;
+begin
+  select not exists (select 1 from public.profiles) into first_user;
+  insert into public.profiles (id, phone, full_name, role, approved)
+  values (new.id, new.phone, coalesce(new.raw_user_meta_data->>'full_name', ''), case when first_user then 'owner' else 'member' end, first_user);
+  return new;
+end $$;
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created after insert on auth.users for each row execute function public.handle_new_user();
+
+create table if not exists public.chats (
+  assistant_id text primary key,
+  data jsonb not null default '{}'::jsonb,
+  rev bigint not null default 0,
+  updated_at timestamptz not null default now(),
+  updated_by uuid references auth.users(id)
+);
+create table if not exists public.changes (
+  id bigint generated always as identity primary key,
+  assistant_id text not null,
+  kind text not null,
+  payload jsonb not null default '{}'::jsonb,
+  by uuid default auth.uid() references auth.users(id),
+  at timestamptz not null default now()
+);
+create table if not exists public.library (
+  code text primary key,
+  name text not null default '',
+  micros_bottle_name text, micros_bottle_code text,
+  micros_glass_name text, micros_glass_code text,
+  price numeric,
+  updated_at timestamptz not null default now()
+);
+create table if not exists public.share_links (
+  token text primary key default replace(gen_random_uuid()::text, '-', ''),
+  assistant_id text not null,
+  show_prices boolean not null default true,
+  revoked boolean not null default false,
+  created_by uuid default auth.uid() references auth.users(id),
+  created_at timestamptz not null default now()
+);
+
+alter table public.profiles enable row level security;
+alter table public.chats enable row level security;
+alter table public.changes enable row level security;
+alter table public.library enable row level security;
+alter table public.share_links enable row level security;
+
+create policy profiles_read on public.profiles for select to authenticated using (id = auth.uid() or public.is_owner());
+create policy profiles_owner_update on public.profiles for update to authenticated using (public.is_owner()) with check (public.is_owner());
+create policy chats_read on public.chats for select to authenticated using (public.is_approved());
+create policy chats_insert on public.chats for insert to authenticated with check (public.is_approved());
+create policy chats_update on public.chats for update to authenticated using (public.is_approved()) with check (public.is_approved());
+create policy changes_read on public.changes for select to authenticated using (public.is_approved());
+create policy changes_insert on public.changes for insert to authenticated with check (public.is_approved() and by = auth.uid());
+create policy library_read on public.library for select to authenticated using (public.is_approved());
+create policy library_owner_write on public.library for all to authenticated using (public.is_owner()) with check (public.is_owner());
+create policy share_owner_all on public.share_links for all to authenticated using (public.is_owner()) with check (public.is_owner());
+
+-- Read-only live view for a share link. Anyone with the token can call it. Only names, codes, quantities, sizes and (optionally) prices. Never cost.
+create or replace function public.shared_chat(p_token text) returns jsonb language sql stable security definer set search_path = public as $$
+  select jsonb_build_object(
+    'a', c.assistant_id, 'pr', l.show_prices, 't', c.updated_at,
+    'inv', coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'code', i->'code', 'name', i->'name', 'qty', i->'qty', 'open', i->'open', 'type', i->'type',
+        'menu', i->'menu', 'size', i->'size', 'gml', i->'gml',
+        'price', case when l.show_prices then i->'price' else null end,
+        'gprice', case when l.show_prices then i->'gprice' else null end))
+      from jsonb_array_elements(coalesce(c.data->'inv', '[]'::jsonb)) i), '[]'::jsonb))
+  from public.share_links l join public.chats c on c.assistant_id = l.assistant_id
+  where l.token = p_token and not l.revoked
+$$;
+revoke all on function public.shared_chat(text) from public;
+grant execute on function public.shared_chat(text) to anon, authenticated;
+
+alter publication supabase_realtime add table public.chats, public.changes;
