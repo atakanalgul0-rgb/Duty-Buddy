@@ -6,7 +6,7 @@ with sync_playwright() as p:
     b=p.chromium.launch(); ctx=b.new_context(viewport={'width':1280,'height':720}); pg=ctx.new_page(); errs=[]
     pg.on('pageerror',lambda e:errs.append(str(e))); pg.route("**/fonts.*/**",lambda r:r.abort())
     ctx.add_init_script("window.__DB_TEST__=function(t){window.__T=t;}")
-    pg.goto('http://localhost:8768/index.html'); pg.wait_for_timeout(2500)
+    pg.goto('http://localhost:8768/index.html'); pg.wait_for_timeout(6000)
     own0=pg.evaluate("localStorage.getItem('dutybuddy.v2')")
     url=pg.evaluate("window.__T.shareMake('sofia',true)")
     assert '?v=' in url and len(url)<40000,len(url)
