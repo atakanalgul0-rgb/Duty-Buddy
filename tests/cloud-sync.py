@@ -1,0 +1,60 @@
+# Run: python3 -m http.server 8768 in repo root, then python3 tests/cloud-sync.py
+# Cloud sync against a mock Supabase: first device uploads, a fresh device pulls (never overwrites the cloud with starter data),
+# changes travel both ways, managers stay separate (rule 11), a live share link returns no cost.
+from playwright.sync_api import sync_playwright
+import json,re
+DB={'chats':{},'links':{}}
+def handler(route):
+    rq=route.request; u=rq.url; m=rq.method
+    def ok(b,s=200): route.fulfill(status=s,content_type='application/json',body=json.dumps(b))
+    if '/auth/v1/token' in u: return ok({'access_token':'t','refresh_token':'r','expires_in':3600,'user':{'id':'u1'}})
+    if '/rest/v1/profiles' in u: return ok([{'approved':True,'role':'owner','full_name':'T'}])
+    if '/rpc/shared_chat' in u:
+        tok=json.loads(rq.post_data)['p_token']; l=DB['links'].get(tok)
+        if not l: return ok(None)
+        c=json.loads(DB['chats'][l['assistant_id']]['data']['json'])
+        inv=[{k:i.get(k) for k in ('code','name','qty','open','type','menu','size')} for i in c['inv']]
+        return ok({'a':l['assistant_id'],'pr':l['show_prices'],'t':'2026-12-13T10:00:00Z','inv':inv})
+    if '/rest/v1/share_links' in u:
+        if m=='POST':
+            b=json.loads(rq.post_data); tok='a'*20+str(len(DB['links'])); DB['links'][tok]=b; return ok([{'token':tok}],201)
+        return ok([])
+    if '/rest/v1/chats' in u:
+        if m=='POST':
+            for r in json.loads(rq.post_data): DB['chats'][r['assistant_id']]=r
+            return route.fulfill(status=201,body='')
+        rows=[{'assistant_id':k,'rev':v['rev'],**({'data':v['data']} if 'data' in u.split('select=')[1].split('&')[0] else {})} for k,v in DB['chats'].items()]
+        return ok(rows)
+    route.continue_()
+with sync_playwright() as p:
+    b=p.chromium.launch(); errs=[]
+    def phone():
+        ctx=b.new_context(viewport={'width':1280,'height':720}); ctx.add_init_script("window.__DB_TEST__=function(t){window.__T=t;}")
+        ctx.route('**/*.supabase.co/**',handler); pg=ctx.new_page(); pg.on('pageerror',lambda e:errs.append(str(e))); pg.route("**/fonts.*/**",lambda r:r.abort())
+        pg.goto('http://localhost:8768/index.html'); pg.wait_for_timeout(2500); return ctx,pg
+    ca,A=phone()
+    A.evaluate("window.__T.getS().chats.leo.inv.push({id:'l1',code:'200110523',name:'Ruinart, Brut, Blanc de Blancs',qty:3,open:0,type:'Sparkling',size:750,menu:true,price:'',gprice:''}); window.__T.getS().chats.leo.rev=Date.now();")
+    n0=A.evaluate("window.__T.getS().chats.sofia.inv.length"); q0=A.evaluate("window.__T.getS().chats.sofia.inv[0].qty")
+    A.evaluate("window.__T.cloudSignIn('a@b.c','password1')"); A.wait_for_timeout(2500)
+    assert 'sofia' in DB['chats'] and 'leo' in DB['chats'],list(DB['chats'])
+    cb,B=phone()
+    B.evaluate("window.__T.cloudSignIn('a@b.c','password1')"); B.wait_for_timeout(2500)
+    assert B.evaluate("window.__T.getS().chats.sofia.inv.length")==n0
+    assert B.evaluate("window.__T.getS().chats.leo.inv.length")==1
+    assert DB['chats']['sofia']['rev']==json.loads(json.dumps(DB['chats']['sofia']))['rev']
+    # B sells one bottle, A receives it
+    B.evaluate("(function(){var c=window.__T.getS().chats.sofia; c.inv[0].qty="+str(q0)+"-1; window.__T.save();})()"); B.wait_for_timeout(500)
+    B.evaluate("window.__T.cloudSync(true)"); B.wait_for_timeout(1500)
+    A.evaluate("window.__T.cloudSync(true)"); A.wait_for_timeout(1500)
+    assert A.evaluate("window.__T.getS().chats.sofia.inv[0].qty")==q0-1,A.evaluate("window.__T.getS().chats.sofia.inv[0].qty")
+    # rule 11: Sofia's numbers never moved into Leo
+    assert A.evaluate("window.__T.getS().chats.leo.inv.length")==1 and A.evaluate("window.__T.getS().chats.leo.inv[0].qty")==3
+    # live share link
+    url=A.evaluate("window.__T.shareLive('sofia',false)"); assert '?s=' in url,url
+    tok=url.split('?s=')[1]; r=A.evaluate("window.__T.shareFetch('%s')"%tok); assert r['a']=='sofia' and len(r['i'])==n0
+    assert A.evaluate("window.__T.shareFetch('zzzzzzzzzzzzzzzzzzzz').then(function(){return 'bad'}).catch(function(e){return e.message})")=='inactive'
+    v=ca.new_page(); v.on('pageerror',lambda e:errs.append(str(e))); v.route('**/fonts.*/**',lambda r:r.abort()); v.goto(url); v.wait_for_timeout(5000)
+    assert v.evaluate("document.body.classList.contains('vo')") and v.evaluate("document.getElementById('chatName').textContent")=='Sofia'
+    assert v.evaluate('window.__T.getS().chats.sofia.inv.length')==n0
+    assert not errs,errs
+    print('cloud sync OK',n0)

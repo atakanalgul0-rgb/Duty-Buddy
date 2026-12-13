@@ -863,7 +863,7 @@ try{
   document.addEventListener('visibilitychange',function(){try{localStorage.setItem(ELIVE,document.visibilityState==='hidden'?'0':'1');}catch(e){}});
   window.addEventListener('pagehide',function(){try{localStorage.setItem(ELIVE,'0');}catch(e){}});
 }catch(e){}
-var VQ=(function(){try{var m=location.search.match(/[?&]v=([^&#]+)/);return m?m[1]:null;}catch(e){return null;}})(), VIEWONLY=!!VQ;
+var VQ=(function(){try{var m=location.search.match(/[?&]v=([^&#]+)/);return m?m[1]:null;}catch(e){return null;}})(), VS=(function(){try{var m=location.search.match(/[?&]s=([A-Za-z0-9]{16,64})/);return m?m[1]:null;}catch(e){return null;}})(), VIEWONLY=!!(VQ||VS);
 var KEY=VIEWONLY?'dutybuddy.viewer':'dutybuddy.v2';
 
 /* DATA START */
@@ -1310,7 +1310,7 @@ function save(){
       SIG[id]=sg;
     });
     localStorage.setItem(KEY,JSON.stringify(o));
-    schedulePush(); try{snapSoon();}catch(e){}
+    schedulePush(); try{cloudSoon();}catch(e){} try{snapSoon();}catch(e){}
   }catch(e){try{logErr('Storage','Could not save on this phone: '+((e&&e.name)||'error')+' (the phone storage may be full)','');}catch(x){}}
 }
 function saveHard(){var d=draft; if(d&&d.dirty){d.dirty=false; try{save();}finally{try{d.base=JSON.stringify(S.chats[d.id].inv);}catch(e){} try{refreshBars();}catch(e){}} return;} save();}
@@ -1387,6 +1387,7 @@ function ensureBase(){
 }
 function settle(){if(SETTLED)return; SETTLED=true; ensureBase();}
 async function syncStart(){
+  cloudLoad(); if(CS){cloudStart(); return;}
   if(isMain())settle();
   try{
     if(!(window.claude&&window.claude.use)){syncMsg='Automatic sync is off in this browser. Use Refresh data.'; syncLabel(); settle(); return;}
@@ -6351,7 +6352,7 @@ try{setTimeout(function(){snapNow('Opened the app');},6000); document.addEventLi
   document.addEventListener('click',function(e){if(Date.now()<swallow){e.stopPropagation(); e.preventDefault();}},true);
   document.addEventListener('contextmenu',function(e){if(e.target&&e.target.closest&&!e.target.closest('input,textarea,[contenteditable],.msgs,.msg')){if(Date.now()<swallow+600)e.preventDefault();}});
 })();
-var APPVER='Sidekick 146'; try{themeApply();}catch(e){}
+var APPVER='Sidekick 147'; try{themeApply();}catch(e){}
 var KEYNAME='dutybuddy.apikey', inClaude=false;
 function storedKey(){try{return localStorage.getItem(KEYNAME)||'';}catch(e){return '';}}
 function keyOn(){try{return localStorage.getItem('dutybuddy.keyoff')!=='1';}catch(e){return true;}}
@@ -11147,7 +11148,7 @@ function sBtns(list,body){var d=el('div','sbtns'); list.forEach(function(x){d.ap
 function renderSettings(){var pg=$('setPg'), sb=pg?pg.querySelector('.sbody'):null, k=sb?sb.scrollTop:0, nm=(SETVIEW&&SETVIEW.name)||'list'; if(renderSettings.lv!==nm){k=0; renderSettings.lv=nm;} renderSettings0(); sb=pg?pg.querySelector('.sbody'):null; if(sb&&k)sb.scrollTop=k;}
 function renderSettings0(){
   var pg=$('setPg'); if(!pg)return; SETSIG=setSig(); pg.textContent='';
-  var v=SETVIEW||{name:'list'}, title={list:'Settings',currency:'Currency',problems:'Last problems',changes:'Last changes',transfers:'Transfers',online:'Online (Google key)',smart:'Smart replies',local:'Offline (on this phone)',device:'This device',about:'About and privacy'}[v.name]||'Settings';
+  var v=SETVIEW||{name:'list'}, title={list:'Settings',currency:'Currency',problems:'Last problems',changes:'Last changes',transfers:'Transfers',cloud:'Cloud',online:'Online (Google key)',smart:'Smart replies',local:'Offline (on this phone)',device:'This device',about:'About and privacy'}[v.name]||'Settings';
   var bar=el('div','sbar'), bk=el('button'); bk.innerHTML='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5 8 12l7 7"/></svg>'; bk.type='button'; bk.setAttribute('aria-label','Back');
   bk.addEventListener('click',function(){if(v.name==='list')closeSettings(); else{SETVIEW={name:'list'}; renderSettings();}});
   bar.appendChild(bk); bar.appendChild(el('div',null,title)); pg.appendChild(bar);
@@ -11165,6 +11166,7 @@ function renderSettings0(){
       sRow('\u00A4','gy','Language','English for now. More languages later',['English','mid'],function(){toast('More languages will come later.');})],body);
     sGrp('Help',[sRow('\u21C5','g','Transfers','Wine and date. Tap one to open its paper',[String((S.chats.omar&&S.chats.omar.tr&&S.chats.omar.tr.list||[]).length),'mid'],function(){SETVIEW={name:'transfers'}; renderSettings();}),
       sRow('\u21BB','g','Last changes','Minus, plus, waste, prices, new wines. Pick a day',null,function(){SETVIEW={name:'changes'}; renderSettings();}),sRow('\u26A0','o','Last problems','What went wrong in the app, and when',ERRS.length?[String(ERRS.length),'off']:['None','on'],function(){SETVIEW={name:'problems'}; renderSettings();})],body);
+    sGrp('Cloud',[sRow('\u21C5','b','Cloud account',CS?(CP&&CP.approved?'Signed in. Shared with the team':(CP?'Waiting for the owner to approve you':'Signed in')):'Sign in to share data with the team',CS?(CP&&CP.approved?['On','on']:['Wait','mid']):['Off','mid'],function(){SETVIEW={name:'cloud'}; renderSettings(); if(CS)cloudSync(true);})],body);
     sGrp('Data',[
       sRow('\u27F3','o','Refresh data','Reload stock lists and chats from the other device',null,function(){closeSettings(); refreshData();})],body);
     sGrp('This device',[
@@ -11172,6 +11174,8 @@ function renderSettings0(){
       sRow('\u21C4','g','Backup','Save a file, restore it, or go back in time',null,function(){closeSettings(); openBackup();}),
       sRow('\u2398','gy','Copy or paste as text','Move your data to another device as text',null,function(){closeSettings(); openXfer();}),
       sRow('\u24D8','gy','About and privacy','Version '+((typeof APPVER!=='undefined'&&APPVER!=='__'+'VER__')?APPVER:'web'),null,function(){SETVIEW={name:'about'}; renderSettings();})],body);
+  } else if(v.name==='cloud'){
+    cloudView(body);
   } else if(v.name==='problems'){
     function fmtT(t){var d=new Date(t); return d.toLocaleDateString(undefined,{day:'numeric',month:'short'})+' '+d.toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'});}
     if(!ERRS.length)sCard('No problems',['Nothing has gone wrong since the last clear.'],body);
@@ -15086,6 +15090,95 @@ function stkImport(c,again){
 }
 
 
+
+/* ---------- cloud (Supabase) ---------- */
+var CL={url:'https://xyetwhnlqfofbrgrkgfh.supabase.co',key:'sb_publishable_qHk7ALytt7NJQXk0_cpHqQ_wbVQpdNj'}, CS=null, CP=null, CBUSY=false, CT=null, CPOLL=null, cMsg='';
+function cloudLoad(){try{CS=JSON.parse(localStorage.getItem('dutybuddy.cloud')||'null');}catch(e){CS=null;}}
+function cloudStore(){try{if(CS)localStorage.setItem('dutybuddy.cloud',JSON.stringify(CS)); else localStorage.removeItem('dutybuddy.cloud');}catch(e){}}
+async function cRaw(method,path,body,headers,tok){
+  var h={apikey:CL.key,'Content-Type':'application/json'}; h.Authorization='Bearer '+(tok||CL.key); if(headers)Object.keys(headers).forEach(function(k){h[k]=headers[k];});
+  var r=await fetch(CL.url+path,{method:method,headers:h,body:body===undefined?undefined:JSON.stringify(body)});
+  var t=await r.text(), j=null; try{j=t?JSON.parse(t):null;}catch(e){}
+  if(!r.ok){var er=new Error((j&&(j.msg||j.message||j.error_description||j.error))||('HTTP '+r.status)); er.status=r.status; throw er;}
+  return j;
+}
+async function cTok(){
+  if(!CS)throw new Error('Not signed in');
+  if(CS.e-Date.now()<60000){
+    var j=await cRaw('POST','/auth/v1/token?grant_type=refresh_token',{refresh_token:CS.r});
+    CS.a=j.access_token; CS.r=j.refresh_token; CS.e=Date.now()+(j.expires_in||3600)*1000; cloudStore();
+  }
+  return CS.a;
+}
+async function cApi(method,path,body,headers){return cRaw(method,'/rest/v1/'+path,body,headers,await cTok());}
+function cSession(j,email){CS={a:j.access_token,r:j.refresh_token,e:Date.now()+(j.expires_in||3600)*1000,u:j.user&&j.user.id,em:email}; cloudStore();}
+async function cloudSignIn(email,pw){var j=await cRaw('POST','/auth/v1/token?grant_type=password',{email:email,password:pw}); cSession(j,email); await cloudStart(true);}
+async function cloudSignUp(email,pw,name){
+  var j=await cRaw('POST','/auth/v1/signup',{email:email,password:pw,data:{full_name:name}});
+  if(j&&j.access_token){cSession(j,email); await cloudStart(true); return true;}
+  return false;
+}
+function cloudOut(){CS=null; CP=null; cloudStore(); if(CPOLL){clearInterval(CPOLL); CPOLL=null;} cMsg=''; syncMsg='Sync: signed out'; syncLabel();}
+function cloudSoon(){if(!CS||VIEWONLY||CT)return; CT=setTimeout(function(){CT=null; cloudSync(false);},2500);}
+async function cloudStart(fromLogin){
+  try{await cloudSync(false,true);}catch(e){}
+  settle();
+  if(!CPOLL){CPOLL=setInterval(function(){if(document.visibilityState==='visible')cloudSync(false);},15000); document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&CS)cloudSync(false);});}
+}
+async function cloudSync(manual,first){
+  if(!CS||CBUSY||VIEWONLY)return; CBUSY=true;
+  try{
+    var pr=await cApi('GET','profiles?select=approved,role,full_name&id=eq.'+CS.u); CP=(pr&&pr[0])||null;
+    if(!CP||!CP.approved){cMsg='Waiting for the owner to approve you. Nothing is shared yet.'; syncMsg='Sync: waiting for approval'; syncLabel(); return;}
+    var rows=await cApi('GET','chats?select=assistant_id,rev'), rm={}; rows.forEach(function(r){rm[r.assistant_id]=+r.rev;});
+    var empty=!rows.length, pull=[], push=[], firstEver=false; try{firstEver=!localStorage.getItem('dutybuddy.cloudsync');}catch(e){}
+    Object.keys(S.chats).forEach(function(id){var lr=S.chats[id].rev||0, rr=rm[id];
+      if(rr===undefined){if(empty||lr>0)push.push(id);} else if(firstEver&&rr!==lr)pull.push(id); else if(rr>lr)pull.push(id); else if(lr>rr)push.push(id);});
+    var up=0, down=0;
+    if(pull.length){
+      var data=await cApi('GET','chats?select=assistant_id,rev,data&assistant_id=in.('+pull.join(',')+')');
+      try{snapNow('Before cloud update',true);}catch(e){}
+      (data||[]).forEach(function(r){if(r.data&&typeof r.data.json==='string'&&applyRemote(r.assistant_id,{rev:+r.rev,json:r.data.json},true))down++;});
+      if(down)afterRemote();
+    }
+    for(var i=0;i<push.length;i++){var id=push[i], c=S.chats[id]; if(!c)continue; if(!c.rev)c.rev=Date.now();
+      await cApi('POST','chats?on_conflict=assistant_id',[{assistant_id:id,data:{json:remoteStr(id)},rev:c.rev,updated_by:CS.u,updated_at:new Date().toISOString()}],{Prefer:'resolution=merge-duplicates,return=minimal'}); delete DIRTY[id]; up++;}
+    if(up)persistLocal(); try{localStorage.setItem('dutybuddy.cloudsync','1');}catch(e){}
+    cMsg='Cloud: up to date, '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}); syncMsg=cMsg.replace('Cloud','Sync'); syncLabel();
+    if(down&&!first)toast('Updated from the cloud ('+down+').');
+    if(manual)toast(down||up?('Cloud: '+down+' received, '+up+' sent.'):'Cloud: everything is up to date.');
+  }catch(e){cMsg='Cloud problem: '+((e&&e.message)||'error')+(navigator.onLine===false?' (offline)':''); syncMsg=cMsg.replace('Cloud','Sync'); syncLabel(); if(e&&e.status===401&&CS){CS.e=0; cloudStore();} if(manual)toast(cMsg);}
+  CBUSY=false;
+}
+function cloudView(body){
+  var card=el('div','scard');
+  var inp=function(t,ph,type){var i=el('input'); i.type=type||'text'; i.placeholder=ph; i.style.cssText='width:100%;padding:11px;border-radius:12px;border:1px solid var(--line);font:inherit;margin:5px 0;background:var(--surface);color:inherit'; i.setAttribute('aria-label',ph); i.autocomplete=type==='password'?'current-password':'off'; return i;};
+  if(!CS){
+    card.appendChild(el('h3',null,'Sign in or create an account')); card.appendChild(el('p',null,'Your data stays on this phone and is also saved in the team cloud, so everyone sees the same stock and chats. The first account is the owner. Everyone else waits for the owner to approve.'));
+    var nm=inp('t','Your name'), em=inp('t','Email','email'), pw=inp('t','Password (8 or more characters)','password'), msg=el('p',null,''); msg.style.color='#a32818';
+    card.appendChild(nm); card.appendChild(em); card.appendChild(pw); card.appendChild(msg);
+    var row=el('div','sbtns'); row.style.margin='8px 0 0';
+    function busy(on){Array.prototype.forEach.call(row.children,function(b){b.disabled=on;});}
+    row.appendChild(mkBtn('Sign in','',async function(){msg.textContent=''; if(!em.value||pw.value.length<8){msg.textContent='Enter your email and a password of 8 or more characters.'; return;} busy(true); try{await cloudSignIn(em.value.trim(),pw.value); renderSettings();}catch(e){msg.textContent=(e&&e.message)||'Could not sign in'; busy(false);}}));
+    row.appendChild(mkBtn('Create account','ghost',async function(){msg.textContent=''; if(!nm.value.trim()||!em.value||pw.value.length<8){msg.textContent='Enter your name, your email and a password of 8 or more characters.'; return;} busy(true); try{var ok=await cloudSignUp(em.value.trim(),pw.value,nm.value.trim()); if(ok)renderSettings(); else{msg.style.color='inherit'; msg.textContent='Account created. Open the email we sent you, confirm it, then press Sign in.'; busy(false);}}catch(e){msg.textContent=(e&&e.message)||'Could not create the account'; busy(false);}}));
+    card.appendChild(row); body.appendChild(card); return;
+  }
+  card.appendChild(el('h3',null,CS.em||'Signed in'));
+  card.appendChild(el('p',null,CP?(CP.approved?((CP.role==='owner'?'Owner. ':'Team member. ')+(cMsg||'Connected.')):'Waiting for the owner to approve you. Nothing is shared yet.'):(cMsg||'Checking...')));
+  var r2=el('div','sbtns'); r2.style.margin='8px 0 0';
+  r2.appendChild(mkBtn('Sync now','',function(){cloudSync(true).then(function(){renderSettings();});}));
+  r2.appendChild(mkBtn('Sign out','ghost',function(){mmAsk('Sign out of the cloud? Your data stays on this phone.','Sign out','Cancel',function(){cloudOut(); renderSettings();});}));
+  card.appendChild(r2); body.appendChild(card);
+  if(CP&&CP.approved&&CP.role==='owner'){
+    var pc=el('div','scard'); pc.appendChild(el('h3',null,'People waiting')); var lst=el('div'); pc.appendChild(lst); body.appendChild(pc);
+    cApi('GET','profiles?select=id,full_name,approved&approved=eq.false').then(function(rows){
+      if(!rows.length){lst.appendChild(el('p',null,'Nobody is waiting.')); return;}
+      rows.forEach(function(p){var rr=el('div'); rr.style.cssText='display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)'; var n=el('div',null,p.full_name||'(no name)'); n.style.flex='1'; rr.appendChild(n);
+        rr.appendChild(mkBtn('Approve','',async function(){try{await cApi('PATCH','profiles?id=eq.'+p.id,{approved:true},{Prefer:'return=minimal'}); rr.remove(); toast('Approved.');}catch(e){toast('Could not approve: '+e.message);}})); lst.appendChild(rr);});
+    }).catch(function(e){lst.appendChild(el('p',null,'Could not load: '+e.message));});
+  }
+}
+
 /* ---------- share link (view only) ---------- */
 function b64u(u8){return b64enc(u8).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}
 function b64uDec(t){t=String(t).replace(/-/g,'+').replace(/_/g,'/'); while(t.length%4)t+='='; return b64dec(t);}
@@ -15111,12 +15204,26 @@ function shareSheet(id){
     var inp=el('input','shlk'); inp.readOnly=true; inp.value='Making the link...'; inp.setAttribute('aria-label','Link'); bx.appendChild(inp);
     var note=el('div',null,''); note.style.cssText='font-size:12px;color:var(--muted);margin-bottom:8px'; bx.appendChild(note);
     var url='';
-    async function gen(){inp.value='Making the link...'; url=await shareMake(id,cb.checked); inp.value=url; var d=new Date(); note.textContent='Stock as of '+d.toLocaleString([], {day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+'. This link shows the stock of this moment. Share again to refresh it. Cost is never included.';}
+    var live=!!(CS&&CP&&CP.approved&&CP.role==='owner'), stopB=null;
+    async function gen(){inp.value='Making the link...';
+      if(live){try{url=await shareLive(id,cb.checked); inp.value=url; note.textContent='Live link. It always shows the current stock of '+a.name+'. You can stop it any time. Cost is never included.'; if(stopB)stopB.hidden=false; return;}catch(e){note.textContent='Could not make a live link ('+((e&&e.message)||'error')+'). Using a snapshot link instead.'; live=false;}}
+      url=await shareMake(id,cb.checked); inp.value=url; var d=new Date(); note.textContent='Snapshot of '+d.toLocaleString([], {day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+'. Sign in to the cloud (Settings) to make live links. Cost is never included.';}
     cb.addEventListener('change',gen); inp.addEventListener('focus',function(){inp.select();});
     var row=el('div','btns'); row.appendChild(mkBtn('Copy link','',function(){if(url)copyText(url);}));
     if(navigator.share)row.appendChild(mkBtn('Share...','ghost',function(){if(url)navigator.share({title:a.name+' | Duty Buddy',url:url}).catch(function(){});}));
+    stopB=mkBtn('Stop sharing','ghost',async function(){try{await cApi('PATCH','share_links?assistant_id=eq.'+id,{revoked:true},{Prefer:'return=minimal'}); toast('Sharing stopped. The old links no longer work.'); inp.value=''; url='';}catch(e){toast('Could not stop: '+e.message);}}); stopB.hidden=true; row.appendChild(stopB);
     bx.appendChild(row); gen();
   });
+}
+async function shareLive(id,withPrice){
+  var c=S.chats[id]; if(!c.rev)c.rev=Date.now(); await cloudSync(false);
+  var q='share_links?select=token&assistant_id=eq.'+id+'&show_prices=eq.'+(withPrice?'true':'false')+'&revoked=eq.false&limit=1', r=await cApi('GET',q);
+  if(!r||!r.length)r=await cApi('POST','share_links',{assistant_id:id,show_prices:!!withPrice},{Prefer:'return=representation'});
+  return location.origin+location.pathname+'?s='+r[0].token;
+}
+async function shareFetch(tok){
+  var j=await cRaw('POST','/rest/v1/rpc/shared_chat',{p_token:tok}); if(!j||!j.a||!byId[j.a])throw new Error('inactive');
+  return {a:j.a,t:Date.parse(j.t)||Date.now(),pr:j.pr?1:0,i:(j.inv||[]).map(function(x){return [x.code||'',x.name||'',x.qty||0,x.open||0,x.type||'',x.menu===false?0:1,x.size||750,x.price||'',x.gprice||'',x.gml||0];})};
 }
 function viewGuard(text){
   var t=String(text||'');
@@ -15141,13 +15248,14 @@ function viewSheet(){
 }
 async function viewBoot(){
   try{
-    var o=await shareRead(VQ); S=freshState(); var id=o.a, c=S.chats[id];
+    var o=VS?await shareFetch(VS):await shareRead(VQ); S=freshState(); var id=o.a, c=S.chats[id];
     c.inv=o.i.map(function(r,k){return {id:'v'+k,code:r[0],name:r[1],qty:r[2],open:r[3],pour:0,src:null,type:r[4],glass:true,menu:!!r[5],size:r[6],price:r[7],gprice:r[8],gml:r[9]||undefined};});
     var d=new Date(o.t); c.msgs=[{from:'bot',ts:Date.now(),text:'This is a view-only link to '+byId[id].name+', '+roleLine(byId[id])+'. Stock as of '+d.toLocaleString([], {day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+'. Ask me about stock, codes and prices, or type “wine list with stock” for the PDF. Nothing can be changed here.'}];
     document.body.classList.add('vo'); openChat(id);
     var guard=function(e){e.preventDefault(); e.stopImmediatePropagation(); viewSheet();}; $('whoBtn').addEventListener('click',guard,true); $('stockBtn').addEventListener('click',guard,true);
     var vb=document.createElement('div'); vb.className='vlock'; vb.style.cssText='margin:0 12px;justify-content:center'; vb.innerHTML='<svg width="14" height="14" viewBox="0 0 24 24"><path fill="#7a5a00" d="M6 10V8a6 6 0 1112 0v2h1v12H5V10zm2 0h8V8a4 4 0 00-8 0z"/></svg>View only. You can ask questions, nothing can be changed.'; var mg=$('msgs'); mg.parentNode.insertBefore(vb,mg);
     var sub=$('chatSub'); if(sub)sub.textContent=roleLine(byId[id])+' · view only';
+    if(VS)setInterval(async function(){try{var n=await shareFetch(VS), cc=S.chats[n.a]; cc.inv=n.i.map(function(r,k){return {id:'v'+k,code:r[0],name:r[1],qty:r[2],open:r[3],pour:0,src:null,type:r[4],glass:true,menu:!!r[5],size:r[6],price:r[7],gprice:r[8],gml:r[9]||undefined};});}catch(e){if(e&&e.message==='inactive'&&!document.getElementById('vend')){var d=document.createElement('div'); d.id='vend'; d.className='vlock'; d.textContent='This link is no longer active. Ask for a new one.'; var mg=$('msgs'); mg.parentNode.insertBefore(d,mg); S.chats[id].inv=[];}}},30000);
   }catch(e){document.body.innerHTML='<div style="font:16px Helvetica,Arial;padding:40px;text-align:center">This link could not be opened. Ask for a new one.</div>';}
 }
 
@@ -15157,7 +15265,7 @@ A.forEach(function(x){kbLoad(x.id).then(function(){kbResumeAll(x.id); kbBarUpdat
 kbLoad('lib').then(function(){kbResumeAll('lib'); kbBarUpdate(); if(libId==='lib'&&!$('libView').hidden)renderLib('lib');});
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'){A.forEach(function(x){kbResumeAll(x.id);}); kbWake(); kbBarUpdate();}});
 setTimeout(bkNag,6000);
-if(window.__DB_TEST__)window.__DB_TEST__({shareMake:shareMake,cmGet:cmGet,emDoc:emDoc,emPdf:emPdf,emPull:emPull,emMenu:emMenu,emPick:emPick,cmPrice:cmPrice,emExport:emExport,emHas:emHas,wlPdf:wlPdf,wlHtml:wlHtml,wlCmd:wlCmd,wlRows:wlRows,wlOpt:wlOpt,sendPhoto:sendPhoto,send:send,getSample:getSample,beginDraft:beginDraft,dsave:dsave,getDraft:function(){return draft;},KEY:KEY,wineEditSheet:wineEditSheet,celDiffs:celDiffs,photoFollow:photoFollow,PHPEND:PHPEND,push:push,save:save,modGo:modGo,mcRows:mcRows,celOutIt:celOutIt,celIn:celIn,celLocs:celLocs,celApply:celApply,renderSettings:renderSettings,renderInfo:renderInfo,celStore:celStore,celShFree:celShFree,celWineFree:celWineFree,celShTot:celShTot,SS:function(){return S;},kbBest:kbBest,kbClean:kbClean,kbBuild:kbBuild,studySend:studySend,rsPlan:rsPlan,tbDim:tbDim,tbShape:tbShape,tbMerge:tbMerge,tbSnap:tbSnap,tbSplit:tbSplit,wineAny:wineAny,mxInit:mxInit,mxLearn:mxLearn,wineOpen:wineOpen,photoOrOcr:photoOrOcr,gqCount:gqCount,kbSlot:kbSlot,libAll:libAll,renderLib:renderLib,libPicker:libPicker,kbShare:kbShare,celInvTotals:celInvTotals,stkPdfRes:stkPdfRes,stkReportRes:stkReportRes,bkStatus:bkStatus,openBackup:openBackup,packData:packData,unpackData:unpackData,applyPacked:applyPacked,bkNag:bkNag,todoPoke:todoPoke,save:save,barPlan:barPlan,celSale:celSale,wineOpen:wineOpen,chgLoad:chgLoad,openSettings:openSettings,chgStore:chgStore,chgDiff:chgDiff,stkRows:stkRows,stkCounts:stkCounts,stkParse:stkParse,stkApplyImport:stkApplyImport,stkAccept:stkAccept,stkSheets:stkSheets,stkStore:stkStore,celParseCsv:celParseCsv,celStore:celStore,celParseRows:celParseRows,celParseCsv:celParseCsv,celApplyImport:celApplyImport,celRows:celRows,celXlsx:celXlsx,celCollect:celCollect,celApply:celApply,celSwap:celSwap,rtSeed:rtSeed,evMenuItems:evMenuItems,evFind:evFind,evAddDish:evAddDish,rtGridArr:rtGridArr,rtXlsx:rtXlsx,rtDiff:rtDiff,rtPages:rtPages,rtGrid:rtGrid,rtParseGrid:rtParseGrid,rtHandle:rtHandle,rtApplyImport:rtApplyImport,fpImportBuf:fpImportBuf,fpPut:fpPut,fpPlan:fpPlan,fpHandle:fpHandle,fpTablesOf:fpTablesOf,getS:function(){return S;},cmGet:cmGet,fileRoute:fileRoute,costRefresh:costRefresh,pbL:pbL,pbSearch:pbSearch,cmRecipeSheets:cmRecipeSheets,cmDishCost:cmDishCost,pcTeam:pcTeam,cxList:cxList,pbSet:pbSet,cmTouch:cmTouch,emMenu:emMenu,emPick:emPick,emCount:emCount,emPages:emPages,emDoc:emDoc,emOpenDiff:emOpenDiff,emApply:emApply,emTeam:emTeam,emCmd:emCmd,evIntentRx:evIntentRx,save:save,send:send,openChat:openChat,teamFlow:teamFlow,foreignGuard:foreignGuard,kbDetail:kbDetail,baseApply:baseApply,BASE:BASE,kbAdd:kbAdd,kbEnqueue:kbEnqueue,kbSearch:kbSearch,kbLoad:kbLoad,kbRemove:kbRemove,kbCloze:kbCloze,kbSlot:kbSlot,kbAnswer:kbAnswer,readAny:readAny,exportRows:exportRows,xlsxBuild:xlsxBuild,pdfBuild:pdfBuild,csvBuild:csvBuild,handleExport:handleExport,exportStock:exportStock,needsRules:needsRules,buildPrompt:buildPrompt,teamSpeakersFor:teamSpeakersFor,dataBlock:dataBlock,stockRows:stockRows,parseCount:parseCount,splitCount:splitCount,idfWeights:idfWeights,rankMatches:rankMatches,aliasSet:aliasSet,handleMatches:handleMatches,respond:respond,respondTeam:respondTeam,parseList:parseList,applyList:applyList,avatarSVG:avatarSVG,glassCard:glassCard,parseMenuText:parseMenuText,looksMenu:looksMenu,autoMatch:autoMatch,searchPool:searchPool,scoreName:scoreName,sendGlassEdit:sendGlassEdit,guessType:guessType,getS:function(){return S;},A:A});
+if(window.__DB_TEST__)window.__DB_TEST__({shareMake:shareMake,cloudSignIn:cloudSignIn,cloudSync:cloudSync,save:save,shareLive:shareLive,shareFetch:shareFetch,cmGet:cmGet,emDoc:emDoc,emPdf:emPdf,emPull:emPull,emMenu:emMenu,emPick:emPick,cmPrice:cmPrice,emExport:emExport,emHas:emHas,wlPdf:wlPdf,wlHtml:wlHtml,wlCmd:wlCmd,wlRows:wlRows,wlOpt:wlOpt,sendPhoto:sendPhoto,send:send,getSample:getSample,beginDraft:beginDraft,dsave:dsave,getDraft:function(){return draft;},KEY:KEY,wineEditSheet:wineEditSheet,celDiffs:celDiffs,photoFollow:photoFollow,PHPEND:PHPEND,push:push,save:save,modGo:modGo,mcRows:mcRows,celOutIt:celOutIt,celIn:celIn,celLocs:celLocs,celApply:celApply,renderSettings:renderSettings,renderInfo:renderInfo,celStore:celStore,celShFree:celShFree,celWineFree:celWineFree,celShTot:celShTot,SS:function(){return S;},kbBest:kbBest,kbClean:kbClean,kbBuild:kbBuild,studySend:studySend,rsPlan:rsPlan,tbDim:tbDim,tbShape:tbShape,tbMerge:tbMerge,tbSnap:tbSnap,tbSplit:tbSplit,wineAny:wineAny,mxInit:mxInit,mxLearn:mxLearn,wineOpen:wineOpen,photoOrOcr:photoOrOcr,gqCount:gqCount,kbSlot:kbSlot,libAll:libAll,renderLib:renderLib,libPicker:libPicker,kbShare:kbShare,celInvTotals:celInvTotals,stkPdfRes:stkPdfRes,stkReportRes:stkReportRes,bkStatus:bkStatus,openBackup:openBackup,packData:packData,unpackData:unpackData,applyPacked:applyPacked,bkNag:bkNag,todoPoke:todoPoke,save:save,barPlan:barPlan,celSale:celSale,wineOpen:wineOpen,chgLoad:chgLoad,openSettings:openSettings,chgStore:chgStore,chgDiff:chgDiff,stkRows:stkRows,stkCounts:stkCounts,stkParse:stkParse,stkApplyImport:stkApplyImport,stkAccept:stkAccept,stkSheets:stkSheets,stkStore:stkStore,celParseCsv:celParseCsv,celStore:celStore,celParseRows:celParseRows,celParseCsv:celParseCsv,celApplyImport:celApplyImport,celRows:celRows,celXlsx:celXlsx,celCollect:celCollect,celApply:celApply,celSwap:celSwap,rtSeed:rtSeed,evMenuItems:evMenuItems,evFind:evFind,evAddDish:evAddDish,rtGridArr:rtGridArr,rtXlsx:rtXlsx,rtDiff:rtDiff,rtPages:rtPages,rtGrid:rtGrid,rtParseGrid:rtParseGrid,rtHandle:rtHandle,rtApplyImport:rtApplyImport,fpImportBuf:fpImportBuf,fpPut:fpPut,fpPlan:fpPlan,fpHandle:fpHandle,fpTablesOf:fpTablesOf,getS:function(){return S;},cmGet:cmGet,fileRoute:fileRoute,costRefresh:costRefresh,pbL:pbL,pbSearch:pbSearch,cmRecipeSheets:cmRecipeSheets,cmDishCost:cmDishCost,pcTeam:pcTeam,cxList:cxList,pbSet:pbSet,cmTouch:cmTouch,emMenu:emMenu,emPick:emPick,emCount:emCount,emPages:emPages,emDoc:emDoc,emOpenDiff:emOpenDiff,emApply:emApply,emTeam:emTeam,emCmd:emCmd,evIntentRx:evIntentRx,save:save,send:send,openChat:openChat,teamFlow:teamFlow,foreignGuard:foreignGuard,kbDetail:kbDetail,baseApply:baseApply,BASE:BASE,kbAdd:kbAdd,kbEnqueue:kbEnqueue,kbSearch:kbSearch,kbLoad:kbLoad,kbRemove:kbRemove,kbCloze:kbCloze,kbSlot:kbSlot,kbAnswer:kbAnswer,readAny:readAny,exportRows:exportRows,xlsxBuild:xlsxBuild,pdfBuild:pdfBuild,csvBuild:csvBuild,handleExport:handleExport,exportStock:exportStock,needsRules:needsRules,buildPrompt:buildPrompt,teamSpeakersFor:teamSpeakersFor,dataBlock:dataBlock,stockRows:stockRows,parseCount:parseCount,splitCount:splitCount,idfWeights:idfWeights,rankMatches:rankMatches,aliasSet:aliasSet,handleMatches:handleMatches,respond:respond,respondTeam:respondTeam,parseList:parseList,applyList:applyList,avatarSVG:avatarSVG,glassCard:glassCard,parseMenuText:parseMenuText,looksMenu:looksMenu,autoMatch:autoMatch,searchPool:searchPool,scoreName:scoreName,sendGlassEdit:sendGlassEdit,guessType:guessType,getS:function(){return S;},A:A});
 })();
 </script>
 
