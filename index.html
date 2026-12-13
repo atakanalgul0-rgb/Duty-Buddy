@@ -4360,7 +4360,7 @@ function trfSave(id,m){
   var tn=trApplyStock(rec); t.list.unshift(rec); x.done=true; x.no=rec.no; x.res=trNo(rec.no)+': '+num(rec.lines[0].qty)+' × '+it.name+' from '+x.from+' to '+x.to+'. Saved in Settings, Transfers. '+(rec.stock==='out'?'Stock: '+num(rec.lines[0].qty)+' bottles taken off.':rec.stock==='in'?'Stock: '+num(rec.lines[0].qty)+' bottles added.':(trOurs(rec.from)===trOurs(rec.to)?'Your stock does not change (neither outlet is Ling Ling, or both are).':'Your stock did not change.'))+(tn.length?' '+tn.join(' '):''); save(); refreshChat(id);
 }
 function respondInner(id,text){
-  if(VIEWONLY){var vg=viewGuard(text); if(vg)return vg;}
+  if(VIEWONLY||CRO){var vg=viewGuard(text); if(vg)return vg;}
   text=listFix(text);
   var a=byId[id], c=S.chats[id];
   text=voiceFix(a,c,text);
@@ -6352,7 +6352,7 @@ try{setTimeout(function(){snapNow('Opened the app');},6000); document.addEventLi
   document.addEventListener('click',function(e){if(Date.now()<swallow){e.stopPropagation(); e.preventDefault();}},true);
   document.addEventListener('contextmenu',function(e){if(e.target&&e.target.closest&&!e.target.closest('input,textarea,[contenteditable],.msgs,.msg')){if(Date.now()<swallow+600)e.preventDefault();}});
 })();
-var APPVER='Sidekick 147'; try{themeApply();}catch(e){}
+var APPVER='Sidekick 148'; try{themeApply();}catch(e){}
 var KEYNAME='dutybuddy.apikey', inClaude=false;
 function storedKey(){try{return localStorage.getItem(KEYNAME)||'';}catch(e){return '';}}
 function keyOn(){try{return localStorage.getItem('dutybuddy.keyoff')!=='1';}catch(e){return true;}}
@@ -15092,7 +15092,7 @@ function stkImport(c,again){
 
 
 /* ---------- cloud (Supabase) ---------- */
-var CL={url:'https://xyetwhnlqfofbrgrkgfh.supabase.co',key:'sb_publishable_qHk7ALytt7NJQXk0_cpHqQ_wbVQpdNj'}, CS=null, CP=null, CBUSY=false, CT=null, CPOLL=null, cMsg='';
+var CL={url:'https://xyetwhnlqfofbrgrkgfh.supabase.co',key:'sb_publishable_qHk7ALytt7NJQXk0_cpHqQ_wbVQpdNj'}, CS=null, CP=null, CRO=false, CBUSY=false, CT=null, CPOLL=null, cMsg='';
 function cloudLoad(){try{CS=JSON.parse(localStorage.getItem('dutybuddy.cloud')||'null');}catch(e){CS=null;}}
 function cloudStore(){try{if(CS)localStorage.setItem('dutybuddy.cloud',JSON.stringify(CS)); else localStorage.removeItem('dutybuddy.cloud');}catch(e){}}
 async function cRaw(method,path,body,headers,tok){
@@ -15128,11 +15128,12 @@ async function cloudStart(fromLogin){
 async function cloudSync(manual,first){
   if(!CS||CBUSY||VIEWONLY)return; CBUSY=true;
   try{
-    var pr=await cApi('GET','profiles?select=approved,role,full_name&id=eq.'+CS.u); CP=(pr&&pr[0])||null;
+    var pr=await cApi('GET','profiles?select=approved,role,full_name,can_edit&id=eq.'+CS.u); CP=(pr&&pr[0])||null; CRO=!!(CP&&CP.approved&&CP.role!=='owner'&&!CP.can_edit);
     if(!CP||!CP.approved){cMsg='Waiting for the owner to approve you. Nothing is shared yet.'; syncMsg='Sync: waiting for approval'; syncLabel(); return;}
     var rows=await cApi('GET','chats?select=assistant_id,rev'), rm={}; rows.forEach(function(r){rm[r.assistant_id]=+r.rev;});
     var empty=!rows.length, pull=[], push=[], firstEver=false; try{firstEver=!localStorage.getItem('dutybuddy.cloudsync');}catch(e){}
     Object.keys(S.chats).forEach(function(id){var lr=S.chats[id].rev||0, rr=rm[id];
+      if(CRO){if(rr!==undefined&&rr!==lr)pull.push(id); return;}
       if(rr===undefined){if(empty||lr>0)push.push(id);} else if(firstEver&&rr!==lr)pull.push(id); else if(rr>lr)pull.push(id); else if(lr>rr)push.push(id);});
     var up=0, down=0;
     if(pull.length){
@@ -15168,13 +15169,15 @@ function cloudView(body){
   var r2=el('div','sbtns'); r2.style.margin='8px 0 0';
   r2.appendChild(mkBtn('Sync now','',function(){cloudSync(true).then(function(){renderSettings();});}));
   r2.appendChild(mkBtn('Sign out','ghost',function(){mmAsk('Sign out of the cloud? Your data stays on this phone.','Sign out','Cancel',function(){cloudOut(); renderSettings();});}));
-  card.appendChild(r2); body.appendChild(card);
+  card.appendChild(r2); if(CP&&CP.approved){var ac=el('p',null,'Your access: '+(CP.role==='owner'?'owner (you can change everything).':CP.can_edit?'can edit.':'view only. You see everything, only the owner can change things.')); ac.style.cssText='margin:8px 0 0;font-size:13px;color:var(--muted)'; card.appendChild(ac);} body.appendChild(card);
   if(CP&&CP.approved&&CP.role==='owner'){
-    var pc=el('div','scard'); pc.appendChild(el('h3',null,'People waiting')); var lst=el('div'); pc.appendChild(lst); body.appendChild(pc);
-    cApi('GET','profiles?select=id,full_name,approved&approved=eq.false').then(function(rows){
-      if(!rows.length){lst.appendChild(el('p',null,'Nobody is waiting.')); return;}
-      rows.forEach(function(p){var rr=el('div'); rr.style.cssText='display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)'; var n=el('div',null,p.full_name||'(no name)'); n.style.flex='1'; rr.appendChild(n);
-        rr.appendChild(mkBtn('Approve','',async function(){try{await cApi('PATCH','profiles?id=eq.'+p.id,{approved:true},{Prefer:'return=minimal'}); rr.remove(); toast('Approved.');}catch(e){toast('Could not approve: '+e.message);}})); lst.appendChild(rr);});
+    var pc=el('div','scard'); pc.appendChild(el('h3',null,'People')); pc.appendChild(el('p',null,'Everyone you approve can see everything. Only people with \u201cCan edit\u201d switched on can change anything.')); var lst=el('div'); pc.appendChild(lst); body.appendChild(pc);
+    cApi('GET','profiles?select=id,full_name,approved,role,can_edit&order=created_at.asc').then(function(rows){
+      if(!rows.length){lst.appendChild(el('p',null,'Nobody yet.')); return;}
+      rows.forEach(function(p){var rr=el('div'); rr.style.cssText='display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)'; var n=el('div',null,(p.full_name||'(no name)')+(p.role==='owner'?' \u00b7 owner':p.approved?(p.can_edit?' \u00b7 can edit':' \u00b7 view only'):' \u00b7 waiting')); n.style.flex='1'; rr.appendChild(n);
+        if(!p.approved)rr.appendChild(mkBtn('Approve','',async function(){try{await cApi('PATCH','profiles?id=eq.'+p.id,{approved:true},{Prefer:'return=minimal'}); toast('Approved as view only.'); renderSettings();}catch(e){toast('Could not approve: '+e.message);}}));
+        else if(p.role!=='owner')rr.appendChild(mkBtn(p.can_edit?'Make view only':'Allow edit','ghost',async function(){try{await cApi('PATCH','profiles?id=eq.'+p.id,{can_edit:!p.can_edit},{Prefer:'return=minimal'}); toast(p.can_edit?'Now view only.':'Can edit now.'); renderSettings();}catch(e){toast('Could not change: '+e.message);}}));
+        lst.appendChild(rr);});
     }).catch(function(e){lst.appendChild(el('p',null,'Could not load: '+e.message));});
   }
 }
@@ -15222,13 +15225,16 @@ async function shareLive(id,withPrice){
   return location.origin+location.pathname+'?s='+r[0].token;
 }
 async function shareFetch(tok){
-  var j=await cRaw('POST','/rest/v1/rpc/shared_chat',{p_token:tok}); if(!j||!j.a||!byId[j.a])throw new Error('inactive');
-  return {a:j.a,t:Date.parse(j.t)||Date.now(),pr:j.pr?1:0,i:(j.inv||[]).map(function(x){return [x.code||'',x.name||'',x.qty||0,x.open||0,x.type||'',x.menu===false?0:1,x.size||750,x.price||'',x.gprice||'',x.gml||0];})};
+  var j=await cRaw('POST','/rest/v1/rpc/shared_chat',{p_token:tok}); if(!j||!j.a||!byId[j.a]||!j.chat)throw new Error('inactive');
+  return {a:j.a,t:Date.parse(j.t)||Date.now(),pr:j.pr?1:0,rev:+j.rev||0,chat:j.chat};
+}
+function viewApply(o,msgs){
+  var ch=o.chat; ch.msgs=msgs; var c=normChat(o.a,ch,null); if(!c)throw new Error('inactive'); c.undo=[]; c.rev=o.rev; S.chats[o.a]=c; return c;
 }
 function viewGuard(text){
   var t=String(text||'');
   if(/\b(sold|sell|received|deliver(y|ed)?|transfers?|moved?|change|update|delete|remove|rename|reset|import|restore|undo|cancel|book|reserve)\b|\badd(ed)?\b|\bset\b|\bcount\b|\bx\s*\d|\d\s*x\b/i.test(t))
-    return [{text:'This is a view-only link. I can answer questions and show stock, codes and prices, but nothing can be changed here.'}];
+    return [{text:VIEWONLY?'This is a view-only link. I can answer questions and show stock, codes and prices, but nothing can be changed here.':'Your account is view only. I can answer questions and show everything, but only the owner can change things. Ask the owner for edit rights if you need them.'}];
   return null;
 }
 function viewSheet(){
@@ -15248,14 +15254,16 @@ function viewSheet(){
 }
 async function viewBoot(){
   try{
-    var o=VS?await shareFetch(VS):await shareRead(VQ); S=freshState(); var id=o.a, c=S.chats[id];
-    c.inv=o.i.map(function(r,k){return {id:'v'+k,code:r[0],name:r[1],qty:r[2],open:r[3],pour:0,src:null,type:r[4],glass:true,menu:!!r[5],size:r[6],price:r[7],gprice:r[8],gml:r[9]||undefined};});
-    var d=new Date(o.t); c.msgs=[{from:'bot',ts:Date.now(),text:'This is a view-only link to '+byId[id].name+', '+roleLine(byId[id])+'. Stock as of '+d.toLocaleString([], {day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+'. Ask me about stock, codes and prices, or type “wine list with stock” for the PDF. Nothing can be changed here.'}];
+    var o=VS?await shareFetch(VS):await shareRead(VQ); S=freshState(); var id=o.a, c=S.chats[id], d=new Date(o.t), greet;
+    if(!VS)c.inv=o.i.map(function(r,k){return {id:'v'+k,code:r[0],name:r[1],qty:r[2],open:r[3],pour:0,src:null,type:r[4],glass:true,menu:!!r[5],size:r[6],price:r[7],gprice:r[8],gml:r[9]||undefined};});
+    greet=[{from:'bot',ts:Date.now(),text:'This is a view-only link to '+byId[id].name+', '+roleLine(byId[id])+'. '+(VS?'Everything here is live (updated ':'Stock as of ')+d.toLocaleString([], {day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+(VS?'). Ask me about stock, sales, 86, reservations, shifts and more, or type “wine list with stock” for the PDF. Nothing can be changed here.':'. Ask me about stock, codes and prices, or type “wine list with stock” for the PDF. Nothing can be changed here.')}];
+    if(VS)c=viewApply(o,greet); else c.msgs=greet;
     document.body.classList.add('vo'); openChat(id);
     var guard=function(e){e.preventDefault(); e.stopImmediatePropagation(); viewSheet();}; $('whoBtn').addEventListener('click',guard,true); $('stockBtn').addEventListener('click',guard,true);
     var vb=document.createElement('div'); vb.className='vlock'; vb.style.cssText='margin:0 12px;justify-content:center'; vb.innerHTML='<svg width="14" height="14" viewBox="0 0 24 24"><path fill="#7a5a00" d="M6 10V8a6 6 0 1112 0v2h1v12H5V10zm2 0h8V8a4 4 0 00-8 0z"/></svg>View only. You can ask questions, nothing can be changed.'; var mg=$('msgs'); mg.parentNode.insertBefore(vb,mg);
     var sub=$('chatSub'); if(sub)sub.textContent=roleLine(byId[id])+' · view only';
-    if(VS)setInterval(async function(){try{var n=await shareFetch(VS), cc=S.chats[n.a]; cc.inv=n.i.map(function(r,k){return {id:'v'+k,code:r[0],name:r[1],qty:r[2],open:r[3],pour:0,src:null,type:r[4],glass:true,menu:!!r[5],size:r[6],price:r[7],gprice:r[8],gml:r[9]||undefined};});}catch(e){if(e&&e.message==='inactive'&&!document.getElementById('vend')){var d=document.createElement('div'); d.id='vend'; d.className='vlock'; d.textContent='This link is no longer active. Ask for a new one.'; var mg=$('msgs'); mg.parentNode.insertBefore(d,mg); S.chats[id].inv=[];}}},30000);
+    var lastRev=o.rev;
+    if(VS)setInterval(async function(){try{var rv=await cRaw('POST','/rest/v1/rpc/shared_rev',{p_token:VS}); if(rv===null||rv===undefined)throw new Error('inactive'); if(+rv===lastRev)return; var n=await shareFetch(VS); lastRev=n.rev; viewApply(n,S.chats[id].msgs); try{if(cur===id&&!$('chatView').hidden)refreshChat(id);}catch(e2){}}catch(e){if(e&&e.message==='inactive'&&!document.getElementById('vend')){var d2=document.createElement('div'); d2.id='vend'; d2.className='vlock'; d2.textContent='This link is no longer active. Ask for a new one.'; var mg=$('msgs'); mg.parentNode.insertBefore(d2,mg); S.chats[id].inv=[];}}},30000);
   }catch(e){document.body.innerHTML='<div style="font:16px Helvetica,Arial;padding:40px;text-align:center">This link could not be opened. Ask for a new one.</div>';}
 }
 
