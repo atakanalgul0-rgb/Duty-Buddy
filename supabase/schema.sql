@@ -91,3 +91,11 @@ revoke all on function public.shared_chat(text) from public;
 grant execute on function public.shared_chat(text) to anon, authenticated;
 
 alter publication supabase_realtime add table public.chats, public.changes;
+
+-- Grants for logged-in users (RLS above still decides who sees what). Anonymous users get only the shared_chat function.
+grant usage on schema public to authenticated, anon;
+grant select, update on public.profiles to authenticated;
+grant select, insert, update on public.chats to authenticated;
+grant select, insert on public.changes to authenticated;
+grant select, insert, update, delete on public.library to authenticated;
+grant select, insert, update, delete on public.share_links to authenticated;
