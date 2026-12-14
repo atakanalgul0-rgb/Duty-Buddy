@@ -927,11 +927,12 @@ var A=[
  {id:'hana',name:'Hana',role:'Reception Manager',area:'the reception desk',unit:'item',units:'items',low:3,pour:0,seating:1,unread:0,seed:[]},
  {id:'leo',name:'Leo',role:'Guest Relations Manager',area:'guest relations',unit:'bottle',units:'bottles',low:3,pour:0,stock:1,gm:1,lib:'sofia',unread:0,seed:[]},
  {id:'zara',name:'Zara',role:'Event Manager',area:'private and promotional events',unit:'item',units:'items',low:3,pour:0,unread:0,seed:[]},
- {id:'karim',name:'Karim',role:'HR Manager',area:'the staff office',unit:'item',units:'items',low:3,pour:0,unread:0,seed:[]}
+ {id:'karim',name:'Karim',role:'HR Manager',area:'the staff office',unit:'item',units:'items',low:3,pour:0,unread:0,seed:[]},
+ {id:'admin',name:'General Manager',role:'Admin inbox',area:'the admin inbox',unit:'item',units:'items',low:3,pour:0,unread:0,admin:1,seed:[]}
 ];
 function stkUI(a){return a.pour>0||!!a.stock;}
 var byId={}; A.forEach(function(a){byId[a.id]=a; a.low0=a.low;});
-var MENTION_SRC={sofia:'sofia|sofya|sommelier',marco:'marco|head chef|chef',james:'james|bar manager|bartender',elena:'elena|floor manager',omar:'omar|purchasing',lina:'lina|hostess|host',chloe:'chloe|service lead',victor:'victor|cashier',hana:'hana|reception manager|reception',leo:'leo|guest relations manager|guest relations',zara:'zara|event manager|events manager',karim:'karim|hr manager|hr'};
+var MENTION_SRC={sofia:'sofia|sofya|sommelier',marco:'marco|head chef|chef',james:'james|bar manager|bartender',elena:'elena|floor manager',omar:'omar|purchasing',lina:'lina|hostess|host',chloe:'chloe|service lead',victor:'victor|cashier',hana:'hana|reception manager|reception',leo:'leo|guest relations manager|guest relations',zara:'zara|event manager|events manager',karim:'karim|hr manager|hr',admin:'admin inbox|approvals inbox'};
 var MENTION={}, MENTION_G={};
 A.forEach(function(a){MENTION[a.id]=new RegExp('\\b('+MENTION_SRC[a.id]+')\\b','i'); MENTION_G[a.id]=new RegExp('@?\\b('+MENTION_SRC[a.id]+')\\b','ig');});
 
@@ -1013,6 +1014,10 @@ var ROLES={
   live:['Keeps a stock list for event supplies','Saves guest feedback about events from the team meeting'],
   soon:['Event checklists and timelines','Quote drafts for private bookings'],
   src:[['Event manager job description (Fixins Soul Kitchen)','https://jobs.lever.co/fixinssoulkitchen/2997eb06-ffbf-4886-baa5-1845d61f801e'],['Event manager job description (Code Hospitality)','https://www.codehospitality.co.uk/careers/event-manager-gastronomous-ltd-london-restaurant-festival/']]},
+ admin:{intro:'I collect change requests from your team. You decide: approve, reject or later.',
+  mission:'Collect change requests from the team and keep them until the owner decides.',
+  duties:['Show every change request: who, what and where','Approve, reject or keep a request for later','Keep the last 500 requests in the cloud'],
+  records:['Change requests'],live:['Receives requests sent with Ask admin','Keeps waiting requests until you decide'],soon:[],src:[]},
  karim:{intro:'I take care of hiring, rotas, staff records and staff questions.',
   mission:'Take care of hiring, rotas, staff records and staff questions.',
   duties:['Plan staffing levels for each department and season','Manage pay structures and benefits','Track attendance, shifts, leave, overtime and breaks','Recruit, interview and onboard new staff','Arrange training','Support engagement and retention','Make sure health and safety rules are met','Keep employee files, including contracts, work permits and visas','Follow labour law, especially part-time and overtime rules','Be the main contact for staff questions and job problems'],
@@ -1040,7 +1045,8 @@ var AV={
  hana:{bg:'#D6E9F2',skin:'#F0C8A0',hair:'#1A1210',style:'long',outfit:'blazer',oc:'#1F5F73',acc:[]},
  leo:{bg:'#E8DFD3',skin:'#EDBB99',hair:'#6B4423',style:'short',outfit:'blazer',oc:'#3A3A3F',acc:['tie']},
  zara:{bg:'#F6D9D0',skin:'#A8714D',hair:'#1F1512',style:'bob',outfit:'dress',oc:'#B5483F',acc:[]},
- karim:{bg:'#D9E4E8',skin:'#C99A74',hair:'#2A1B14',style:'short',outfit:'shirt',oc:'#6E88A8',acc:['glasses','beard']}
+ karim:{bg:'#D9E4E8',skin:'#C99A74',hair:'#2A1B14',style:'short',outfit:'shirt',oc:'#6E88A8',acc:['glasses','beard']},
+ admin:{bg:'#EADFB8',skin:'#E2B48F',hair:'#3A2A1A',style:'short',outfit:'blazer',oc:'#9a7b1f',acc:['tie']}
 };
 function shade(hex,amt){
   var n=parseInt(hex.slice(1),16), r=(n>>16)&255, g=(n>>8)&255, b=n&255;
@@ -4405,7 +4411,8 @@ function trfSave(id,m){
   var tn=trApplyStock(rec); t.list.unshift(rec); x.done=true; x.no=rec.no; x.res=trNo(rec.no)+': '+num(rec.lines[0].qty)+' × '+it.name+' from '+x.from+' to '+x.to+'. Saved in Settings, Transfers. '+(rec.stock==='out'?'Stock: '+num(rec.lines[0].qty)+' bottles taken off.':rec.stock==='in'?'Stock: '+num(rec.lines[0].qty)+' bottles added.':(trOurs(rec.from)===trOurs(rec.to)?'Your stock does not change (neither outlet is Ling Ling, or both are).':'Your stock did not change.'))+(tn.length?' '+tn.join(' '):''); save(); refreshChat(id);
 }
 function respondInner(id,text){
-  if(VIEWONLY||CRO){var vg=viewGuard(text); if(vg)return vg;}
+  if(VIEWONLY||CRO){var vg=viewGuard(text,id); if(vg)return vg;}
+  if(id==='admin')return [{text:'This inbox collects change requests from your team. Use Approve, Reject or Later on each card.'}];
   text=listFix(text);
   var a=byId[id], c=S.chats[id];
   text=voiceFix(a,c,text);
@@ -5638,6 +5645,7 @@ function smartSug(){
 }
 
 function lfOk(id,c,a){
+  if(id==='admin'&&(VIEWONLY||CRO))return false;
   if(LF.f==='unread'&&!(c&&c.unread))return false;
   if(LF.f==='stock'&&!(a&&stkUI(a)))return false;
   var q=LF.q.trim().toLowerCase(); if(!q)return true;
@@ -6138,7 +6146,7 @@ function bubble0(m){
   if(m.who&&byId[m.who]){var g=el('div','grow'); g.appendChild(avatarEl(m.who,30)); g.appendChild(d); return g;}
   return d;
 }
-function bubble(m){var d=bubble0(m); try{addActs(d,m);}catch(e){} return d;}
+function bubble(m){var d=m.req?reqBubble(m):bubble0(m); try{addActs(d,m);}catch(e){} try{if(m.ask)askBtns(d,m);}catch(e){} return d;}
 var REACTS=['👍','❤️','✅','🙏','😂','😮'];
 function senderOf(m){return m.who&&byId[m.who]?byId[m.who].name:(m.from==='me'?'Me':(byId[cur]?byId[cur].name:'Assistant'));}
 function msgPlain(m){return (m.fwd?'Forwarded from '+m.fwd+':\n':'')+(m.text||'');}
@@ -6231,7 +6239,7 @@ function renderHead(){
   var a=byId[cur];
   av.appendChild(avatarEl(cur,40)); $('chatName').textContent=a.name;
   var t=total(c.inv);
-  $('chatSub').textContent=roleLine(a);
+  $('chatSub').textContent=cur==='admin'?reqWaiting()+' waiting':roleLine(a);
   $('stockBtn').hidden=false; $('attachBtn').hidden=false; $('shareBtn').hidden=VIEWONLY||!(a.pour>0||a.stock); $('whoBtn').setAttribute('aria-label','Open '+a.name+'\u2019s profile');
 }
 var HEADT={sofia:'Head Sommelier'};
@@ -6397,7 +6405,7 @@ try{setTimeout(function(){snapNow('Opened the app');},6000); document.addEventLi
   document.addEventListener('click',function(e){if(Date.now()<swallow){e.stopPropagation(); e.preventDefault();}},true);
   document.addEventListener('contextmenu',function(e){if(e.target&&e.target.closest&&!e.target.closest('input,textarea,[contenteditable],.msgs,.msg')){if(Date.now()<swallow+600)e.preventDefault();}});
 })();
-var APPVER='Sidekick 152'; try{themeApply();}catch(e){}
+var APPVER='Sidekick 153'; try{themeApply();}catch(e){}
 var KEYNAME='dutybuddy.apikey', inClaude=false;
 function storedKey(){try{return localStorage.getItem(KEYNAME)||'';}catch(e){return '';}}
 function keyOn(){try{return localStorage.getItem('dutybuddy.keyoff')!=='1';}catch(e){return true;}}
@@ -15196,11 +15204,12 @@ async function cloudStart(fromLogin){
 async function cloudSync(manual,first){
   if(!CS||CBUSY||VIEWONLY)return; CBUSY=true;
   try{
-    var pr=await cApi('GET','profiles?select=approved,role,full_name,can_edit&id=eq.'+CS.u); CP=(pr&&pr[0])||null; CRO=!!(CP&&CP.approved&&CP.role!=='owner'&&!CP.can_edit);
+    var pr=await cApi('GET','profiles?select=approved,role,full_name,can_edit&id=eq.'+CS.u); var cro0=CRO; CP=(pr&&pr[0])||null; CRO=!!(CP&&CP.approved&&CP.role!=='owner'&&!CP.can_edit); if(cro0!==CRO){try{renderList();}catch(e){}}
     if(!CP||!CP.approved){cMsg='Waiting for the owner to approve you. Nothing is shared yet.'; syncMsg='Sync: waiting for approval'; syncLabel(); return;}
+    try{if(CRO)await reqMineSync(); else await reqPull();}catch(e){}
     var rows=await cApi('GET','chats?select=assistant_id,rev'), rm={}; rows.forEach(function(r){rm[r.assistant_id]=+r.rev;});
     var empty=!rows.length, pull=[], push=[], firstEver=false; try{firstEver=!localStorage.getItem('dutybuddy.cloudsync');}catch(e){}
-    Object.keys(S.chats).forEach(function(id){var lr=S.chats[id].rev||0, rr=rm[id];
+    Object.keys(S.chats).forEach(function(id){if(id==='admin')return; var lr=S.chats[id].rev||0, rr=rm[id];
       if(CRO){if(rr!==undefined&&rr!==lr)pull.push(id); return;}
       if(rr===undefined){if(empty||lr>0)push.push(id);} else if(firstEver&&rr!==lr)pull.push(id); else if(rr>lr)pull.push(id); else if(lr>rr)push.push(id);});
     var up=0, down=0;
@@ -15299,8 +15308,10 @@ async function shareFetch(tok){
 function viewApply(o,msgs){
   var ch=o.chat; ch.msgs=msgs; var c=normChat(o.a,ch,null); if(!c)throw new Error('inactive'); c.undo=[]; c.rev=o.rev; S.chats[o.a]=c; return c;
 }
-function viewGuard(text){
+function viewGuard(text,id){
   var t=String(text||'');
+  if(!VIEWONLY&&CRO&&CS&&id&&id!=='team'&&id!=='admin'&&byId[id]&&t.length<=500&&/\b(sold|sell|received|deliver(y|ed)?|transfers?|moved?|change|update|delete|remove|rename|reset|import|restore|undo|cancel|book|reserve)\b|\badd(ed)?\b|\bset\b|\bcount\b|\bx\s*\d|\d\s*x\b/i.test(t))
+    return [{text:'Your account is view only, so nothing changed. Do you want me to ask the admin to approve it?\n\u201c'+t+'\u201d',ask:{mgr:id,text:t,state:'ask'}}];
   if(/\b(sold|sell|received|deliver(y|ed)?|transfers?|moved?|change|update|delete|remove|rename|reset|import|restore|undo|cancel|book|reserve)\b|\badd(ed)?\b|\bset\b|\bcount\b|\bx\s*\d|\d\s*x\b/i.test(t))
     return [{text:VIEWONLY?'This is a view-only link. I can answer questions and show stock, codes and prices, but nothing can be changed here.':'Your account is view only. I can answer questions and show everything, but only the owner can change things. Ask the owner for edit rights if you need them.'}];
   return null;
@@ -15433,13 +15444,80 @@ function sqClose(){SQ.open=false; SQ.ex=null; var cp=$('composer'); if(cp)cp.cla
   sb.addEventListener('click',sqOpen); cl.addEventListener('click',sqClose); inp.addEventListener('input',function(){SQ.ex=null; sqRender();}); inp.addEventListener('keydown',function(e){if(e.key==='Enter')e.preventDefault(); if(e.key==='Escape')sqClose();});
   window.addEventListener('hashchange',function(){sqClose();});
 })();
+
+/* ---------- Admin inbox: change requests from view-only accounts (rule 16) ---------- */
+var REQK='dutybuddy.myreq';
+function reqMine(){try{return JSON.parse(localStorage.getItem(REQK)||'[]')||[];}catch(e){return [];}}
+function reqMineSet(l){try{localStorage.setItem(REQK,JSON.stringify(l.slice(-100)));}catch(e){}}
+function reqList(){var c=S.chats.admin; if(!c)return []; if(!Array.isArray(c.reqs))c.reqs=[]; return c.reqs;}
+function reqWaiting(){return reqList().filter(function(r){return r.status==='pending'||r.status==='later';}).length;}
+async function reqAsk(mgr,text){
+  if(!CS)throw new Error('Sign in to the cloud first (Settings, Cloud account).');
+  var a=byId[mgr]; text=String(text).slice(0,500);
+  var rows=await cApi('POST','requests',[{manager:mgr,text:text,summary:(a?a.name:mgr)+': '+text,by_name:(CP&&CP.full_name)||''}],{Prefer:'return=representation'});
+  var r=rows&&rows[0]; if(!r)throw new Error('The request was not saved.');
+  var l=reqMine(); l.push({id:r.id,mgr:mgr,text:text,status:'pending',ts:Date.now()}); reqMineSet(l); return r;
+}
+function askBtns(d,m){
+  var a=m.ask; if(!a)return; var b=el('div','btns');
+  if(a.state==='ask'||a.state==='sending'){
+    var id=a.mgr, go=mkBtn(a.state==='sending'?'Sending...':'Ask admin','',function(){
+      if(a.state!=='ask')return; a.state='sending'; refreshChat(cur);
+      reqAsk(a.mgr,a.text).then(function(){a.state='sent'; push(id,{from:'bot',text:'Sent to the General Manager. I will tell you when he answers.'}); save(); refreshChat(id);}).catch(function(e){a.state='ask'; toast((e&&e.message)||'Could not send.'); refreshChat(cur);});
+    });
+    b.appendChild(go); b.appendChild(mkBtn('Cancel','ghost',function(){if(a.state!=='ask')return; a.state='cancel'; save(); refreshChat(cur);}));
+  }else b.appendChild(el('small',null,a.state==='sent'?'Sent to the admin.':'Not sent.'));
+  d.appendChild(b);
+}
+async function reqMineSync(){
+  var l=reqMine(), pend=l.filter(function(x){return x.status==='pending'||x.status==='later';}); if(!pend.length)return;
+  var rows=await cApi('GET','requests?select=id,status&id=in.('+pend.map(function(x){return x.id;}).join(',')+')'), ch=0;
+  (rows||[]).forEach(function(r){var x=l.filter(function(y){return y.id===r.id;})[0]; if(!x||x.status===r.status)return; x.status=r.status; ch++;
+    if(r.status==='approved'||r.status==='rejected'){var c=S.chats[x.mgr]; if(c){push(x.mgr,{from:'bot',text:r.status==='approved'?'The admin approved: \u201c'+x.text+'\u201d. He will apply it.':'The admin did not approve: \u201c'+x.text+'\u201d.'}); }}
+    if(r.status==='approved'||r.status==='rejected')toast(r.status==='approved'?'The admin approved your request.':'The admin did not approve your request.');});
+  if(ch){reqMineSet(l); save(); renderList(); if(cur)refreshChat(cur);}
+}
+async function reqPull(){
+  var c=S.chats.admin; if(!c)return; var rows=await cApi('GET','requests?select=*&order=created_at.desc&limit=500'); if(!Array.isArray(rows))return;
+  var have={}, list=reqList(), fresh=0, changed=false; list.forEach(function(r){have[r.id]=r;});
+  rows.slice().reverse().forEach(function(r){var o=have[r.id];
+    if(o){if(o.status!==r.status){o.status=r.status; o.dts=r.decided_at; changed=true;} return;}
+    var n={id:r.id,by:r.by_name||'Someone',mgr:r.manager,text:r.text,summary:r.summary,status:r.status,ts:Date.parse(r.created_at)||Date.now(),dts:r.decided_at};
+    list.push(n); have[r.id]=n; var u=c.unread; push('admin',{from:'bot',text:(n.by)+' asks: '+n.summary,req:n.id}); c.unread=u; if(n.status==='pending'){fresh++;} changed=true;});
+  if(fresh){c.unread=(c.unread||0)+fresh; toast(fresh===1?'New request in General Manager.':fresh+' new requests in General Manager.');}
+  if(list.length>500)c.reqs=list.slice(-500);
+  if(changed){save(); renderList(); if(cur==='admin')refreshChat('admin');}
+}
+async function reqDecide(r,status){
+  await cApi('PATCH','requests?id=eq.'+r.id,{status:status,decided_at:new Date().toISOString(),decided_by:CS.u},{Prefer:'return=minimal'});
+  r.status=status; r.dts=new Date().toISOString();
+  if(status==='approved')reqApply(r);
+  save(); renderList(); refreshChat('admin');
+}
+function reqApply(r){
+  var id=r.mgr, a=byId[id], c=S.chats[id]; if(!a||!c)return false;
+  push(id,{from:'me',text:r.text}); var outs=respond(id,r.text); outs.forEach(function(m){m.from='bot'; push(id,m);}); return true;
+}
+function reqBubble(m){
+  var d=el('div','msg in'), r=reqList().filter(function(x){return x.id===m.req;})[0];
+  if(!r){d.appendChild(el('p',null,'This request is no longer in the list.')); return d;}
+  var a=byId[r.mgr], st=r.status, lab={pending:'WAITING',later:'LATER',approved:'APPROVED',rejected:'REJECTED'}[st]||st.toUpperCase();
+  var h=el('div',null,lab+' \u00b7 '+String(r.by||'').toUpperCase()); h.style.cssText='font-size:12px;font-weight:800;letter-spacing:.05em;margin-bottom:4px;color:'+(st==='approved'?'#1b7a43':st==='rejected'?'#c0504d':st==='later'?'#6b6f6c':'#8a4b00'); d.appendChild(h);
+  d.appendChild(el('p',null,'Wants to do this in '+(a?a.name:r.mgr)+':')); var q=el('p',null,'\u201c'+r.text+'\u201d'); q.style.fontWeight='700'; d.appendChild(q);
+  var b=el('div','btns');
+  if(st==='pending'||st==='later'){
+    function dec(s){return function(){reqDecide(r,s).catch(function(e){toast((e&&e.message)||'Could not save the answer.');});};}
+    b.appendChild(mkBtn('Approve','',dec('approved'))); b.appendChild(mkBtn('Reject','ghost',dec('rejected'))); if(st==='pending')b.appendChild(mkBtn('Later','ghost',dec('later')));
+  }else if(st==='approved'&&a){d.appendChild(el('small',null,'The change card is waiting in '+a.name+'\u2019s chat.')); b.appendChild(mkBtn('Open '+a.name,'ghost sm',function(){location.hash=r.mgr;}));}
+  d.appendChild(b); return d;
+}
 S=load(); function mxRun(){try{if(!VIEWONLY&&S&&S.chats.sofia&&mxFix26(S.chats.sofia)){save();}}catch(e){}} mxRun(); setInterval(mxRun,4000); sigInit(); syncLow(); route(); if(VIEWONLY)viewBoot(); try{rsvCheck();}catch(e){} modTimers();
 if(!VIEWONLY)syncStart();
 A.forEach(function(x){kbLoad(x.id).then(function(){kbResumeAll(x.id); kbBarUpdate(); if((libId===x.id||libId==='lib')&&!$('libView').hidden)renderLib(libId);});});
 kbLoad('lib').then(function(){kbResumeAll('lib'); kbBarUpdate(); if(libId==='lib'&&!$('libView').hidden)renderLib('lib');});
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'){A.forEach(function(x){kbResumeAll(x.id);}); kbWake(); kbBarUpdate();}});
 setTimeout(bkNag,6000);
-if(window.__DB_TEST__)window.__DB_TEST__({mxFix26:mxFix26,shareMake:shareMake,cloudSignIn:cloudSignIn,cloudSync:cloudSync,save:save,shareLive:shareLive,shareFetch:shareFetch,cmGet:cmGet,emDoc:emDoc,emPdf:emPdf,emPull:emPull,emMenu:emMenu,emPick:emPick,cmPrice:cmPrice,emExport:emExport,emHas:emHas,wlPdf:wlPdf,wlHtml:wlHtml,wlCmd:wlCmd,wlRows:wlRows,wlOpt:wlOpt,sendPhoto:sendPhoto,send:send,getSample:getSample,beginDraft:beginDraft,dsave:dsave,getDraft:function(){return draft;},KEY:KEY,wineEditSheet:wineEditSheet,celDiffs:celDiffs,photoFollow:photoFollow,PHPEND:PHPEND,push:push,save:save,modGo:modGo,mcRows:mcRows,celOutIt:celOutIt,celIn:celIn,celLocs:celLocs,celApply:celApply,renderSettings:renderSettings,renderInfo:renderInfo,celStore:celStore,celShFree:celShFree,celWineFree:celWineFree,celShTot:celShTot,SS:function(){return S;},kbBest:kbBest,kbClean:kbClean,kbBuild:kbBuild,studySend:studySend,rsPlan:rsPlan,tbDim:tbDim,tbShape:tbShape,tbMerge:tbMerge,tbSnap:tbSnap,tbSplit:tbSplit,wineAny:wineAny,mxInit:mxInit,mxLearn:mxLearn,wineOpen:wineOpen,photoOrOcr:photoOrOcr,gqCount:gqCount,kbSlot:kbSlot,libAll:libAll,renderLib:renderLib,libPicker:libPicker,kbShare:kbShare,celInvTotals:celInvTotals,stkPdfRes:stkPdfRes,stkReportRes:stkReportRes,bkStatus:bkStatus,openBackup:openBackup,packData:packData,unpackData:unpackData,applyPacked:applyPacked,bkNag:bkNag,todoPoke:todoPoke,save:save,barPlan:barPlan,celSale:celSale,wineOpen:wineOpen,chgLoad:chgLoad,openSettings:openSettings,chgStore:chgStore,chgDiff:chgDiff,stkRows:stkRows,stkCounts:stkCounts,stkParse:stkParse,stkApplyImport:stkApplyImport,stkAccept:stkAccept,stkSheets:stkSheets,stkStore:stkStore,celParseCsv:celParseCsv,celStore:celStore,celParseRows:celParseRows,celParseCsv:celParseCsv,celApplyImport:celApplyImport,celRows:celRows,celXlsx:celXlsx,celCollect:celCollect,celApply:celApply,celSwap:celSwap,rtSeed:rtSeed,evMenuItems:evMenuItems,evFind:evFind,evAddDish:evAddDish,rtGridArr:rtGridArr,rtXlsx:rtXlsx,rtDiff:rtDiff,rtPages:rtPages,rtGrid:rtGrid,rtParseGrid:rtParseGrid,rtHandle:rtHandle,rtApplyImport:rtApplyImport,fpImportBuf:fpImportBuf,fpPut:fpPut,fpPlan:fpPlan,fpHandle:fpHandle,fpTablesOf:fpTablesOf,getS:function(){return S;},cmGet:cmGet,fileRoute:fileRoute,costRefresh:costRefresh,pbL:pbL,pbSearch:pbSearch,cmRecipeSheets:cmRecipeSheets,cmDishCost:cmDishCost,pcTeam:pcTeam,cxList:cxList,pbSet:pbSet,cmTouch:cmTouch,emMenu:emMenu,emPick:emPick,emCount:emCount,emPages:emPages,emDoc:emDoc,emOpenDiff:emOpenDiff,emApply:emApply,emTeam:emTeam,emCmd:emCmd,evIntentRx:evIntentRx,save:save,send:send,openChat:openChat,teamFlow:teamFlow,foreignGuard:foreignGuard,kbDetail:kbDetail,baseApply:baseApply,BASE:BASE,kbAdd:kbAdd,kbEnqueue:kbEnqueue,kbSearch:kbSearch,kbLoad:kbLoad,kbRemove:kbRemove,kbCloze:kbCloze,kbSlot:kbSlot,kbAnswer:kbAnswer,readAny:readAny,exportRows:exportRows,xlsxBuild:xlsxBuild,pdfBuild:pdfBuild,csvBuild:csvBuild,handleExport:handleExport,exportStock:exportStock,needsRules:needsRules,buildPrompt:buildPrompt,teamSpeakersFor:teamSpeakersFor,dataBlock:dataBlock,stockRows:stockRows,parseCount:parseCount,splitCount:splitCount,idfWeights:idfWeights,rankMatches:rankMatches,aliasSet:aliasSet,handleMatches:handleMatches,respond:respond,respondTeam:respondTeam,parseList:parseList,applyList:applyList,avatarSVG:avatarSVG,glassCard:glassCard,parseMenuText:parseMenuText,looksMenu:looksMenu,autoMatch:autoMatch,searchPool:searchPool,scoreName:scoreName,sendGlassEdit:sendGlassEdit,guessType:guessType,getS:function(){return S;},A:A});
+if(window.__DB_TEST__)window.__DB_TEST__({reqPull:reqPull,reqMineSync:reqMineSync,reqList:reqList,reqDecide:reqDecide,reqAsk:reqAsk,mxFix26:mxFix26,shareMake:shareMake,cloudSignIn:cloudSignIn,cloudSync:cloudSync,save:save,shareLive:shareLive,shareFetch:shareFetch,cmGet:cmGet,emDoc:emDoc,emPdf:emPdf,emPull:emPull,emMenu:emMenu,emPick:emPick,cmPrice:cmPrice,emExport:emExport,emHas:emHas,wlPdf:wlPdf,wlHtml:wlHtml,wlCmd:wlCmd,wlRows:wlRows,wlOpt:wlOpt,sendPhoto:sendPhoto,send:send,getSample:getSample,beginDraft:beginDraft,dsave:dsave,getDraft:function(){return draft;},KEY:KEY,wineEditSheet:wineEditSheet,celDiffs:celDiffs,photoFollow:photoFollow,PHPEND:PHPEND,push:push,save:save,modGo:modGo,mcRows:mcRows,celOutIt:celOutIt,celIn:celIn,celLocs:celLocs,celApply:celApply,renderSettings:renderSettings,renderInfo:renderInfo,celStore:celStore,celShFree:celShFree,celWineFree:celWineFree,celShTot:celShTot,SS:function(){return S;},kbBest:kbBest,kbClean:kbClean,kbBuild:kbBuild,studySend:studySend,rsPlan:rsPlan,tbDim:tbDim,tbShape:tbShape,tbMerge:tbMerge,tbSnap:tbSnap,tbSplit:tbSplit,wineAny:wineAny,mxInit:mxInit,mxLearn:mxLearn,wineOpen:wineOpen,photoOrOcr:photoOrOcr,gqCount:gqCount,kbSlot:kbSlot,libAll:libAll,renderLib:renderLib,libPicker:libPicker,kbShare:kbShare,celInvTotals:celInvTotals,stkPdfRes:stkPdfRes,stkReportRes:stkReportRes,bkStatus:bkStatus,openBackup:openBackup,packData:packData,unpackData:unpackData,applyPacked:applyPacked,bkNag:bkNag,todoPoke:todoPoke,save:save,barPlan:barPlan,celSale:celSale,wineOpen:wineOpen,chgLoad:chgLoad,openSettings:openSettings,chgStore:chgStore,chgDiff:chgDiff,stkRows:stkRows,stkCounts:stkCounts,stkParse:stkParse,stkApplyImport:stkApplyImport,stkAccept:stkAccept,stkSheets:stkSheets,stkStore:stkStore,celParseCsv:celParseCsv,celStore:celStore,celParseRows:celParseRows,celParseCsv:celParseCsv,celApplyImport:celApplyImport,celRows:celRows,celXlsx:celXlsx,celCollect:celCollect,celApply:celApply,celSwap:celSwap,rtSeed:rtSeed,evMenuItems:evMenuItems,evFind:evFind,evAddDish:evAddDish,rtGridArr:rtGridArr,rtXlsx:rtXlsx,rtDiff:rtDiff,rtPages:rtPages,rtGrid:rtGrid,rtParseGrid:rtParseGrid,rtHandle:rtHandle,rtApplyImport:rtApplyImport,fpImportBuf:fpImportBuf,fpPut:fpPut,fpPlan:fpPlan,fpHandle:fpHandle,fpTablesOf:fpTablesOf,getS:function(){return S;},cmGet:cmGet,fileRoute:fileRoute,costRefresh:costRefresh,pbL:pbL,pbSearch:pbSearch,cmRecipeSheets:cmRecipeSheets,cmDishCost:cmDishCost,pcTeam:pcTeam,cxList:cxList,pbSet:pbSet,cmTouch:cmTouch,emMenu:emMenu,emPick:emPick,emCount:emCount,emPages:emPages,emDoc:emDoc,emOpenDiff:emOpenDiff,emApply:emApply,emTeam:emTeam,emCmd:emCmd,evIntentRx:evIntentRx,save:save,send:send,openChat:openChat,teamFlow:teamFlow,foreignGuard:foreignGuard,kbDetail:kbDetail,baseApply:baseApply,BASE:BASE,kbAdd:kbAdd,kbEnqueue:kbEnqueue,kbSearch:kbSearch,kbLoad:kbLoad,kbRemove:kbRemove,kbCloze:kbCloze,kbSlot:kbSlot,kbAnswer:kbAnswer,readAny:readAny,exportRows:exportRows,xlsxBuild:xlsxBuild,pdfBuild:pdfBuild,csvBuild:csvBuild,handleExport:handleExport,exportStock:exportStock,needsRules:needsRules,buildPrompt:buildPrompt,teamSpeakersFor:teamSpeakersFor,dataBlock:dataBlock,stockRows:stockRows,parseCount:parseCount,splitCount:splitCount,idfWeights:idfWeights,rankMatches:rankMatches,aliasSet:aliasSet,handleMatches:handleMatches,respond:respond,respondTeam:respondTeam,parseList:parseList,applyList:applyList,avatarSVG:avatarSVG,glassCard:glassCard,parseMenuText:parseMenuText,looksMenu:looksMenu,autoMatch:autoMatch,searchPool:searchPool,scoreName:scoreName,sendGlassEdit:sendGlassEdit,guessType:guessType,getS:function(){return S;},A:A});
 })();
 </script>
 
