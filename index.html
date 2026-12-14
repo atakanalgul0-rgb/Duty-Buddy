@@ -1662,7 +1662,8 @@ function openBackup(){
   var bar=el('div','pbar'); bar.appendChild(el('div',null,'Backup')).style.cssText='flex:1;font-weight:700;align-self:center'; bar.appendChild(mkBtn('Close','ghost',function(){ov.hidden=true; document.body.classList.remove('printing');})); ov.appendChild(bar);
   var bx=el('div','info'); bx.style.cssText='padding:12px 16px 30px;overflow:auto;flex:1;background:var(--page)'; ov.appendChild(bx);
   var last=0; try{last=+localStorage.getItem('dutybuddy.lastfile')||0;}catch(e){}
-  var cX=el('div','card'); cX.style.marginTop='0'; cX.appendChild(el('h3',null,'Export or import')); cX.appendChild(el('p',null,'Tap Export to choose how to save your data. Tap Import to bring it back.'));
+  bkHealth(bx);
+  var cX=el('div','card'); cX.appendChild(el('h3',null,'Export or import')); cX.appendChild(el('p',null,'Tap Export to choose how to save your data. Tap Import to bring it back.'));
   var bX=el('div','btns'); function bsOpt(bx,t,sub,fn){var b=el('button',null,t); b.type='button'; b.style.cssText='display:block;width:100%;text-align:left;padding:14px 12px;margin:6px 0;border:1px solid var(--line);border-radius:12px;background:none;font:inherit;font-weight:600;color:inherit'; if(sub){var s2=el('div',null,sub); s2.style.cssText='font-weight:400;font-size:12.5px;color:var(--muted);margin-top:2px'; b.appendChild(s2);} b.addEventListener('click',fn); bx.appendChild(b);}
   function closeBk(){ov.hidden=true; document.body.classList.remove('printing');}
   bX.appendChild(mkBtn('Export','',function(){fpSheet('Export',function(bx,close){
@@ -1709,7 +1710,7 @@ function bkNag(){
     var now=Date.now(), last=+localStorage.getItem('dutybuddy.lastfile')||0, born=+localStorage.getItem('dutybuddy.bkborn')||0, shown=+localStorage.getItem('dutybuddy.bknag')||0;
     if(!born){localStorage.setItem('dutybuddy.bkborn',String(now)); born=now;}
     var ref=last||born, days=Math.floor((now-ref)/864e5);
-    if(days<3||now-shown<864e5)return;
+    if(days<1||now-shown<864e5)return;
     localStorage.setItem('dutybuddy.bknag',String(now));
     push('sofia',{from:'bot',text:(last?'No backup for '+days+' days.':'You have no backup yet.')+' Open Settings > Backup and tap \u201cCopy backup as text\u201d, then paste it into Notes. It takes a minute and protects your stock.'});
     save(); toast('Backup reminder: nothing saved for '+days+' days.');
@@ -6405,7 +6406,7 @@ try{setTimeout(function(){snapNow('Opened the app');},6000); document.addEventLi
   document.addEventListener('click',function(e){if(Date.now()<swallow){e.stopPropagation(); e.preventDefault();}},true);
   document.addEventListener('contextmenu',function(e){if(e.target&&e.target.closest&&!e.target.closest('input,textarea,[contenteditable],.msgs,.msg')){if(Date.now()<swallow+600)e.preventDefault();}});
 })();
-var APPVER='Sidekick 153'; try{themeApply();}catch(e){}
+var APPVER='Sidekick 154'; try{themeApply();}catch(e){}
 var KEYNAME='dutybuddy.apikey', inClaude=false;
 function storedKey(){try{return localStorage.getItem(KEYNAME)||'';}catch(e){return '';}}
 function keyOn(){try{return localStorage.getItem('dutybuddy.keyoff')!=='1';}catch(e){return true;}}
@@ -15222,7 +15223,7 @@ async function cloudSync(manual,first){
     for(var i=0;i<push.length;i++){var id=push[i], c=S.chats[id]; if(!c)continue; if(!c.rev)c.rev=Date.now();
       await cApi('POST','chats?on_conflict=assistant_id',[{assistant_id:id,data:{json:remoteStr(id)},rev:c.rev,updated_by:CS.u,updated_at:new Date().toISOString()}],{Prefer:'resolution=merge-duplicates,return=minimal'}); delete DIRTY[id]; up++;}
     if(up)persistLocal(); try{localStorage.setItem('dutybuddy.cloudsync','1');}catch(e){}
-    cMsg='Cloud: up to date, '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}); syncMsg=cMsg.replace('Cloud','Sync'); syncLabel();
+    try{localStorage.setItem('dutybuddy.bkcloud',String(Date.now()));}catch(e){} cMsg='Cloud: up to date, '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}); syncMsg=cMsg.replace('Cloud','Sync'); syncLabel();
     if(down&&!first)toast('Updated from the cloud ('+down+').');
     if(manual)toast(down||up?('Cloud: '+down+' received, '+up+' sent.'):'Cloud: everything is up to date.');
   }catch(e){cMsg='Cloud problem: '+((e&&e.message)||'error')+(navigator.onLine===false?' (offline)':''); syncMsg=cMsg.replace('Cloud','Sync'); syncLabel(); if(e&&e.status===401&&CS){CS.e=0; cloudStore();} if(manual)toast(cMsg);}
@@ -15511,13 +15512,79 @@ function reqBubble(m){
   }else if(st==='approved'&&a){d.appendChild(el('small',null,'The change card is waiting in '+a.name+'\u2019s chat.')); b.appendChild(mkBtn('Open '+a.name,'ghost sm',function(){location.hash=r.mgr;}));}
   d.appendChild(b); return d;
 }
+
+/* ---------- Automatic verified backups: phone every hour, folder file, cloud (rule 17) ---------- */
+function bkHash2(t){var h=5381,i; for(i=0;i<t.length;i++)h=((h<<5)+h+t.charCodeAt(i))|0; return h;}
+function bkSt(){try{return JSON.parse(localStorage.getItem('dutybuddy.bkstat')||'{}')||{};}catch(e){return {};}}
+function bkStSet(o){var s=bkSt(); Object.keys(o).forEach(function(k){s[k]=o[k];}); try{localStorage.setItem('dutybuddy.bkstat',JSON.stringify(s));}catch(e){}}
+var BKBUSY=false;
+function bkFail(why){
+  var s=bkSt(), now=Date.now(); toast('Backup problem. Your last good backup is untouched.');
+  if(!s.alert||now-s.alert>3*36e5){bkStSet({alert:now}); try{push('sofia',{from:'bot',text:'Backup failed at '+fmtTime(now)+' ('+why+'). Your last good backup'+(s.phone&&s.phone.good?' ('+fmtTime(s.phone.good)+')':'')+' is untouched. Open Settings > Backup and tap Check now.'}); save(); renderList();}catch(e){}}
+}
+async function bkAuto(manual){
+  if(VIEWONLY||BKBUSY)return null; BKBUSY=true; var out={ok:false};
+  try{
+    var o=serial(); Object.keys(o.chats).forEach(function(id){o.chats[id].undo=[];});
+    var txt=JSON.stringify(o), h=bkHash2(txt), now=Date.now(), st=bkSt();
+    var rec={t:now,label:'Hourly backup',d:txt};
+    await snapRun('readwrite',function(x){return x.put(rec);});
+    var back=await snapRun('readonly',function(x){return x.get(rec.t);});
+    if(window.__BKFAIL)back={d:'x'};
+    var okP=!!(back&&back.d&&back.d.length===txt.length&&bkHash2(back.d)===h);
+    var ph={t:now,ok:okP,good:okP?now:((st.phone&&st.phone.good)||0),n:txt.length};
+    var dir=null, okD=null;
+    try{dir=await bkGetDir();}catch(e){dir=null;}
+    if(dir){
+      try{
+        var pm=await dir.queryPermission({mode:'readwrite'});
+        if(pm!=='granted')okD='perm';
+        else{
+          var nm='Duty Buddy backup latest.json'; await bkWrite(dir,nm,new Blob([txt],{type:'application/json'}));
+          var f=await (await dir.getFileHandle(nm)).getFile(), rt=await f.text();
+          okD=(rt.length===txt.length&&bkHash2(rt)===h);
+          var day=new Date(now).toISOString().slice(0,10);
+          if(okD&&st.dirDay!==day){var dn='Duty Buddy backup '+day+'.json'; await bkWrite(dir,dn,new Blob([txt],{type:'application/json'})); var f2=await (await dir.getFileHandle(dn)).getFile(); if((await f2.text()).length===txt.length)bkStSet({dirDay:day});}
+        }
+      }catch(e){okD=false;}
+    }
+    var dd={t:now,ok:okD===true,state:dir?(okD===true?'ok':okD==='perm'?'perm':'fail'):'none',good:okD===true?now:((st.dir&&st.dir.good)||0)};
+    bkStSet({phone:ph,dir:dd,hash:h,at:now});
+    out={ok:okP&&okD!==false&&okD!=='perm',phone:okP,dir:okD};
+    if(!okP)bkFail('the copy on this phone did not match'); else if(okD===false)bkFail('the file in your folder did not match'); else if(okD==='perm')bkFail('the backup folder needs permission again');
+    else if(manual)toast('Backup checked. Everything matches.');
+  }catch(e){bkFail((e&&e.message)||'error');}
+  BKBUSY=false; return out;
+}
+function bkDue(){var s=bkSt(); return !s.at||Date.now()-s.at>=36e5-5000;}
+function bkTick(){try{if(VIEWONLY||!S||!S.chats)return; if(bkDue())bkAuto(false);}catch(e){}}
+function bkHealth(bx){
+  var cd=el('div','card'); cd.style.marginTop='0'; cd.appendChild(el('h3',null,'Backup health'));
+  var p=el('p',null,'Every hour while the app is open. If it was closed, it catches up when you open it. Each backup is read back and compared.'); p.style.cssText='font-size:13px;color:var(--muted);margin:0 0 6px'; cd.appendChild(p);
+  var box=el('div'); cd.appendChild(box);
+  function row(n,t,sub,ok){var r=el('div'); r.style.cssText='display:flex;gap:10px;padding:8px 0;border-top:1px solid var(--line);align-items:flex-start'; var b=el('b',null,ok===true?'✓':ok===false?'!':'–'); b.style.cssText='width:22px;height:22px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-size:13px;color:#fff;background:'+(ok===true?'#2e9b5a':ok===false?'#c0504d':'#8a9693'); r.appendChild(b); var d=el('div'); d.style.flex='1'; var a=el('div',null,t); a.style.fontWeight='700'; d.appendChild(a); var c=el('div',null,sub); c.style.cssText='font-size:12.5px;color:var(--muted)'; d.appendChild(c); r.appendChild(d); box.appendChild(r);}
+  function draw(){
+    box.textContent=''; var s=bkSt(), ph=s.phone, dd=s.dir, canDir=typeof window.showDirectoryPicker==='function';
+    row(1,'On this phone',ph?(ph.ok?'Checked '+fmtTime(ph.t)+'. Kept: last 60 + one per day for 2 weeks.':'Last try '+fmtTime(ph.t)+' did not match. Last good: '+(ph.good?fmtTime(ph.good):'none')):'No automatic backup yet.',ph?ph.ok:null);
+    var ds=dd?dd.state:'none';
+    row(2,'File in your folder',ds==='ok'?'Duty Buddy backup latest.json, checked '+fmtTime(dd.t):ds==='perm'?'The folder needs permission again. Tap Choose folder.':ds==='fail'?'The last file did not match. Last good: '+(dd.good?fmtTime(dd.good):'none'):(canDir?'No folder chosen yet. Choose Downloads or any folder.':'This phone cannot write files by itself. Use Save backup file below once a day.'),ds==='ok'?true:(ds==='perm'||ds==='fail')?false:null);
+    var cl=0; try{cl=+localStorage.getItem('dutybuddy.bkcloud')||0;}catch(e){}
+    row(3,'Cloud copy',CS?(cl?'Synced '+fmtTime(cl)+(Date.now()-cl>2*36e5?'. Older than 2 hours, check your internet.':''):'Waiting for the first sync.'):'Not signed in to the cloud (Settings, Cloud account).',CS?(cl?Date.now()-cl<=2*36e5:null):null);
+  }
+  draw();
+  var bt=el('div','btns');
+  bt.appendChild(mkBtn('Check now','',async function(){var r=await bkAuto(true); draw(); if(r&&r.ok===false&&!r.phone)toast('Check failed.');}));
+  if(typeof window.showDirectoryPicker==='function')bt.appendChild(mkBtn('Choose folder','ghost',async function(){try{var d=await window.showDirectoryPicker({mode:'readwrite'}); await bkSetDir(d); toast('Folder chosen.'); await bkAuto(true); draw();}catch(e){}}));
+  cd.appendChild(bt); bx.appendChild(cd);
+}
+setTimeout(bkTick,8000); setInterval(bkTick,60000);
 S=load(); function mxRun(){try{if(!VIEWONLY&&S&&S.chats.sofia&&mxFix26(S.chats.sofia)){save();}}catch(e){}} mxRun(); setInterval(mxRun,4000); sigInit(); syncLow(); route(); if(VIEWONLY)viewBoot(); try{rsvCheck();}catch(e){} modTimers();
 if(!VIEWONLY)syncStart();
 A.forEach(function(x){kbLoad(x.id).then(function(){kbResumeAll(x.id); kbBarUpdate(); if((libId===x.id||libId==='lib')&&!$('libView').hidden)renderLib(libId);});});
 kbLoad('lib').then(function(){kbResumeAll('lib'); kbBarUpdate(); if(libId==='lib'&&!$('libView').hidden)renderLib('lib');});
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'){A.forEach(function(x){kbResumeAll(x.id);}); kbWake(); kbBarUpdate();}});
 setTimeout(bkNag,6000);
-if(window.__DB_TEST__)window.__DB_TEST__({reqPull:reqPull,reqMineSync:reqMineSync,reqList:reqList,reqDecide:reqDecide,reqAsk:reqAsk,mxFix26:mxFix26,shareMake:shareMake,cloudSignIn:cloudSignIn,cloudSync:cloudSync,save:save,shareLive:shareLive,shareFetch:shareFetch,cmGet:cmGet,emDoc:emDoc,emPdf:emPdf,emPull:emPull,emMenu:emMenu,emPick:emPick,cmPrice:cmPrice,emExport:emExport,emHas:emHas,wlPdf:wlPdf,wlHtml:wlHtml,wlCmd:wlCmd,wlRows:wlRows,wlOpt:wlOpt,sendPhoto:sendPhoto,send:send,getSample:getSample,beginDraft:beginDraft,dsave:dsave,getDraft:function(){return draft;},KEY:KEY,wineEditSheet:wineEditSheet,celDiffs:celDiffs,photoFollow:photoFollow,PHPEND:PHPEND,push:push,save:save,modGo:modGo,mcRows:mcRows,celOutIt:celOutIt,celIn:celIn,celLocs:celLocs,celApply:celApply,renderSettings:renderSettings,renderInfo:renderInfo,celStore:celStore,celShFree:celShFree,celWineFree:celWineFree,celShTot:celShTot,SS:function(){return S;},kbBest:kbBest,kbClean:kbClean,kbBuild:kbBuild,studySend:studySend,rsPlan:rsPlan,tbDim:tbDim,tbShape:tbShape,tbMerge:tbMerge,tbSnap:tbSnap,tbSplit:tbSplit,wineAny:wineAny,mxInit:mxInit,mxLearn:mxLearn,wineOpen:wineOpen,photoOrOcr:photoOrOcr,gqCount:gqCount,kbSlot:kbSlot,libAll:libAll,renderLib:renderLib,libPicker:libPicker,kbShare:kbShare,celInvTotals:celInvTotals,stkPdfRes:stkPdfRes,stkReportRes:stkReportRes,bkStatus:bkStatus,openBackup:openBackup,packData:packData,unpackData:unpackData,applyPacked:applyPacked,bkNag:bkNag,todoPoke:todoPoke,save:save,barPlan:barPlan,celSale:celSale,wineOpen:wineOpen,chgLoad:chgLoad,openSettings:openSettings,chgStore:chgStore,chgDiff:chgDiff,stkRows:stkRows,stkCounts:stkCounts,stkParse:stkParse,stkApplyImport:stkApplyImport,stkAccept:stkAccept,stkSheets:stkSheets,stkStore:stkStore,celParseCsv:celParseCsv,celStore:celStore,celParseRows:celParseRows,celParseCsv:celParseCsv,celApplyImport:celApplyImport,celRows:celRows,celXlsx:celXlsx,celCollect:celCollect,celApply:celApply,celSwap:celSwap,rtSeed:rtSeed,evMenuItems:evMenuItems,evFind:evFind,evAddDish:evAddDish,rtGridArr:rtGridArr,rtXlsx:rtXlsx,rtDiff:rtDiff,rtPages:rtPages,rtGrid:rtGrid,rtParseGrid:rtParseGrid,rtHandle:rtHandle,rtApplyImport:rtApplyImport,fpImportBuf:fpImportBuf,fpPut:fpPut,fpPlan:fpPlan,fpHandle:fpHandle,fpTablesOf:fpTablesOf,getS:function(){return S;},cmGet:cmGet,fileRoute:fileRoute,costRefresh:costRefresh,pbL:pbL,pbSearch:pbSearch,cmRecipeSheets:cmRecipeSheets,cmDishCost:cmDishCost,pcTeam:pcTeam,cxList:cxList,pbSet:pbSet,cmTouch:cmTouch,emMenu:emMenu,emPick:emPick,emCount:emCount,emPages:emPages,emDoc:emDoc,emOpenDiff:emOpenDiff,emApply:emApply,emTeam:emTeam,emCmd:emCmd,evIntentRx:evIntentRx,save:save,send:send,openChat:openChat,teamFlow:teamFlow,foreignGuard:foreignGuard,kbDetail:kbDetail,baseApply:baseApply,BASE:BASE,kbAdd:kbAdd,kbEnqueue:kbEnqueue,kbSearch:kbSearch,kbLoad:kbLoad,kbRemove:kbRemove,kbCloze:kbCloze,kbSlot:kbSlot,kbAnswer:kbAnswer,readAny:readAny,exportRows:exportRows,xlsxBuild:xlsxBuild,pdfBuild:pdfBuild,csvBuild:csvBuild,handleExport:handleExport,exportStock:exportStock,needsRules:needsRules,buildPrompt:buildPrompt,teamSpeakersFor:teamSpeakersFor,dataBlock:dataBlock,stockRows:stockRows,parseCount:parseCount,splitCount:splitCount,idfWeights:idfWeights,rankMatches:rankMatches,aliasSet:aliasSet,handleMatches:handleMatches,respond:respond,respondTeam:respondTeam,parseList:parseList,applyList:applyList,avatarSVG:avatarSVG,glassCard:glassCard,parseMenuText:parseMenuText,looksMenu:looksMenu,autoMatch:autoMatch,searchPool:searchPool,scoreName:scoreName,sendGlassEdit:sendGlassEdit,guessType:guessType,getS:function(){return S;},A:A});
+if(window.__DB_TEST__)window.__DB_TEST__({bkAuto:bkAuto,bkSt:bkSt,bkHealth:bkHealth,reqPull:reqPull,reqMineSync:reqMineSync,reqList:reqList,reqDecide:reqDecide,reqAsk:reqAsk,mxFix26:mxFix26,shareMake:shareMake,cloudSignIn:cloudSignIn,cloudSync:cloudSync,save:save,shareLive:shareLive,shareFetch:shareFetch,cmGet:cmGet,emDoc:emDoc,emPdf:emPdf,emPull:emPull,emMenu:emMenu,emPick:emPick,cmPrice:cmPrice,emExport:emExport,emHas:emHas,wlPdf:wlPdf,wlHtml:wlHtml,wlCmd:wlCmd,wlRows:wlRows,wlOpt:wlOpt,sendPhoto:sendPhoto,send:send,getSample:getSample,beginDraft:beginDraft,dsave:dsave,getDraft:function(){return draft;},KEY:KEY,wineEditSheet:wineEditSheet,celDiffs:celDiffs,photoFollow:photoFollow,PHPEND:PHPEND,push:push,save:save,modGo:modGo,mcRows:mcRows,celOutIt:celOutIt,celIn:celIn,celLocs:celLocs,celApply:celApply,renderSettings:renderSettings,renderInfo:renderInfo,celStore:celStore,celShFree:celShFree,celWineFree:celWineFree,celShTot:celShTot,SS:function(){return S;},kbBest:kbBest,kbClean:kbClean,kbBuild:kbBuild,studySend:studySend,rsPlan:rsPlan,tbDim:tbDim,tbShape:tbShape,tbMerge:tbMerge,tbSnap:tbSnap,tbSplit:tbSplit,wineAny:wineAny,mxInit:mxInit,mxLearn:mxLearn,wineOpen:wineOpen,photoOrOcr:photoOrOcr,gqCount:gqCount,kbSlot:kbSlot,libAll:libAll,renderLib:renderLib,libPicker:libPicker,kbShare:kbShare,celInvTotals:celInvTotals,stkPdfRes:stkPdfRes,stkReportRes:stkReportRes,bkStatus:bkStatus,openBackup:openBackup,packData:packData,unpackData:unpackData,applyPacked:applyPacked,bkNag:bkNag,todoPoke:todoPoke,save:save,barPlan:barPlan,celSale:celSale,wineOpen:wineOpen,chgLoad:chgLoad,openSettings:openSettings,chgStore:chgStore,chgDiff:chgDiff,stkRows:stkRows,stkCounts:stkCounts,stkParse:stkParse,stkApplyImport:stkApplyImport,stkAccept:stkAccept,stkSheets:stkSheets,stkStore:stkStore,celParseCsv:celParseCsv,celStore:celStore,celParseRows:celParseRows,celParseCsv:celParseCsv,celApplyImport:celApplyImport,celRows:celRows,celXlsx:celXlsx,celCollect:celCollect,celApply:celApply,celSwap:celSwap,rtSeed:rtSeed,evMenuItems:evMenuItems,evFind:evFind,evAddDish:evAddDish,rtGridArr:rtGridArr,rtXlsx:rtXlsx,rtDiff:rtDiff,rtPages:rtPages,rtGrid:rtGrid,rtParseGrid:rtParseGrid,rtHandle:rtHandle,rtApplyImport:rtApplyImport,fpImportBuf:fpImportBuf,fpPut:fpPut,fpPlan:fpPlan,fpHandle:fpHandle,fpTablesOf:fpTablesOf,getS:function(){return S;},cmGet:cmGet,fileRoute:fileRoute,costRefresh:costRefresh,pbL:pbL,pbSearch:pbSearch,cmRecipeSheets:cmRecipeSheets,cmDishCost:cmDishCost,pcTeam:pcTeam,cxList:cxList,pbSet:pbSet,cmTouch:cmTouch,emMenu:emMenu,emPick:emPick,emCount:emCount,emPages:emPages,emDoc:emDoc,emOpenDiff:emOpenDiff,emApply:emApply,emTeam:emTeam,emCmd:emCmd,evIntentRx:evIntentRx,save:save,send:send,openChat:openChat,teamFlow:teamFlow,foreignGuard:foreignGuard,kbDetail:kbDetail,baseApply:baseApply,BASE:BASE,kbAdd:kbAdd,kbEnqueue:kbEnqueue,kbSearch:kbSearch,kbLoad:kbLoad,kbRemove:kbRemove,kbCloze:kbCloze,kbSlot:kbSlot,kbAnswer:kbAnswer,readAny:readAny,exportRows:exportRows,xlsxBuild:xlsxBuild,pdfBuild:pdfBuild,csvBuild:csvBuild,handleExport:handleExport,exportStock:exportStock,needsRules:needsRules,buildPrompt:buildPrompt,teamSpeakersFor:teamSpeakersFor,dataBlock:dataBlock,stockRows:stockRows,parseCount:parseCount,splitCount:splitCount,idfWeights:idfWeights,rankMatches:rankMatches,aliasSet:aliasSet,handleMatches:handleMatches,respond:respond,respondTeam:respondTeam,parseList:parseList,applyList:applyList,avatarSVG:avatarSVG,glassCard:glassCard,parseMenuText:parseMenuText,looksMenu:looksMenu,autoMatch:autoMatch,searchPool:searchPool,scoreName:scoreName,sendGlassEdit:sendGlassEdit,guessType:guessType,getS:function(){return S;},A:A});
 })();
 </script>
 
