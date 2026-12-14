@@ -526,7 +526,7 @@ textarea:not(#text){min-height:44px!important;height:auto;resize:none!important;
 .chips{display:flex;gap:8px;padding:2px var(--gr) 8px var(--gl);background:var(--surface);overflow-x:auto}
 .chips button{flex:none;border:0;border-radius:18px;padding:7px 14px;background:var(--chip);color:var(--ink);font-size:13.5px;font-weight:600}
 .chips button.on{background:var(--tile);color:var(--mint)}
-.chat-list{padding:2px 0 150px}
+.chat-list{padding:2px 0 0}
 .row{border-radius:16px;margin:0 8px}
 .badge{background:var(--mint2);color:#06382E}
 .fab{bottom:calc(74px + var(--sab));background:var(--mint);border-radius:28px;z-index:6}
@@ -542,6 +542,7 @@ textarea:not(#text){min-height:44px!important;height:auto;resize:none!important;
 #tabBar.mini{left:calc(50% - 128px);right:calc(50% - 128px);padding:4px 6px}
 #tabBar.mini button{font-size:0;gap:0}
 #tabBar button{min-width:0}#tabBar.mini .tpill{width:44px}
+#listScroll{padding-bottom:calc(76px + max(var(--sab),6px))}
 .fab{bottom:calc(86px + var(--sab))}
 .chips .drop,.psheet .drop{position:absolute;z-index:0;border-radius:18px;pointer-events:none;background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,.12)),var(--tile);box-shadow:inset 0 1px 0 rgba(255,255,255,.8),0 4px 14px rgba(14,79,75,.20)}
 #lChips{position:relative}
@@ -6410,7 +6411,7 @@ try{setTimeout(function(){snapNow('Opened the app');},6000); document.addEventLi
   document.addEventListener('click',function(e){if(Date.now()<swallow){e.stopPropagation(); e.preventDefault();}},true);
   document.addEventListener('contextmenu',function(e){if(e.target&&e.target.closest&&!e.target.closest('input,textarea,[contenteditable],.msgs,.msg')){if(Date.now()<swallow+600)e.preventDefault();}});
 })();
-var APPVER='Sidekick 157'; try{themeApply();}catch(e){}
+var APPVER='Sidekick 158'; try{themeApply();}catch(e){}
 var KEYNAME='dutybuddy.apikey', inClaude=false;
 function storedKey(){try{return localStorage.getItem(KEYNAME)||'';}catch(e){return '';}}
 function keyOn(){try{return localStorage.getItem('dutybuddy.keyoff')!=='1';}catch(e){return true;}}

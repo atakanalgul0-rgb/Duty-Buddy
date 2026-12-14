@@ -11,6 +11,8 @@ with sync_playwright() as p:
             pg.evaluate("(c)=>document.getElementById('tabBar').classList.toggle('mini',c==='mini')",cls); pg.wait_for_timeout(500)
             r=pg.evaluate("(()=>{const t=document.getElementById('tabBar'),r=t.getBoundingClientRect(),k=[...t.children].map(x=>x.getBoundingClientRect());return [r.left,r.right,k[0].left,k[k.length-1].right]})()")
             if r[2]<r[0]-0.5 or r[3]>r[1]+0.5: bad.append((W,cls,r))
+        r=pg.evaluate("(()=>{const s=document.getElementById('listScroll'); s.scrollTop=99999; const t=document.getElementById('tabBar').getBoundingClientRect(), l=document.getElementById('chatList').getBoundingClientRect(); return [l.bottom,t.top]})()")
+        if r[0]>r[1]+0.5: bad.append((W,'last manager hidden under the tab bar',r))
         pg.close()
 assert not bad,bad
 print('tab bar fits OK')
