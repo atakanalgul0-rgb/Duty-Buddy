@@ -18,5 +18,11 @@ with sync_playwright() as p:
     assert '%' not in pg.evaluate("()=>[...document.querySelectorAll('#seatFull button')].filter(b=>/^\\d\\d:00$/.test(b.innerText.trim())).map(b=>b.innerText).join(' ')")
     pg.evaluate("()=>[...document.querySelectorAll('#seatFull button')].filter(b=>b.innerText.trim()==='20:00')[0].click()"); pg.wait_for_timeout(400)
     pg.screenshot(path='/tmp/ring20.png'); pg.evaluate("()=>[...document.querySelectorAll('#seatFull button')].filter(b=>b.innerText.trim()==='Now')[0].click()"); pg.wait_for_timeout(300); pg.screenshot(path='/tmp/ringnow.png')
+    # table card shows time left and next guest
+    pg.evaluate("()=>{window.__T.fsV.sel='1'; window.__T.fsRender('hana')}"); pg.wait_for_timeout(300)
+    t=pg.inner_text('#seatFull'); assert 'min left' in t or 'min over' in t, t[-300:]
+    # section strip
+    pg.evaluate("()=>{const R=window.__T.getS().chats.hana.rsv; R.floors=[{id:'',name:'Main',sub:'',w:360,h:0,zones:[]},{id:'x1',name:'Terrace',sub:'',w:360,h:260,zones:[]}]; window.__T.fsV.sel=null; window.__T.fsRender('hana')}"); pg.wait_for_timeout(300)
+    assert 'Terrace' in pg.inner_text('#seatFull')
     assert not errs, errs
     print('seat ring OK'); b.close()

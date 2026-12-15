@@ -14,4 +14,7 @@ with sync_playwright() as p:
     msgs=pg.evaluate("()=>window.__T.getS().chats.hana.msgs.map(m=>m.text||'')")
     t='\n'.join(msgs); assert 'Over time' in t, t[-400:]
     assert 'In 30 min' in t, t[-400:]
+    pg.evaluate("""()=>{const T=window.__T,c=T.getS().chats.hana,R=c.rsv; R.list.push({id:'z',time:'23:00',name:'Zed',pax:2,table:'1',status:'booked'}); R.list[0].status='left'; T.rsSeat(c,R.list[R.list.length-1],'2')}""")
+    t='\n'.join(pg.evaluate("()=>window.__T.getS().chats.hana.msgs.map(m=>m.text||'')"))
+    assert 'booked table 1 but sat at table 2' in t, t[-300:]
     print('hana auto OK'); b.close()
