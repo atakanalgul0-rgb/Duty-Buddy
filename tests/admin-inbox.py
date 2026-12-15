@@ -49,7 +49,10 @@ with sync_playwright() as p:
     assert 'Sent to the General Manager' in V.evaluate("document.getElementById('msgs').innerText")
     # owner receives it
     PROFILE.update({'role':'owner','can_edit':True,'full_name':'Owner'})
-    O.evaluate("window.__T.cloudSync(true)"); O.wait_for_timeout(1500)
+    O.evaluate("window.__T.cloudSync(true)")
+    try: O.wait_for_function("window.__T.getS().chats.admin.reqs.length>=1",timeout=9000)
+    except Exception: pass
+    O.wait_for_timeout(300)
     assert O.evaluate("window.__T.getS().chats.admin.reqs.length")==1 and O.evaluate("window.__T.getS().chats.admin.unread")==1
     assert 'General Manager' in O.evaluate("document.getElementById('chatList').innerText")
     O.evaluate("location.hash='admin'"); O.wait_for_timeout(800)
