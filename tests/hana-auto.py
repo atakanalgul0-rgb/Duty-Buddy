@@ -1,0 +1,17 @@
+# Hana's automatic messages: over time, special booking reminder, hourly status. Never change stock or bookings' status.
+from playwright.sync_api import sync_playwright
+with sync_playwright() as p:
+    b=p.chromium.launch(); pg=b.new_page(viewport={'width':420,'height':860}); pg.route("**/fonts.*/**",lambda r:r.abort())
+    errs=[]; pg.on('pageerror',lambda e:errs.append(str(e)))
+    pg.add_init_script("window.__DB_TEST__=function(t){window.__T=t;}")
+    pg.goto('http://localhost:8768/index.html'); pg.wait_for_timeout(1500)
+    pg.evaluate("()=>{[...document.querySelectorAll('button')].filter(b=>b.innerText.trim()==='Skip').forEach(b=>b.click())}")
+    r=pg.evaluate("""()=>{const T=window.__T,c=T.getS().chats.hana,R=c.rsv||(c.rsv={});const d=new Date(),n=d.getHours()*60+d.getMinutes();const h=m=>{m=((m%1440)+1440)%1440;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
+      R.tables=[{id:'1',name:'1',x:40,y:40,seats:4,sh:'r',zone:''},{id:'2',name:'2',x:160,y:40,seats:4,sh:'r',zone:''}];R.date=undefined;
+      R.list=[{id:'a',time:h(n-200),name:'Ann Lee',pax:2,table:'1',status:'seated',seatedAt:n-200},{id:'b',time:h(n+20),name:'Bo Kim',pax:2,table:'2',status:'booked',note:'VIP birthday'}];
+      const before=c.msgs.length; T.rsvCheck&&T.rsvCheck(); return before}""")
+    print(r)
+    msgs=pg.evaluate("()=>window.__T.getS().chats.hana.msgs.map(m=>m.text||'')")
+    t='\n'.join(msgs); assert 'Over time' in t, t[-400:]
+    assert 'In 30 min' in t, t[-400:]
+    print('hana auto OK'); b.close()
