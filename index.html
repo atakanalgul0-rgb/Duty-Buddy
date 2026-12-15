@@ -6433,7 +6433,7 @@ try{setTimeout(function(){snapNow('Opened the app');},6000); document.addEventLi
   document.addEventListener('click',function(e){if(Date.now()<swallow){e.stopPropagation(); e.preventDefault();}},true);
   document.addEventListener('contextmenu',function(e){if(e.target&&e.target.closest&&!e.target.closest('input,textarea,[contenteditable],.msgs,.msg')){if(Date.now()<swallow+600)e.preventDefault();}});
 })();
-var APPVER='Sidekick 165'; try{themeApply();}catch(e){}
+var APPVER='Sidekick 166'; try{themeApply();}catch(e){}
 var KEYNAME='dutybuddy.apikey', inClaude=false;
 function storedKey(){try{return localStorage.getItem(KEYNAME)||'';}catch(e){return '';}}
 function keyOn(){try{return localStorage.getItem('dutybuddy.keyoff')!=='1';}catch(e){return true;}}
@@ -10445,7 +10445,7 @@ MODS.laundry={who:'elena',title:'Laundry',render:function(id,sub,box){
   });
 }};
 
-var MODBTN={hana:[['Calendar','rescal']],karim:[['Staff','staff']],zara:[['Events','events'],['Event menu','evmenu']],marco:[['Chef menu','chefmenu']],omar:[['Price lists','pricelists'],['Transfers','transfers'],['Orders','orders']],james:[['Bar costs','barcosts']],sofia:[['Wine cellar','cellar'],['Counting','counting'],['Wine costs','winecosts'],['Par level','parlevel'],['Smart order','smartorder'],['Tasting radar','tasting'],['Count mode','count'],['Margin gauge','margin'],['Pairing finder','pairing'],['Scan bottle','scan'],['Glass rotation','glass']],elena:[['Rota','rota'],['Floor plan','floorplan'],['Floor costs','floorcosts'],['Laundry','laundry']],leo:[['Guests','guests'],['Regulars','regulars'],['Guest moments','moments']],lina:[['Seating plan','seatplan'],['Service timeline','timeline'],['Live floor','livefloor'],['Smart paste','paste']],victor:[['Revenue','revenue'],['Shift report','shift'],['Top sellers','top']],chloe:[['Checklists','checklist']]};
+var MODBTN={hana:[['Calendar','rescal']],karim:[['Staff','staff']],zara:[['Events','events'],['Event menu','evmenu']],marco:[['Chef menu','chefmenu']],omar:[['Price lists','pricelists'],['Transfers','transfers'],['Orders','orders']],james:[['Bar costs','barcosts']],sofia:[['Wine cellar','cellar'],['Counting','counting'],['Par level','parlevel'],['Smart order','smartorder'],['Tasting radar','tasting'],['Margin gauge','margin'],['Pairing finder','pairing'],['Scan bottle','scan'],['Glass rotation','glass']],elena:[['Rota','rota'],['Floor plan','floorplan'],['Floor costs','floorcosts'],['Laundry','laundry']],leo:[['Guests','guests'],['Regulars','regulars'],['Guest moments','moments']],lina:[['Seating plan','seatplan'],['Service timeline','timeline'],['Live floor','livefloor'],['Smart paste','paste']],victor:[['Revenue','revenue'],['Shift report','shift'],['Top sellers','top']],chloe:[['Checklists','checklist']]};
 function modTimers(){try{hrCheck();}catch(e){} try{evCheck();}catch(e){} try{chkCheck();}catch(e){}}
 
 /* ---------- MATCHING (Micros button name <-> stock name <-> menu name) ---------- */
@@ -13267,18 +13267,18 @@ MODS.count={who:'sofia',title:'Count mode',render:function(id,sub,box){
 }};
 /* 23 margin gauge */
 function mgColor(m){return m<55?'#b3261e':m<65?'#e8a317':'#0b6b5c';}
-function mgSvg(m){var cx=130, cy=130; function arc(a0,a1,c){var x0=cx+Math.cos(a0)*100,y0=cy-Math.sin(a0)*100,x1=cx+Math.cos(a1)*100,y1=cy-Math.sin(a1)*100; return '<path d="M'+x0+' '+y0+' A100 100 0 0 1 '+x1+' '+y1+'" stroke="'+c+'" stroke-width="16" fill="none" stroke-linecap="round"/>';} var P=Math.PI, k=Math.max(0,Math.min(1,m/90)), ang=P*(1-k), nx=cx+Math.cos(ang)*84, ny=cy-Math.sin(ang)*84, col=mgColor(m);
-  return '<svg viewBox="0 0 260 150" width="100%" style="max-width:300px;display:block;margin:0 auto" role="img" aria-label="Margin gauge">'+arc(P,P*(1-55/90),'#f3c9c6')+arc(P*(1-55/90),P*(1-65/90),'#f6e2b8')+arc(P*(1-65/90),0,'#bfe3d3')+'<line x1="'+cx+'" y1="'+cy+'" x2="'+nx+'" y2="'+ny+'" stroke="'+col+'" stroke-width="5" stroke-linecap="round"/><circle cx="'+cx+'" cy="'+cy+'" r="9" fill="'+col+'"/></svg>';}
+function mgSvg(cp){var m=100-cp; var cx=130, cy=130; function arc(a0,a1,c){var x0=cx+Math.cos(a0)*100,y0=cy-Math.sin(a0)*100,x1=cx+Math.cos(a1)*100,y1=cy-Math.sin(a1)*100; return '<path d="M'+x0+' '+y0+' A100 100 0 0 1 '+x1+' '+y1+'" stroke="'+c+'" stroke-width="16" fill="none" stroke-linecap="round"/>';} var P=Math.PI, k=Math.max(0,Math.min(1,cp/90)), ang=P*(1-k), nx=cx+Math.cos(ang)*84, ny=cy-Math.sin(ang)*84, col=mgColor(m);
+  return '<svg viewBox="0 0 260 150" width="100%" style="max-width:300px;display:block;margin:0 auto" role="img" aria-label="Cost percent gauge">'+arc(P,P*(1-35/90),'#bfe3d3')+arc(P*(1-35/90),P*(1-45/90),'#f6e2b8')+arc(P*(1-45/90),0,'#f3c9c6')+'<line x1="'+cx+'" y1="'+cy+'" x2="'+nx+'" y2="'+ny+'" stroke="'+col+'" stroke-width="5" stroke-linecap="round"/><circle cx="'+cx+'" cy="'+cy+'" r="9" fill="'+col+'"/></svg>';}
 MODS.margin={who:'sofia',title:'Margin gauge',render:function(id,sub,box){
   var it=sub?wnFind(sub):null;
-  if(!it){var cd=el('div','card'); cd.appendChild(el('h3',null,'Margin gauge')); cd.appendChild(el('p',null,'Pick a wine, then move the menu price and watch the margin change. Green is 65% or more, amber 55 to 65, red below 55.')); box.appendChild(cd); var wrap=el('div');
-    function draw(q){wrap.textContent=''; wnList().filter(function(i){return pnum(i.price)>0&&(!q||i.name.toLowerCase().indexOf(q)>-1);}).slice(0,60).forEach(function(i){var c=wnCost(i), p=pnum(i.price), m=c>0?Math.round((p-c)/p*100):null; var chip=el('b',null,m==null?'no cost':m+'%'); chip.style.cssText='font-size:13px;color:'+(m==null?'#6a7a75':mgColor(m)); wrap.appendChild(wnRow(i,fm2(p)+' AED'+(c>0?' · cost '+fm2(c):''),chip,function(){modGo('margin',i.id);}));});} wnSearch(box,draw); box.appendChild(wrap); draw(''); return;}
+  if(!it){var cd=el('div','card'); cd.appendChild(el('h3',null,'Margin gauge')); cd.appendChild(el('p',null,'Pick a wine, then move the menu price and watch the cost % change. It is the cost as a share of the menu price. Green is 35% or less, amber 35 to 45, red above 45.')); box.appendChild(cd); var wrap=el('div');
+    function draw(q){wrap.textContent=''; wnList().filter(function(i){return pnum(i.price)>0&&(!q||i.name.toLowerCase().indexOf(q)>-1);}).slice(0,60).forEach(function(i){var c=wnCost(i), p=pnum(i.price), m=c>0?Math.round((p-c)/p*100):null; var chip=el('b',null,m==null?'no cost':(100-m)+'%'); chip.style.cssText='font-size:13px;color:'+(m==null?'#6a7a75':mgColor(m)); wrap.appendChild(wnRow(i,fm2(p)+' AED'+(c>0?' · cost '+fm2(c):''),chip,function(){modGo('margin',i.id);}));});} wnSearch(box,draw); box.appendChild(wrap); draw(''); return;}
   var cost=wnCost(it), price=pnum(it.price)||Math.round(cost*3.2/5)*5||100, orig=price;
   var cd2=el('div','card'); cd2.style.textAlign='center'; cd2.appendChild(el('h3',null,it.name)); var cl=el('small',null,''); cd2.appendChild(cl); var g=el('div'); cd2.appendChild(g); var pc=el('div'); pc.style.cssText='font-size:38px;font-weight:800;margin-top:-6px'; cd2.appendChild(pc); var st=el('small',null,''); cd2.appendChild(st); box.appendChild(cd2);
-  var cur=0; function paint(){var m=cost>0?(price-cost)/price*100:0; g.innerHTML=mgSvg(cost>0?m:0); var from=cur, t0=Date.now(); cur=m; (function tk(){var k=Math.min(1,(Date.now()-t0)/260); pc.textContent=cost>0?Math.round(from+(m-from)*k)+'%':'–'; if(k<1)requestAnimationFrame(tk);})(); pc.style.color=cost>0?mgColor(m):''; st.textContent=cost>0?(m<55?'too low':m<65?'ok':'healthy'):'Enter the cost to see the margin'; cl.textContent=cost>0?'Cost '+fm2(cost)+' AED':'';}
+  var cur=0; function paint(){var m=cost>0?(price-cost)/price*100:0; g.innerHTML=mgSvg(cost>0?100-m:0); var from=cur, t0=Date.now(); cur=m; (function tk(){var k=Math.min(1,(Date.now()-t0)/260); pc.textContent=cost>0?Math.round(100-(from+(m-from)*k))+'%':'–'; if(k<1)requestAnimationFrame(tk);})(); pc.style.color=cost>0?mgColor(m):''; st.textContent=cost>0?(m<55?'cost too high':m<65?'ok':'healthy'):'Enter the cost to see the cost %'; cl.textContent=cost>0?'Cost '+fm2(cost)+' AED · of the menu price':'';}
   var pr=el('div','card'); var tr=el('div'); tr.style.cssText='display:flex;justify-content:space-between;font-weight:800'; tr.appendChild(el('span',null,'Menu price')); var pv=el('span',null,''); tr.appendChild(pv); pr.appendChild(tr); var sl=el('input'); sl.type='range'; sl.style.cssText='width:100%;margin-top:10px;accent-color:#0b6b5c'; sl.setAttribute('aria-label','Menu price'); function rng(){var lo=Math.max(5,Math.round((cost||price/3)*1.1/5)*5), hi=Math.max(lo+50,Math.round(Math.max(price,(cost||price/3)*5)/5)*5); sl.min=lo; sl.max=hi; sl.step=5; sl.value=Math.min(hi,Math.max(lo,price));} rng(); function pp(){pv.textContent=fm2(price)+' AED'+(price!==orig?'  (was '+fm2(orig)+')':'');} sl.addEventListener('input',function(){price=parseInt(sl.value,10); pp(); paint();}); pr.appendChild(sl); box.appendChild(pr);
   if(!(cost>0)){var cc=el('div','card'); cc.appendChild(el('h3',null,'Cost price (AED)')); var ci=el('input'); ci.type='number'; ci.inputMode='decimal'; ci.placeholder='e.g. 310'; ci.style.cssText='width:100%;padding:10px;border-radius:12px;border:1px solid var(--line);font:inherit;box-sizing:border-box;background:var(--surface);color:var(--ink)'; ci.addEventListener('change',function(){var v=parseFloat(ci.value); if(v>0){it.cost=v; cost=v; save(); rng(); paint();}}); cc.appendChild(ci); box.appendChild(cc);}
-  var tg=el('div','card'); tg.appendChild(el('h3',null,'Price for a target margin')); var tr2=el('div'); tr2.style.cssText='display:flex;gap:8px;flex-wrap:wrap'; [60,65,70,75].forEach(function(m){var b=mkBtn(m+'%','ghost sm',function(){if(!(cost>0)){toast('Enter the cost first.'); return;} price=Math.ceil(cost/(1-m/100)/5)*5; rng(); sl.value=price; pp(); paint();}); tr2.appendChild(b);}); tg.appendChild(tr2); box.appendChild(tg);
+  var tg=el('div','card'); tg.appendChild(el('h3',null,'Price for a target cost %')); var tr2=el('div'); tr2.style.cssText='display:flex;gap:8px;flex-wrap:wrap'; [40,35,30,25].forEach(function(m){var b=mkBtn(m+'%','ghost sm',function(){if(!(cost>0)){toast('Enter the cost first.'); return;} price=Math.ceil(cost/(m/100)/5)*5; rng(); sl.value=price; pp(); paint();}); tr2.appendChild(b);}); tg.appendChild(tr2); box.appendChild(tg);
   var bw=el('div','btns'); bw.style.margin='6px var(--gr) 24px var(--gl)'; bw.appendChild(mkBtn('Set as menu price','',function(){it.price=String(price); orig=price; save(); pp(); toast('Menu price saved.');})); box.appendChild(bw); pp(); paint();
 }};
 /* 24 smart paste */
@@ -13444,7 +13444,8 @@ function scanLabelPanel(lab,a,c){
     var p=el('span',null,'In stock'); p.style.cssText='display:inline-block;padding:3px 10px;border-radius:12px;background:#d8f0e6;color:#0b6b5c;font-weight:800;font-size:12px;margin-bottom:6px'; r.appendChild(p);
     var b=el('b',null,it.name); b.style.cssText='display:block;font-size:16px'; r.appendChild(b);
     var q=el('div',null,num(it.qty==null?0:it.qty)); q.style.cssText='font-size:42px;font-weight:800;margin:4px 0 0'; r.appendChild(q); var u=el('small',null,'bottles'); u.style.color='var(--muted)'; r.appendChild(u);
-    [['Price',pr>0?fm2(pr)+' AED':'–'],['Cost',cost>0?fm2(cost)+' AED':'–'],['Margin',mg==null?'–':mg+'%']].forEach(function(x){var k=el('div'); k.style.cssText='display:flex;justify-content:space-between;border-top:1px solid var(--line);padding:8px 0;margin-top:0'; k.appendChild(el('span',null,x[0])); var v=el('b',null,x[1]); if(x[0]==='Margin'&&mg!=null)v.style.color=mgColor(mg); k.appendChild(v); r.appendChild(k);});
+    [['Price',pr>0?fm2(pr)+' AED':'–'],['Cost',cost>0?fm2(cost)+' AED':'–'],['Cost %',mg==null?'–':(100-mg)+'%']].forEach(function(x){var k=el('div'); k.style.cssText='display:flex;justify-content:space-between;border-top:1px solid var(--line);padding:8px 0;margin-top:0'; k.appendChild(el('span',null,x[0])); var v=el('b',null,x[1]); if(x[0]==='Cost %'&&mg!=null)v.style.color=mgColor(mg); k.appendChild(v); r.appendChild(k);});
+    scanWhere(r,c,it);
     var row=el('div','btns'); row.style.marginTop='8px';
     row.appendChild(mkBtn('Sold 1','',function(){doChange(a,c,'Sold 1 '+(it.code||it.name),'sub'); save(); toast('Sold 1 · '+num(it.qty||0)+' left'); drawStock(it);}));
     row.appendChild(mkBtn('Received 1','ghost',function(){doChange(a,c,'Received 1 '+(it.code||it.name),'add'); save(); toast('Received 1 · '+num(it.qty||0)+' now'); drawStock(it);}));
@@ -13491,6 +13492,17 @@ function scanLabelPanel(lab,a,c){
 var SCAN={stream:null,timer:0,tab:'bar'};
 function scanStop(){clearInterval(SCAN.timer); SCAN.timer=0; if(SCAN.stream){try{SCAN.stream.getTracks().forEach(function(t){t.stop();});}catch(e){} SCAN.stream=null;}}
 function scanFind(v){v=String(v||'').trim().toLowerCase(); if(!v)return null; return wnList().filter(function(i){return (i.bc&&String(i.bc).toLowerCase()===v)||(i.code&&String(i.code).toLowerCase()===v);})[0]||null;}
+function scanWhere(r,c,it){
+  var cs=celStore(c), L=[], placed=0;
+  cs.units.forEach(function(u){u.sh.forEach(function(sh,i){sh.w.forEach(function(x){if(x.wid!==it.id)return; var q=celQ(x)||0; if(q<=0)return; placed+=q; L.push({u:celUName(u),sh:(u.b==='w'&&sh.cab?sh.cab+' · ':'')+'shelf '+(i+1),q:q});});});});
+  var box=el('div'); box.style.cssText='border-top:1px solid var(--line);padding-top:10px;margin:0 0 12px'; box.appendChild(Object.assign(el('b',null,'Where it is'),{style:'display:block;font-size:13px;margin-bottom:6px'}));
+  var tot=parseFloat(it.qty)||0, bt=Math.floor(tot+1e-6), gl=Math.round((tot-bt)*100)/100;
+  box.appendChild(Object.assign(el('div',null,'In stock: '+num(tot)+(gl>0?' ('+bt+' bottles + open glasses)':' bottles')),{style:'font-size:14px;font-weight:600;margin-bottom:6px'}));
+  if(!L.length)box.appendChild(Object.assign(el('div',null,'Not placed on a shelf yet.'),{style:'font-size:13px;color:var(--muted)'}));
+  L.forEach(function(x){var row=el('div'); row.style.cssText='display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid var(--line);font-size:13.5px'; row.appendChild(el('span',null,x.u+' · '+x.sh)); row.appendChild(Object.assign(el('b',null,num(x.q)),{style:'flex:none'})); box.appendChild(row);});
+  var un=Math.round((tot-placed)*100)/100; if(L.length&&un>0.004)box.appendChild(Object.assign(el('div',null,'Not on a shelf: '+num(un)),{style:'font-size:12.5px;color:var(--muted);margin-top:4px'}));
+  r.appendChild(box);
+}
 MODS.scan={who:'sofia',title:'Scan bottle',render:function(id,sub,box){
   scanStop(); var c=S.chats.sofia, a=byId.sofia, found=el('div'), vid=el('video'), cur=null, onHash=function(){if(!/-scan/.test(location.hash)){scanStop(); window.removeEventListener('hashchange',onHash);}}; window.addEventListener('hashchange',onHash);
   var cd=el('div','card'); cd.appendChild(el('h3',null,'Scan bottle')); cd.appendChild(el('p',null,'Point the camera at the barcode on the bottle. The wine opens with its stock, and you can mark one sold or received. A new barcode is linked to a wine once, then it is remembered. Or switch to Label and photograph the front label: I read it and find the wine.')); box.appendChild(cd);
@@ -13499,7 +13511,7 @@ MODS.scan={who:'sofia',title:'Scan bottle',render:function(id,sub,box){
   var cam=el('div'); cam.style.cssText='position:relative;margin:6px var(--gr) 8px var(--gl);border-radius:18px;overflow:hidden;background:#0b0f0e;height:220px;display:none'; vid.setAttribute('playsinline',''); vid.muted=true; vid.style.cssText='width:100%;height:100%;object-fit:cover'; cam.appendChild(vid); var br=el('div'); br.style.cssText='position:absolute;left:12%;right:12%;top:24%;bottom:24%;border:3px solid #6fe0c4;border-radius:14px'; cam.appendChild(br); var ln=el('div'); ln.style.cssText='position:absolute;left:12%;right:12%;height:3px;background:#6fe0c4;box-shadow:0 0 12px #6fe0c4;animation:scanln 1.6s ease-in-out infinite alternate'; cam.appendChild(ln); var stl=el('style'); stl.textContent='@keyframes scanln{from{top:26%}to{top:72%}}'; cam.appendChild(stl); bar.appendChild(cam);
   var bw=el('div','btns'); bw.style.margin='4px var(--gr) 8px var(--gl)'; var sb=mkBtn('Start camera','',start); bw.appendChild(sb); bar.appendChild(bw);
   var q=el('input'); q.type='search'; q.placeholder='Or type a code or wine name'; q.style.cssText='width:calc(100% - var(--gl) - var(--gr));margin:0 var(--gr) 8px var(--gl);padding:11px 14px;border-radius:14px;border:1px solid var(--line);font:inherit;box-sizing:border-box;background:var(--surface);color:var(--ink)'; bar.appendChild(q); bar.appendChild(found); setTab(SCAN.tab||'bar');
-  function show(it,bc){found.textContent=''; cur=it; var r=el('div','card'); r.style.animation='tdin .4s both'; var b=el('b',null,it.name); b.style.fontSize='17px'; r.appendChild(b); var s=el('div',null,num(it.qty==null?0:it.qty)+' in stock'+(pnum(it.price)>0?' · '+fm2(pnum(it.price))+' AED':'')); s.style.cssText='color:var(--muted);margin:4px 0 12px'; r.appendChild(s); var row=el('div','btns');
+  function show(it,bc){found.textContent=''; cur=it; var r=el('div','card'); r.style.animation='tdin .4s both'; var b=el('b',null,it.name); b.style.fontSize='17px'; r.appendChild(b); var s=el('div',null,num(it.qty==null?0:it.qty)+' in stock'+(pnum(it.price)>0?' · '+fm2(pnum(it.price))+' AED':'')); s.style.cssText='color:var(--muted);margin:4px 0 12px'; r.appendChild(s); scanWhere(r,c,it); var row=el('div','btns');
     row.appendChild(mkBtn('Sold 1','',function(){var res=doChange(a,c,'Sold 1 '+(it.code||it.name),'sub'); save(); toast('Sold 1 · '+it.name); show(it);})); row.appendChild(mkBtn('Received 1','ghost',function(){doChange(a,c,'Received 1 '+(it.code||it.name),'add'); save(); toast('Received 1 · '+it.name); show(it);})); row.appendChild(mkBtn('Scan next','ghost',function(){found.textContent=''; start();})); r.appendChild(row); found.appendChild(r);}
   function link(bc){found.textContent=''; var r=el('div','card'); r.appendChild(el('h3',null,'New barcode')); r.appendChild(el('p',null,bc+' is not linked yet. Search the wine it belongs to.')); var s=el('input'); s.type='search'; s.placeholder='Wine name'; s.style.cssText='width:100%;padding:10px;border-radius:12px;border:1px solid var(--line);font:inherit;box-sizing:border-box;background:var(--surface);color:var(--ink)'; r.appendChild(s); var l=el('div'); r.appendChild(l); function d(){l.textContent=''; var t=s.value.trim().toLowerCase(); if(t.length<2)return; wnList().filter(function(i){return i.name.toLowerCase().indexOf(t)>-1;}).slice(0,6).forEach(function(i){var x=el('div',null,i.name); x.style.cssText='padding:10px 0;border-top:1px solid var(--line);cursor:pointer;font-weight:700'; x.addEventListener('click',function(){i.bc=bc; save(); toast('Barcode linked.'); show(i);}); l.appendChild(x);});} s.addEventListener('input',d); found.appendChild(r);}
   function hit(v){var it=scanFind(v); if(it)show(it,v); else link(v);}
@@ -14928,7 +14940,7 @@ function celImport(c){
     catch(e){toast('Could not read this file. Save it as .xlsx or .csv and try again.');}});
   fi.click();
 }
-/* ================= COUNTING (Sidekick 165) =================
+/* ================= COUNTING (Sidekick 166) =================
    A professional count page. It NEVER changes a stock number (rule 6): it only compares what was counted with the stock list.
    Reports are kept 6 months in r.mc.reps. */
 function cnRO(){return (typeof CRO!=='undefined'&&CRO)||(typeof VIEWONLY!=='undefined'&&VIEWONLY);}
@@ -15109,7 +15121,7 @@ MODS.counting={who:'sofia',title:'Counting',render:function(id,sub,box){
   if(sub&&/^c[a-z0-9]+$/.test(sub))return cnUnit(c,r,sub.slice(1),box);
   return cnHome(c,r,box);
 }};
-/* ================= REGULARS (Leo, Sidekick 165) — read only, from guest visits ================= */
+/* ================= REGULARS (Leo, Sidekick 166) — read only, from guest visits ================= */
 function rgInit(n){var p=String(n||'?').trim().split(/\s+/); return ((p[0]||'?')[0]+(p.length>1?p[p.length-1][0]:'')).toUpperCase();}
 function rgTable(g){var m={},b='',bn=0; g.visits.forEach(function(v){var t=v.table; if(!t)return; m[t]=(m[t]||0)+1; if(m[t]>bn){bn=m[t]; b=t;}}); return b;}
 MODS.regulars={who:'leo',title:'Regulars',render:function(id,sub,box){
@@ -15125,7 +15137,7 @@ MODS.regulars={who:'leo',title:'Regulars',render:function(id,sub,box){
     b.addEventListener('click',function(){location.hash=id+'-guests-'+g.id;}); cd.appendChild(b);});
   box.appendChild(cd);
 }};
-/* ================= RESERVATION CALENDAR (Hana, Sidekick 165) — read only ================= */
+/* ================= RESERVATION CALENDAR (Hana, Sidekick 166) — read only ================= */
 var rcSel='', rcMon='';
 function rcAll(c){var R=rsv(c), all=[]; R.list.forEach(function(r){all.push({d:R.date||today(),r:r});}); (R.res||[]).forEach(function(r){if(r.date)all.push({d:r.date,r:r});}); return all.filter(function(x){return x.r.status!=='cancelled'&&x.r.status!=='noshow';});}
 function rcPeak(R,list){var seats=0; R.tables.forEach(function(t){seats+=t.seats||0;}); if(!seats||!list.length)return 0; var pk=0; for(var T=660;T<1440;T+=15){var g=0; list.forEach(function(r){var s0=t2m(r.time); if(s0!=null&&s0<=T&&T<s0+rsDur(R,r.pax))g+=parseInt(r.pax,10)||0;}); if(g>pk)pk=g;} return pk/seats;}
