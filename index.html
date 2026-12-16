@@ -5478,7 +5478,7 @@ var SCRV={}, SCRH='', SCRID={list:'listScroll',info:'info',wines:'wines',off:'of
 function scrEl(v){var i=SCRID[v]; return i?document.getElementById(i):null;}
 function scrSave(prev){try{var e=scrEl(prev); if(e&&!e.closest('[hidden]'))SCRV[prev+'|'+SCRH]=e.scrollTop;}catch(x){}}
 function scrRestore(v){try{var k=v+'|'+(location.hash||''), y=SCRV[k]; if(!NAVBACK||y==null)return; [0,80,250].forEach(function(t){setTimeout(function(){var e=scrEl(v); if(e&&e.scrollTop<y-4)e.scrollTop=y;},t);});}catch(x){}}
-function setView(v){var pv=$('app').dataset.v; if(pv&&pv!==v)scrSave(pv); SCRH=location.hash||''; $('app').dataset.v=v; $('listView').hidden=v!=='list'; $('chatView').hidden=v!=='chat'; $('infoView').hidden=v!=='info'; $('glassView').hidden=v!=='glass'; $('wineView').hidden=v!=='wines'; $('offView').hidden=v!=='off'; $('stockView').hidden=v!=='stock'; $('libView').hidden=v!=='lib'; $('recipesView').hidden=v!=='recipes'; $('seatingView').hidden=v!=='seating'; $('reportsView').hidden=v!=='reports'; $('modView').hidden=v!=='mod'; if(v!=='mod')scrRestore(v);}
+function setView(v){var pv=$('app').dataset.v; if(pv&&pv!==v){scrSave(pv); try{fabSet(null);}catch(e){}} SCRH=location.hash||''; $('app').dataset.v=v; $('listView').hidden=v!=='list'; $('chatView').hidden=v!=='chat'; $('infoView').hidden=v!=='info'; $('glassView').hidden=v!=='glass'; $('wineView').hidden=v!=='wines'; $('offView').hidden=v!=='off'; $('stockView').hidden=v!=='stock'; $('libView').hidden=v!=='lib'; $('recipesView').hidden=v!=='recipes'; $('seatingView').hidden=v!=='seating'; $('reportsView').hidden=v!=='reports'; $('modView').hidden=v!=='mod'; if(v!=='mod')scrRestore(v);}
 /* the toast lives on the page itself, not inside #app, so it shows above sheets and overlays */
 try{var tEl0=document.getElementById('toast'); if(tEl0&&tEl0.parentNode!==document.body)document.body.appendChild(tEl0);}catch(e){}
 function toast(msg,o){
@@ -6451,7 +6451,7 @@ try{setTimeout(function(){snapNow('Opened the app');},6000); document.addEventLi
   document.addEventListener('click',function(e){if(Date.now()<swallow){e.stopPropagation(); e.preventDefault();}},true);
   document.addEventListener('contextmenu',function(e){if(e.target&&e.target.closest&&!e.target.closest('input,textarea,[contenteditable],.msgs,.msg')){if(Date.now()<swallow+600)e.preventDefault();}});
 })();
-var APPVER='Sidekick 172'; try{themeApply();}catch(e){}
+var APPVER='Sidekick 173'; try{themeApply();}catch(e){}
 var KEYNAME='dutybuddy.apikey', inClaude=false;
 function storedKey(){try{return localStorage.getItem(KEYNAME)||'';}catch(e){return '';}}
 function keyOn(){try{return localStorage.getItem('dutybuddy.keyoff')!=='1';}catch(e){return true;}}
@@ -7349,11 +7349,12 @@ function renderReports(id){
     tys.forEach(function(x){var row=el('div','rrow'); row.appendChild(el('div','rn',x[0])); var bar=el('div','rbar'), f=el('i'); f.style.width=Math.max(3,Math.round(x[1].eq/ym*100))+'%'; bar.appendChild(f); row.appendChild(bar); row.appendChild(el('div','rs',num(Math.round(x[1].eq*10)/10)+' btl'+(x[1].rev?' \u00b7 '+money(x[1].rev)+' AED':''))); yc.appendChild(row);}); box.appendChild(yc);}
   // actions
   var ac=el('div','card'), ab=el('div','btns');
-  ab.appendChild(mkBtn('Print / PDF','',function(){
+  var rpPrint=function(){
     var rows=tops.map(function(x,i){return [String(i+1),x.name,x.b?num(x.b):'',x.g?num(x.g):'',x.rev?money(x.rev):''];});
     printDoc(a.name+' \u00b7 Sales report',tbl(['','AED'],[['Period',R.label],['Bottles sold',num(A.sold)],['Glasses sold',num(A.glasses)],['Revenue',money(A.rev)],['Received',num(A.recv)+' bottles']])+'<h2>Best sellers</h2>'+tbl(['#','Wine','Bottles','Glasses','AED'],rows),'report-'+a.name.toLowerCase()+'-'+R.from);
-  }));
-  ab.appendChild(mkBtn('Copy summary','ghost',function(){copyText(a.name+' report, '+R.label+'\nBottles sold: '+num(A.sold)+'\nGlasses sold: '+num(A.glasses)+'\nRevenue: '+money(A.rev)+' AED\nReceived: '+num(A.recv)+' bottles\n\nBest sellers:\n'+tops.map(function(x,i){return (i+1)+'. '+x.name+' \u2013 '+[x.b?num(x.b)+' btl':'',x.g?num(x.g)+' gl':''].filter(Boolean).join(', ');}).join('\n'));}));
+  };
+  var rpCopy=function(){copyText(a.name+' report, '+R.label+'\nBottles sold: '+num(A.sold)+'\nGlasses sold: '+num(A.glasses)+'\nRevenue: '+money(A.rev)+' AED\nReceived: '+num(A.recv)+' bottles\n\nBest sellers:\n'+tops.map(function(x,i){return (i+1)+'. '+x.name+' \u2013 '+[x.b?num(x.b)+' btl':'',x.g?num(x.g)+' gl':''].filter(Boolean).join(', ');}).join('\n'));};
+  fabSet([{l:'Export',i:'exp',t:'Export',x:[{l:'Print / PDF',i:'print',f:rpPrint},{l:'Copy summary',i:'copy',f:rpCopy}]}]);
   ab.appendChild(mkBtn(RPT.demo?'Hide the example':'See an example','ghost',function(){RPT.demo=!RPT.demo; renderReports(id);}));
   ac.appendChild(ab); box.appendChild(ac); box.scrollTop=keep;
 }
@@ -7392,6 +7393,7 @@ function renderInfo(id,keepScroll){
   if(id==='omar')tl.push({icon:'tag',label:'Cost list',sub:(c.costList&&c.costList.items.length)?c.costList.items.length+' items':'Item costs',fn:function(){costBrowse(id);}});
   if(stkUI(a))tl.push({icon:'revenue',label:'Reports',sub:'Sales, purchases',fn:function(){location.hash=id+'-reports';}});
   var lbn=kbSlot(id).docs.length; tl.push({icon:'book',label:'Library',sub:lbn?lbn+(lbn===1?' document':' documents'):'Books and files',fn:function(){location.hash=id+'-lib';}});
+  fabSet(fabFromTiles(tl));
   if(!infoTeach){
     var GA={'Wine list':1,'By the glass':1,'Stock':1,'Off menu':1,'Matching':1,'Recipes':1,'Seating plan':1,'Reservations':1,'Guest profiles':1,'Pre-shift':1}, GB={'Wine cellar':1,'Counting':1,'Reminders':1,'Order lists':1,'Wine costs':1}, GC={'Reports':1,'Library':1};
     var ga=[],gb=[],gc=[],gw=[]; tl.forEach(function(t){(GA[t.label]?ga:GB[t.label]?gb:GC[t.label]?gc:gw).push(t);});
@@ -9528,7 +9530,77 @@ function openMod(id,kind,sub){
   modCtx={id:id,kind:kind,sub:sub||null}; setView('mod'); renderMod();
 }
 var MODSCR={}, NAVBACK=false;
-function renderMod(){var m=modCtx; if(!m.kind)return; var box=$('modPg'), keep=box.scrollTop, mk=m.id+'|'+m.kind+'|'+(m.sub||''); if(renderMod.last!==mk){if(renderMod.last)MODSCR[renderMod.last]=box.scrollTop; keep=(m.kind==='match'&&!m.sub&&MMSCR!=null)?MMSCR:(NAVBACK&&MODSCR[mk]!=null?MODSCR[mk]:0); if(m.kind==='match'&&!m.sub)MMSCR=null;} NAVBACK=false; renderMod.last=mk; box.textContent=''; $('modTitle').textContent=MODS[m.kind].title; MODS[m.kind].render(m.id,m.sub,box); box.scrollTop=keep;}
+/* ---------- ROUND + MENU (Sidekick 173) ---------- */
+var FABITEMS=null, FABOPENED=false, FABTOUCH=false;
+var FABIC={imp:'<path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19h14"/>',exp:'<path d="M12 15V4M7.5 8.5L12 4l4.5 4.5M5 19h14"/>',edit:'<path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/>',plus:'<path d="M12 5v14M5 12h14"/>',renew:'<path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6"/>',hist:'<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>',back:'<path d="M15 5l-7 7 7 7"/>',doc:'<path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5"/>',print:'<path d="M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z"/>',copy:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',warn:'<path d="M12 4l9 16H3zM12 10v4M12 17h.01"/>',check:'<path d="M5 12.5l4.5 4.5L19 7"/>',xls:'<path d="M6 3h9l4 4v14H6zM14 3v5h5M9 12l5 6M14 12l-5 6"/>',dot:'<circle cx="12" cy="12" r="3"/>'};
+function fabIcon(k,sz){return '<svg viewBox="0 0 24 24" width="'+(sz||22)+'" height="'+(sz||22)+'" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(FABIC[k]||TILEICON[k]||FABIC.dot)+'</svg>';}
+(function(){var st=document.createElement('style'); st.textContent='#pfab{position:absolute;right:max(16px,env(safe-area-inset-right,0px));bottom:max(18px,calc(var(--sab) + 12px));z-index:40;width:56px;height:56px;border:0;border-radius:50%;background:var(--fab);color:#fff;display:grid;place-items:center;box-shadow:0 6px 18px rgba(0,0,0,.3);cursor:pointer;padding:0;transition:transform .22s ease}#pfab[hidden],#pfbk[hidden],#pfan[hidden]{display:none}#pfab.on{transform:rotate(45deg)}.kb #pfab,.kb #pfbk,.kb #pfan{display:none}#pfbk{position:absolute;left:0;right:0;top:0;bottom:0;z-index:38;background:rgba(10,20,18,.38)}#pfan{position:absolute;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(max(18px,calc(var(--sab) + 12px)) + 66px);z-index:39;display:flex;flex-direction:column;align-items:flex-end;gap:10px}.pfi{display:flex;align-items:center;gap:10px;border:0;background:none;padding:0;font:inherit;cursor:pointer;opacity:0;transform:translateY(14px) scale(.9);transition:opacity .2s ease,transform .22s ease}.pfi.in{opacity:1;transform:none}.pfi span{background:#fff;color:#14201F;font-weight:700;font-size:14px;border-radius:99px;padding:8px 14px;box-shadow:0 3px 10px rgba(0,0,0,.2)}.pfi i{width:48px;height:48px;border-radius:50%;background:#fff;color:#0b6b5c;display:grid;place-items:center;box-shadow:0 3px 10px rgba(0,0,0,.25);flex:none}#app.fabon #modPg,#app.fabon #info,#app.fabon #reportsPg{padding-bottom:92px}'; document.head.appendChild(st);})();
+function fabParts(){
+  var app=$('app'), f=$('pfab');
+  if(!f){
+    var bk=el('div'); bk.id='pfbk'; bk.hidden=true; bk.addEventListener('click',function(){fabClose();});
+    var fan=el('div'); fan.id='pfan'; fan.hidden=true;
+    f=el('button'); f.id='pfab'; f.type='button'; f.hidden=true; f.setAttribute('aria-label','More actions'); f.setAttribute('aria-expanded','false'); f.innerHTML=fabIcon('plus',28);
+    f.addEventListener('click',function(){FABOPENED?fabClose():fabOpen();});
+    app.appendChild(bk); app.appendChild(fan); app.appendChild(f);
+  }
+  return {f:f,bk:$('pfbk'),fan:$('pfan')};
+}
+function fabSet(items){
+  FABTOUCH=true; var P=fabParts(); fabClose(true);
+  var L=(items||[]).filter(function(x){return x&&!(x.w&&(CRO||VIEWONLY));});
+  FABITEMS=L.length?L:null; P.f.hidden=!FABITEMS; $('app').classList.toggle('fabon',!!FABITEMS);
+}
+function fabClose(quick){var P=fabParts(); FABOPENED=false; P.f.classList.remove('on'); P.f.setAttribute('aria-expanded','false'); P.bk.hidden=true; P.fan.hidden=true; P.fan.textContent='';}
+function fabOpen(){
+  if(!FABITEMS)return; var P=fabParts(); FABOPENED=true; P.f.classList.add('on'); P.f.setAttribute('aria-expanded','true'); P.bk.hidden=false; P.fan.hidden=false; P.fan.textContent='';
+  FABITEMS.forEach(function(it,i){
+    var b=el('button','pfi'); b.type='button'; b.style.marginRight=Math.round(Math.sin(i*0.55)*7)+'px'; b.appendChild(el('span',null,it.l)); var ic=el('i'); ic.innerHTML=fabIcon(it.i||'dot'); b.appendChild(ic);
+    b.addEventListener('click',function(){fabClose(); if(it.x)fabExport(it.t||it.l,it.x); else if(it.f)it.f();});
+    P.fan.insertBefore(b,P.fan.firstChild); setTimeout(function(){b.classList.add('in');},40+i*45);
+  });
+}
+function fabExport(title,rows){
+  var ov=el('div'); ov.style.cssText='position:fixed;left:0;right:0;top:0;bottom:0;z-index:9000;background:rgba(10,20,18,.5);display:flex;align-items:center;justify-content:center;padding:20px';
+  var bx=el('div'); bx.setAttribute('role','dialog'); bx.setAttribute('aria-modal','true'); bx.style.cssText='background:var(--surface,#fff);color:var(--ink,#14201F);border-radius:24px;width:min(92vw,360px);padding:18px 16px 14px;box-shadow:0 18px 50px rgba(0,0,0,.35)';
+  var hd=el('div'); hd.style.cssText='display:flex;align-items:center;margin:0 4px 8px'; hd.appendChild(Object.assign(el('b',null,title),{style:'flex:1;font-size:18px'})); var x=el('button',null,'×'); x.type='button'; x.setAttribute('aria-label','Close'); x.style.cssText='border:0;background:var(--soft,#f1f5f3);width:34px;height:34px;border-radius:50%;font-size:22px;line-height:1;cursor:pointer;color:inherit'; hd.appendChild(x); bx.appendChild(hd);
+  function close(){ov.remove();} x.addEventListener('click',close); ov.addEventListener('click',function(e){if(e.target===ov)close();});
+  rows.forEach(function(r){
+    if(r.w&&(CRO||VIEWONLY))return;
+    var b=el('button'); b.type='button'; b.style.cssText='display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0;background:transparent;padding:10px 6px;font:inherit;color:inherit;cursor:pointer;min-height:56px;border-radius:14px';
+    var ic=el('span'); ic.style.cssText='width:40px;height:40px;border-radius:12px;background:var(--soft,#eef3f1);color:#0b6b5c;display:grid;place-items:center;flex:none'; ic.innerHTML=fabIcon(r.i||'doc'); b.appendChild(ic);
+    var m=el('div'); m.style.cssText='flex:1;min-width:0'; m.appendChild(Object.assign(el('b',null,r.l),{style:'display:block;font-size:15px'})); if(r.s)m.appendChild(Object.assign(el('small',null,r.s),{style:'color:var(--muted);font-size:12px'})); b.appendChild(m);
+    b.addEventListener('click',function(){close(); r.f();}); bx.appendChild(b);
+  });
+  ov.appendChild(bx); document.body.appendChild(ov);
+}
+function cnMatching(c,r){var a=cnAnalyze(c,r); function go(){cnFinish(c,r); modGo('counting','res');} if(a.pct<100)mmAsk('Only '+a.pct+'% of the wine lines are counted. Finish anyway? The rest is listed as not counted.','Finish','Keep counting',go); else go();}
+function cnFabHome(c,r){
+  var mc=mcStore(r), last=(mc.reps||[]).slice().sort(function(a,b){return b.t-a.t;})[0];
+  fabSet([
+    {l:'Matching',i:'check',f:function(){cnMatching(c,r);},w:1},
+    {l:'Saved reports',i:'hist',f:function(){modGo('counting','hist');}},
+    {l:'Start new count',i:'renew',w:1,f:function(){mmAsk('Clear all counted numbers and start again? Stock is not changed. Saved reports stay.','Clear numbers','Keep',function(){mcUnits(r).forEach(function(u){mc.lists[u.key].forEach(function(x){x.q=null;});}); mc.fin=null; save(); renderMod();});}},
+    {l:'Export',i:'exp',t:'Export',x:[
+      {l:'PDF',s:last?'Last finished count':'Finish the count first',i:'doc',f:function(){if(!last){toast('Finish the count first (Matching).'); return;} printDoc('Count '+dmyShort(last.date),'<p>'+last.pct+'% counted. Stock numbers were not changed.</p>'+tbl(['Stock code','Stock name','Counted','Stock','Difference'],last.all.map(function(x){return [x.c,x.n,cnFmt(x.q),cnFmt(x.e),x.e==null?'':cnFmt(Math.round((x.q-x.e)*100)/100)];}),[2,3,4]),'Count '+last.date);}},
+      {l:'Excel',s:'Current count',i:'xls',f:function(){mcExport(c,r);}},
+      {l:'Print counting',s:'Count sheet',i:'print',f:function(){celPrint(c,r);}}]}
+  ]);
+}
+function cnFabResult(c,r,sn){
+  var mc=mcStore(r), cur=sn.t===mc.fin, items=[
+    {l:'See issues',i:'warn',f:function(){printDoc('Count issues '+dmyShort(sn.date),cnIssuesHtml(sn),'Count issues '+sn.date);}},
+    {l:'Export',i:'exp',t:'Export',x:[{l:'PDF',s:'All counted wines',i:'doc',f:function(){printDoc('Count '+dmyShort(sn.date),'<p>'+sn.pct+'% counted. Stock numbers were not changed.</p>'+tbl(['Stock code','Stock name','Counted','Stock','Difference'],sn.all.map(function(x){return [x.c,x.n,cnFmt(x.q),cnFmt(x.e),x.e==null?'':cnFmt(Math.round((x.q-x.e)*100)/100)];}),[2,3,4]),'Count '+sn.date);}}].concat(cur?[{l:'Excel',i:'xls',f:function(){mcExport(c,r);}}]:[])}
+  ];
+  items.push(cur?{l:'Back to count',i:'back',f:function(){modGo('counting');}}:{l:'Saved reports',i:'hist',f:function(){modGo('counting','hist');}});
+  fabSet(items);
+}
+function fabFromTiles(tl){
+  var pri=['Reservations','Seating plan','Guest profiles','Pre-shift','Calendar','Stock','Wine list','By the glass','Matching','Counting','Wine cellar','Reports','Staff','Revenue','Checklists','Events','Order lists','Reminders','Price lists','Chef menu','Regulars'], out=[];
+  pri.forEach(function(n){tl.forEach(function(t){if(t.label===n&&out.length<5&&!out.some(function(o){return o.l===n;}))out.push({l:n,i:t.icon,f:t.fn});});});
+  return out;
+}
+function renderMod(){var m=modCtx; if(!m.kind)return; var box=$('modPg'), keep=box.scrollTop, mk=m.id+'|'+m.kind+'|'+(m.sub||''); if(renderMod.last!==mk){if(renderMod.last)MODSCR[renderMod.last]=box.scrollTop; keep=(m.kind==='match'&&!m.sub&&MMSCR!=null)?MMSCR:(NAVBACK&&MODSCR[mk]!=null?MODSCR[mk]:0); if(m.kind==='match'&&!m.sub)MMSCR=null;} NAVBACK=false; renderMod.last=mk; box.textContent=''; $('modTitle').textContent=MODS[m.kind].title; fabSet(null); MODS[m.kind].render(m.id,m.sub,box); box.scrollTop=keep;}
 function modGo(kind,sub){location.hash=modCtx.id+'-'+kind+(sub?'-'+sub:'');}
 function dnavEl(prevFn,label,nextFn){
   var nav=el('div','dnav'), pv=el('button',null,'\u2039'), nx=el('button',null,'\u203a'); pv.type=nx.type='button'; pv.setAttribute('aria-label','Earlier'); nx.setAttribute('aria-label','Later');
@@ -9556,7 +9628,7 @@ MODS.staff={who:'karim',title:'Staff',render:function(id,sub,box){
   if(sub&&sub!=='new'){var s=st.filter(function(x){return x.id===sub;})[0]; if(s)return renderStaffOne(id,s,box);}
   if(sub==='new'){return renderStaffNew(id,box);}
   var hd=el('div','card'); hd.appendChild(el('h3',null,'Team · '+st.length)); hd.appendChild(el('p',null,'Tap a person for their profile: photo, start date, skills, visa, birthday, leave and notes.'));
-  var b=el('div','btns'); b.appendChild(mkBtn('Add staff','',function(){modGo('staff','new');})); b.appendChild(mkBtn('Vacation plan  ›','ghost sm',function(){modGo('staff','vacation');})); b.appendChild(mkBtn('Alerts  ›','ghost sm',function(){modGo('staff','alerts');})); hd.appendChild(b);
+  fabSet([{l:'Add staff',i:'plus',w:1,f:function(){modGo('staff','new');}},{l:'Vacation plan',i:'rescal',f:function(){modGo('staff','vacation');}},{l:'Alerts',i:'warn',f:function(){modGo('staff','alerts');}}]);
   var si=el('input'); si.className='fi'; si.placeholder='Search a name or position'; si.value=modQ; si.setAttribute('aria-label','Search staff'); si.style.marginTop='10px'; hd.appendChild(si); box.appendChild(hd);
   var list=el('div'); box.appendChild(list);
   function build(){
@@ -10323,7 +10395,7 @@ MODS.revenue={who:'victor',title:'Revenue',render:function(id,sub,box){
     for(var i=1;i<=n;i++){var k=revMode==='month'?key+'-'+pad2(i):key+'-'+pad2(i), Q=revPeriod(c,'x',k); if(Q.rev||Q.cost)rows.push([k,Q]);}
     var mx=0; rows.forEach(function(r){mx=Math.max(mx,r[1].rev);}); rows.forEach(function(r){var row=el('button'); row.type='button'; row.style.cssText='display:flex;gap:8px;align-items:center;width:100%;background:none;border:0;border-top:1px solid var(--line);padding:8px 0;color:inherit;font:inherit;text-align:left;cursor:pointer;min-height:44px'; var l=el('div',null,revMode==='month'?dmyShort(r[0]).replace(/ 20\d\d$/,''):MON3[+r[0].slice(5)-1].toUpperCase()); l.style.cssText='width:56px;flex:none;font-size:13px'; var bar=el('div'); bar.style.cssText='flex:1;height:10px;background:var(--chip);border-radius:5px;overflow:hidden'; var fl=el('div'); fl.style.cssText='height:100%;background:var(--tick);width:'+(mx?Math.round(r[1].rev/mx*100):0)+'%'; bar.appendChild(fl); var v=el('div',null,money(r[1].rev)); v.style.cssText='width:76px;text-align:right;font-variant-numeric:tabular-nums;font-size:13px'; var pr=el('div',null,(r[1].profit>=0?'+':'−')+money(Math.abs(r[1].profit))); pr.style.cssText='width:70px;text-align:right;font-size:12px;color:'+(r[1].profit<0?'var(--danger)':'var(--muted)'); row.appendChild(l); row.appendChild(bar); row.appendChild(v); row.appendChild(pr); row.addEventListener('click',function(){revMode=revMode==='month'?'day':'month'; revKey=r[0]; renderMod();}); bc.appendChild(row);}); if(!rows.length)bc.appendChild(el('p',null,'No data.')); box.appendChild(bc);}
   if(revMode==='day'){var dl=el('div','card'); dl.appendChild(el('h4',null,'Entries')); sls(c).filter(function(r){return r.date===key;}).forEach(function(r){var w=el('div','wr'); var tx=el('div',null,'Sales '+money(salesOf(r))+' AED (food '+money(r.food)+', beverage '+money(r.bev)+(r.covers?', '+r.covers+' covers':'')+')'); tx.style.flex='1'; w.appendChild(tx); w.appendChild(mkRm('Remove sales entry',function(){c.sales=c.sales.filter(function(x){return x!==r;}); save(); renderMod();})); dl.appendChild(w);}); cst(c).filter(function(x){return x.date===key;}).forEach(function(x){var w=el('div','wr'); var tx=el('div',null,'Cost · '+x.cat+' · '+money(x.amount)+' AED'+(x.note?' · '+x.note:'')); tx.style.flex='1'; w.appendChild(tx); w.appendChild(mkRm('Remove cost',function(){c.costs=c.costs.filter(function(y){return y!==x;}); save(); renderMod();})); dl.appendChild(w);}); box.appendChild(dl);}
-  var ac=el('div','card'); var ab=el('div','btns'); ab.appendChild(mkBtn('Add sales or costs','',function(){modGo('revenue','add');})); printBtn(ab,'Revenue · '+keyLabel(key),function(){return revSheet(c,revMode,key);},'revenue-'+key); ac.appendChild(ab); box.appendChild(ac);
+  var ac=el('div','card'); var ab=el('div','btns'); fabSet([{l:'Add sales or costs',i:'plus',w:1,f:function(){modGo('revenue','add');}},{l:'Export',i:'exp',t:'Export',x:[{l:'Print / PDF',i:'print',f:function(){printDoc('Revenue · '+keyLabel(key),revSheet(c,revMode,key),'revenue-'+key);}}]}]);
 }};
 function keyLabel(k){if(k.length===4)return k; if(k.length===7)return MON3[+k.slice(5)-1].replace(/^./,function(x){return x.toUpperCase();})+' '+k.slice(0,4); return dmyShort(k);}
 function shiftKey(k,n){if(k.length===4)return String(+k+n); if(k.length===7){var y=+k.slice(0,4),m=+k.slice(5)-1+n; return isoL(new Date(y,m,1)).slice(0,7);} return addDays(k,n);}
@@ -10386,7 +10458,7 @@ MODS.checklist={who:'chloe',title:'Checklists',render:function(id,sub,box){
   var hd=el('div','card'); hd.appendChild(el('h3',null,'Daily checklists')); var nav=dnavEl(function(){chkDate=addDays(d,-1); renderMod();},(d===tdy()?'Today \u00b7 ':'')+dmyShort(d),function(){chkDate=addDays(d,1); renderMod();}); nav.style.marginTop='10px'; hd.appendChild(nav);
   var seg=el('div','btns'); ['open','close','next'].forEach(function(k){seg.appendChild(mkBtn(CHK_NAME[k]+' '+chkDone(c,d,k)+'/'+cf[k].length,chkTab===k?'on':'ghost sm',function(){chkTab=k; chkEdit=false; renderMod();}));}); hd.appendChild(seg); box.appendChild(hd);
   var lc=el('div','card'); lc.appendChild(el('h3',null,CHK_NAME[chkTab]+' · '+chkDone(c,d,chkTab)+'/'+cf[chkTab].length)); var pr=el('div','btns');
-  pr.appendChild(mkBtn(chkEdit?'Done editing':'Edit items','ghost sm',function(){chkEdit=!chkEdit; renderMod();})); printBtn(pr,'Checklist · '+dmyShort(d),function(){return chkSheet(c,d);},'checklist-'+d); lc.appendChild(pr);
+  fabSet([{l:chkEdit?'Done editing':'Edit items',i:'edit',w:1,f:function(){chkEdit=!chkEdit; renderMod();}},{l:'Export',i:'exp',t:'Export',x:[{l:'Print / PDF',i:'print',f:function(){printDoc('Checklist · '+dmyShort(d),chkSheet(c,d),'checklist-'+d);}}]}]);
   cf[chkTab].forEach(function(it,i){
     if(chkEdit){var w=el('div','wr'); var inp=el('input'); inp.value=it; inp.setAttribute('aria-label','Item'); inp.addEventListener('change',function(){var v=inp.value.trim(); if(v){cf[chkTab][i]=v; save();} }); w.appendChild(inp); w.appendChild(mkRm('Remove item',function(){cf[chkTab].splice(i,1); save(); renderMod();})); lc.appendChild(w);}
     else lc.appendChild(checkRow(it,!!day[chkTab][it],function(v){day[chkTab][it]=v; save(); renderMod();}));
@@ -10873,7 +10945,7 @@ MODS.match={who:'sofia',all:1,title:'Matching',render:function(id,sub,box){
   defs.forEach(function(f){var b=el('button','mmchip'+(MMF===f[0]?' on':''),f[1]); b.type='button'; b.addEventListener('click',function(){MMF=f[0]; MMSHOWN=40; renderMod();}); ch.appendChild(b);});
   hd.appendChild(ch);
   var xb=el('div','btns'); xb.style.marginTop='10px'; var xf=el('input'); xf.type='file'; xf.accept='.xlsx,.xls'; xf.hidden=true; xb.appendChild(xf);
-  xb.appendChild(mkBtn('Import Excel','ghost sm',function(){xf.click();})); xb.appendChild(mkBtn('Export Excel','ghost sm',function(){mmExport(id);}));
+  fabSet([{l:'Import Excel',i:'imp',w:1,f:function(){xf.click();}},{l:'Export Excel',i:'xls',f:function(){mmExport(id);}}]);
   xf.addEventListener('change',async function(){var f=xf.files&&xf.files[0]; xf.value=''; if(!f)return; try{toast('Reading the file…'); var rows=await mmReadFile(f); var d=mmDiff(c,rows); d.name=f.name; MMIMP=d; MMIF=d.items.some(function(i){return i.kind==='check';})?'check':(d.items.some(function(i){return i.kind==='none';})?'none':'auto'); location.hash=id+'-match-import';}catch(e){toast('I could not read this file. Use the file made by Export Excel, with the header row kept. Reading Excel needs an internet connection.');}});
   hd.appendChild(xb); box.appendChild(hd);
   var list=el('div','mmlist'); box.appendChild(list);
@@ -12109,7 +12181,7 @@ MODS.chefmenu={who:'marco',title:'Chef menu',render:function(id,sub,box){
   if(sub==='new'||sub==='nb'){return cmEdit(id,{id:uid(),t:sub==='nb'?'b':'f',cat:(sub==='nb'?CM_BCAT:CM_FCAT)[0],n:'',d:'',a:'',cost:'',price:''},box,true);}
   var hd=el('div','card'); hd.appendChild(el('h3',null,'Chef menu'));
   hd.appendChild(el('p',null,'The current food and beverage menu. Zara picks event dishes only from here. Costs are not set yet: add them here or import them from Excel. After changes, type “Update food and beverage menu” in the team group to send them to Zara.'));
-  var b=el('div','btns'); b.appendChild(mkBtn('Add dish','',function(){modGo('chefmenu','new');})); b.appendChild(mkBtn('Add beverage','ghost',function(){modGo('chefmenu','nb');})); b.appendChild(mkBtn('Export Excel','ghost',cmExport)); b.appendChild(mkBtn('Import Excel','ghost',cmImport)); b.appendChild(mkBtn('Export recipes','ghost',cmExportRecipes)); b.appendChild(mkBtn('Update dish costs','ghost',function(){var r=costRefresh('marco'); toast(r.total?'Dish costs updated. \u25B2 '+r.u+' \u25BC '+r.d+' same '+r.n:'No dish has ingredients yet.'); renderMod();})); hd.appendChild(b);
+  fabSet([{l:'Add dish',i:'plus',w:1,f:function(){modGo('chefmenu','new');}},{l:'Add beverage',i:'plus',w:1,f:function(){modGo('chefmenu','nb');}},{l:'Import Excel',i:'imp',w:1,f:cmImport},{l:'Update dish costs',i:'renew',w:1,f:function(){var r=costRefresh('marco'); toast(r.total?'Dish costs updated. \u25B2 '+r.u+' \u25BC '+r.d+' same '+r.n:'No dish has ingredients yet.'); renderMod();}},{l:'Export',i:'exp',t:'Export',x:[{l:'Export Excel',s:'Chef menu',i:'xls',f:cmExport},{l:'Export recipes',i:'xls',f:cmExportRecipes}]}]);
   var fr=el('div'); fr.style.cssText='display:flex;gap:6px;flex-wrap:wrap;margin-top:10px'; [['all','All'],['u','Up'],['d','Down'],['n','Same']].forEach(function(f){var ch=mkBtn(f[1],CMF===f[0]?'sm':'ghost sm',function(){CMF=f[0]; renderMod();}); fr.appendChild(ch);}); hd.appendChild(fr);
   var nc=m.items.filter(function(i){return i.cost===''||i.cost==null;}).length;
   hd.appendChild(kv('Dishes and drinks',String(m.items.length))); hd.appendChild(kv('Without cost',String(nc))); hd.appendChild(kv('Version',String(m.rev||1)+' · '+dmyShort(isoL(new Date(m.ts||Date.now())))));
@@ -12570,7 +12642,8 @@ MODS.pricelists={who:'omar',title:'Price lists',render:function(id,sub,box){
   var hd=el('div','card'); hd.appendChild(el('h3',null,'Price lists')); hd.appendChild(el('p',null,'Every cost in the app reads its purchase prices from these lists: Kitchen for Marco, Bar for James, Wine for Sofia, Floor for Elena. Change a price here or tell me in the chat: “update purchasing list kitchen tomato”.')); box.appendChild(hd);
   PB_LISTS.forEach(function(l){var n=pbItems(l).length, cd=el('div','card'); cd.appendChild(el('h4',null,l+' \u00B7 '+n+' items'));
     cd.appendChild(kv('Last price change',pbLast(l)?dmyShort(isoL(new Date(pbLast(l)))):'none yet'));
-    var b=el('div','btns'); b.appendChild(mkBtn('Open','',function(){location.hash=id+'-pricelists-'+l.toLowerCase();})); b.appendChild(mkBtn('Import Excel','ghost',function(){pbImport(l);})); b.appendChild(mkBtn('Export Excel','ghost',function(){pbExport(l);})); cd.appendChild(b); box.appendChild(cd);});
+    var b=el('div','btns'); b.appendChild(mkBtn('Open','',function(){location.hash=id+'-pricelists-'+l.toLowerCase();})); cd.appendChild(b); box.appendChild(cd);});
+  fabSet([{l:'Import Excel',i:'imp',w:1,t:'Import Excel',x:PB_LISTS.map(function(l){return {l:l+' list',i:'imp',w:1,f:function(){pbImport(l);}};})},{l:'Export',i:'exp',t:'Export',x:PB_LISTS.map(function(l){return {l:l+' list',i:'xls',f:function(){pbExport(l);}};})}]);
 }};
 function pbView(id,l,box){
   var hd=el('div','card'); hd.appendChild(el('h3',null,l+' list')); var b=el('div','btns'); b.appendChild(mkBtn('+ Add item','',function(){PBV.edit={id:'',l:l,name:'',code:'',unit:'',cost:'',sup:''}; renderMod();})); b.appendChild(mkBtn('Import Excel','ghost',function(){pbImport(l);})); b.appendChild(mkBtn('Export Excel','ghost',function(){pbExport(l);})); hd.appendChild(b);
@@ -14329,18 +14402,21 @@ function mcUnit(c,r,key,box){
 }
 function celWall(c,r,box){
   celEditU='';
-  if(!CRO&&!VIEWONLY){var lb=mkBtn('Edit layout','ghost',function(){modGo('cellar','lay');}); lb.style.cssText='width:100%;min-height:46px;margin:0 0 10px;font-weight:800'; box.appendChild(lb);}
+  fabSet([
+    {l:'Count',i:'counting',f:function(){modGo('cellar','mc');}},
+    {l:'Import Excel',i:'imp',w:1,f:function(){celImport(c);}},
+    {l:'New count',i:'renew',w:1,f:function(){mmAsk('Clear the current count? The shelves and wines stay. Only the counted numbers are removed.','Clear count','Keep',function(){r.cnt={cq:{},sd:{}}; save(); renderMod();});}},
+    {l:'Edit layout',i:'edit',w:1,f:function(){modGo('cellar','lay');}},
+    {l:'Export',i:'exp',t:'Export',x:[{l:'Export Excel',s:'Shelves and counted numbers',i:'xls',f:function(){celExportXlsx(c,false);}},{l:'Export inventory',s:'Excel, one line per wine',i:'xls',f:function(){celInvExport(c,r);}},{l:'Print count sheet',i:'print',f:function(){celPrint(c,r);}}]}
+  ]);
   var t=celTotals(r), sm=el('div','card'), row=el('div'); row.style.cssText='display:flex;gap:8px';
   [[t.units+' / '+r.units.length,'units counted'],[String(t.cnt),'bottles counted'],[String(t.nd),'differences']].forEach(function(x,i){var d=el('div'); d.style.flex='1'; d.appendChild(Object.assign(el('b',null,x[0]),{style:'font-size:20px;display:block'+(i===2&&t.nd?';color:#b7791f':'')})); d.appendChild(Object.assign(el('small',null,x[1]),{style:'color:var(--muted)'})); row.appendChild(d);}); sm.appendChild(row); box.appendChild(sm);
   if(celFindBox(c,r,box))return;
   var mb=el('button'); mb.type='button'; mb.style.cssText='display:flex;align-items:center;width:100%;text-align:left;border:1.5px solid #0b6b5c;background:#e9f5f1;border-radius:14px;padding:12px 14px;margin:12px 0 0;font:inherit;color:#14211d;cursor:pointer;min-height:58px'; var mm=el('div'); mm.style.flex='1'; mm.appendChild(Object.assign(el('b',null,'Month-end count'),{style:'display:block;font-size:15px'})); mm.appendChild(Object.assign(el('small',null,'Count every cabinet as a simple list'),{style:'color:#4f6159;font-size:12px'})); mb.appendChild(mm); mb.appendChild(Object.assign(el('span',null,'›'),{style:'font-size:20px;color:#0b6b5c'})); mb.addEventListener('click',function(){modGo('cellar','mc');}); box.appendChild(mb);
   r.units.forEach(function(u){}); celWallList(c,r,box);
   var any=Object.keys(r.cnt.sd).length, rb=mkBtn(any?'See result and update stock':'See result','',function(){modGo('cellar','res');}); rb.style.cssText='width:100%;margin-top:14px'; box.appendChild(rb);
-  box.appendChild(Object.assign(el('p',null,'Tap a unit to open its shelves. A shelf holds 7 bottles, EuroCave shelf 11 holds 15 and Swisscave shelf 5 holds 12, unless you set another number. Add shelves and set how many bottles each shelf holds in Edit layout at the top. Layout never changes stock.'),{style:'font-size:12px;color:var(--muted);margin:10px 2px'}));
-  celBtns(c,r,box);
+  box.appendChild(Object.assign(el('p',null,'Tap a unit to open its shelves. A shelf holds 7 bottles, EuroCave shelf 11 holds 15 and Swisscave shelf 5 holds 12, unless you set another number. Add shelves and set how many bottles each shelf holds in Edit layout (round + button). Layout never changes stock.'),{style:'font-size:12px;color:var(--muted);margin:10px 2px'}));
   celPendBox(c,r,box);
-  var xb=mkBtn('Export inventory (Excel)','',function(){celInvExport(c,r);}); xb.style.cssText='width:100%;margin-top:14px'; box.appendChild(xb);
-  box.appendChild(Object.assign(el('p',null,'One line per wine: stock code, stock name, and the total of all shelves, bars and the chiller. Stock names A to Z.'),{style:'font-size:12px;color:var(--muted);margin:6px 4px 0'}));
 }
 function celInvTotals(c,r){
   var sum={}; r.units.forEach(function(u){u.sh.forEach(function(sh){sh.w.forEach(function(x){var q=celQ(x)||0; if(q>0)sum[x.wid]=(sum[x.wid]||0)+q;});});});
@@ -15064,14 +15140,7 @@ function cnHome(c,r,box){
     b.addEventListener('click',function(){modGo('counting','c'+u.key);}); cd.appendChild(b);});
   box.appendChild(cd);
   box.appendChild(Object.assign(el('div',null,'Open a location, type the number next to each wine. This page only checks the count against the stock list. It never changes stock.'),{style:'font-size:12px;color:var(--muted);margin:10px 4px'}));
-  var fb=mkBtn('I finished the count','',function(){
-    function go(){cnFinish(c,r); modGo('counting','res');}
-    if(a.pct<100)mmAsk('Only '+a.pct+'% of the wine lines are counted. Finish anyway? The rest is listed as not counted.','Finish','Keep counting',go); else go();});
-  fb.style.cssText='width:100%;margin-top:6px;min-height:48px'; box.appendChild(fb);
-  var g=el('div','btns'); g.style.marginTop='10px';
-  g.appendChild(mkBtn('Saved reports','ghost',function(){modGo('counting','hist');}));
-  if(!cnRO())g.appendChild(mkBtn('Start new count','ghost',function(){mmAsk('Clear all counted numbers and start again? Stock is not changed. Saved reports stay.','Clear numbers','Keep',function(){mcUnits(r).forEach(function(u){mc.lists[u.key].forEach(function(x){x.q=null;});}); mc.fin=null; save(); renderMod();});}));
-  box.appendChild(g);
+  cnFabHome(c,r);
 }
 function cnUnit(c,r,key,box){
   cnShelves(r); var mc=mcStore(r), mu=mcUnits(r).filter(function(u){return u.key===key;})[0]; if(!mu)return cnHome(c,r,box);
@@ -15081,6 +15150,7 @@ function cnUnit(c,r,key,box){
   function prog(){var p=mcProg(l); pt.textContent=p.d+' of '+p.n+' counted'; bw.textContent=''; bw.appendChild(cnBar(p.n?p.d/p.n*100:0,6));}
   var hint=Object.assign(el('div',null,'Tap a wine for its details. Swipe left to remove it from this list. Type the number you count.'),{style:'font-size:12px;color:var(--muted);margin:8px 4px 0'}); box.appendChild(hint);
   var list=el('div'); list.style.marginTop='6px'; box.appendChild(list);
+  cnFabHome(c,r);
   var bk=mkBtn('‹ All locations','ghost',function(){modGo('counting');}); bk.style.cssText='width:100%;margin-top:12px'; box.appendChild(bk);
   var spacer=el('div'); spacer.style.height='0'; box.appendChild(spacer);
   var tm=null; function later(){clearTimeout(tm); tm=setTimeout(function(){save();},400);}
@@ -15136,11 +15206,7 @@ function cnResult(c,r,box,sn){
   var g=el('div'); g.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px';
   [['Matches stock',sn.cnt.ok,'ok'],['Counted more',sn.cnt.more,'more'],['Counted less',sn.cnt.less,'less'],['Not counted',sn.none.length,'open']].forEach(function(p){var col=CN_ST[p[2]], d=el('div'); d.style.cssText='border:1.5px solid '+col.bd+';background:'+col.bg+';border-radius:14px;padding:10px 12px'; d.appendChild(Object.assign(el('span',null,String(p[1])),{style:'font-weight:800;font-size:22px;display:block;color:'+col.co})); d.appendChild(Object.assign(el('small',null,p[0]),{style:'color:var(--muted)'})); g.appendChild(d);}); box.appendChild(g);
   box.appendChild(Object.assign(el('div',null,'This is a reminder. Your stock numbers were not changed. Stock changes only through sold, add to stock, transfer or the month-end count import.'),{style:'font-size:12px;color:var(--muted);margin:12px 4px'}));
-  var iss=mkBtn('See issues','',function(){printDoc('Count issues '+dmyShort(sn.date),cnIssuesHtml(sn),'Count issues '+sn.date);}); iss.style.cssText='width:100%;min-height:48px;margin-top:4px'; box.appendChild(iss);
-  var cur=sn.t===mc.fin;
-  if(cur){var rv=mkBtn('Review the count again','ghost',function(){modGo('counting');}); rv.style.cssText='width:100%;min-height:48px;margin-top:8px'; box.appendChild(rv);}
-  var ex=mkBtn('Export','ghost',function(){cnExportSheet(c,r,sn);}); ex.style.cssText='width:100%;min-height:48px;margin-top:8px'; box.appendChild(ex);
-  if(!cur){var bk=mkBtn('‹ Saved reports','ghost',function(){modGo('counting','hist');}); bk.style.cssText='width:100%;margin-top:8px'; box.appendChild(bk);}
+  cnFabResult(c,r,sn);
 }
 function cnHist(c,r,box){
   var mc=mcStore(r); cnPrune(mc); var L=mc.reps.slice().sort(function(a,b){return b.t-a.t;});

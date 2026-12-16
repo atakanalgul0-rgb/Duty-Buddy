@@ -9,8 +9,8 @@ with sync_playwright() as p:
     pg.evaluate("()=>{[...document.querySelectorAll('button')].filter(b=>b.innerText.trim()==='Skip').forEach(b=>b.click())}")
     before=pg.evaluate("()=>{const c=window.__T.getS().chats.sofia; window.__T.celStore(c); return c.inv.map(i=>[i.id,i.qty])}")
     pg.evaluate("()=>{location.hash='sofia-cellar'}"); pg.wait_for_timeout(500)
-    assert 'Edit layout' in pg.inner_text('#modPg'), 'button on wall'
-    pg.evaluate("()=>[...document.querySelectorAll('#modPg button')].filter(b=>b.innerText.trim()==='Edit layout')[0].click()"); pg.wait_for_timeout(400)
+    assert not pg.evaluate("()=>document.getElementById('pfab').hidden"), 'fab on wall'
+    pg.evaluate("()=>{const f=document.getElementById('pfab'); if(!f.classList.contains('on'))f.click();}"); pg.wait_for_timeout(500); pg.evaluate("()=>[...document.querySelectorAll('.pfi')].filter(b=>b.innerText.trim()==='Edit layout')[0].click()"); pg.wait_for_timeout(400)
     t=pg.inner_text('#modPg'); assert 'EuroCave 1' in t and 'shelves' in t and 'Walk-in chiller' in t, t[:300]
     pg.evaluate("()=>{location.hash='sofia-cellar-laye1'}"); pg.wait_for_timeout(400)
     ins=pg.query_selector_all('#modPg input'); n0=len(ins); assert n0>=11, n0

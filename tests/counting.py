@@ -14,7 +14,7 @@ with sync_playwright() as p:
       window.__before=c.inv.map(i=>[i.id,i.qty]); return [u.id,its.map(i=>i.id)]}""")
     uid_=info[0]
     pg.evaluate("(u)=>{location.hash='sofia-counting'}",uid_); pg.wait_for_timeout(500)
-    assert 'I finished the count' in pg.inner_text('#modPg'), 'home'
+    assert pg.evaluate("()=>!document.getElementById('pfab').hidden"), 'fab on home'
     pg.evaluate("(u)=>{location.hash='sofia-counting-c'+u}",uid_); pg.wait_for_timeout(500)
     ins=pg.query_selector_all('#modPg input'); assert len(ins)==3, len(ins)
     assert 'shelf 1' in pg.inner_text('#modPg').lower()
@@ -28,10 +28,13 @@ with sync_playwright() as p:
     pg.evaluate("()=>[...document.querySelectorAll('button')].filter(b=>b.innerText.trim()==='OK').forEach(b=>b.click())")
     # finish
     pg.evaluate("()=>{location.hash='sofia-counting'}"); pg.wait_for_timeout(400)
-    pg.evaluate("()=>[...document.querySelectorAll('button')].filter(b=>b.innerText.trim()==='I finished the count')[0].click()"); pg.wait_for_timeout(300)
+    pg.evaluate("()=>{const f=document.getElementById('pfab'); if(!f.classList.contains('on'))f.click();}"); pg.wait_for_timeout(500); pg.evaluate("()=>[...document.querySelectorAll('.pfi')].filter(b=>b.innerText.trim()==='Matching')[0].click()"); pg.wait_for_timeout(300)
     pg.evaluate("()=>{const b=[...document.querySelectorAll('.mmbox button')].filter(b=>/Finish/.test(b.innerText))[0]; if(b)b.click()}"); pg.wait_for_timeout(500)
     t=pg.inner_text('#modPg')
-    for w in ['See issues','Review the count again','Export','were not changed']: assert w in t, (w,t[:300])
+    assert 'were not changed' in t, t[:300]
+    pg.evaluate("()=>document.getElementById('pfab').click()"); pg.wait_for_timeout(500)
+    fl=pg.evaluate("()=>[...document.querySelectorAll('.pfi')].map(b=>b.innerText.trim())"); assert fl[::-1]==['See issues','Export','Back to count'], fl
+    pg.evaluate("()=>document.getElementById('pfab').click()")
     # stock untouched
     after=pg.evaluate("()=>window.__T.getS().chats.sofia.inv.map(i=>[i.id,i.qty])"); before=pg.evaluate("()=>window.__before")
     assert after==before, 'COUNT CHANGED STOCK'
@@ -41,7 +44,7 @@ with sync_playwright() as p:
     assert r==1, r
     assert pg.evaluate("()=>window.__T.getS().chats.sofia.cellar.mc.reps.length")==1, 'old report not pruned'
     pg.evaluate("()=>[...document.querySelectorAll('#modPg button')].filter(b=>/under-counted/.test(b.innerText))[0].click()"); pg.wait_for_timeout(400)
-    pg.evaluate("()=>[...document.querySelectorAll('#modPg button')].filter(b=>b.innerText.trim()==='See issues')[0].click()"); pg.wait_for_timeout(500)
+    pg.evaluate("()=>{const f=document.getElementById('pfab'); if(!f.classList.contains('on'))f.click();}"); pg.wait_for_timeout(500); pg.evaluate("()=>[...document.querySelectorAll('.pfi')].filter(b=>b.innerText.trim()==='See issues')[0].click()"); pg.wait_for_timeout(500)
     assert pg.evaluate("()=>document.querySelector('#printOv iframe').srcdoc.includes('Possibly under-counted wines')"), 'issues pdf'
     pg.screenshot(path='/tmp/cn_issues.png')
     # old route still works
