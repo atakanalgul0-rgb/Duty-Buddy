@@ -6451,7 +6451,7 @@ try{setTimeout(function(){snapNow('Opened the app');},6000); document.addEventLi
   document.addEventListener('click',function(e){if(Date.now()<swallow){e.stopPropagation(); e.preventDefault();}},true);
   document.addEventListener('contextmenu',function(e){if(e.target&&e.target.closest&&!e.target.closest('input,textarea,[contenteditable],.msgs,.msg')){if(Date.now()<swallow+600)e.preventDefault();}});
 })();
-var APPVER='Sidekick 171'; try{themeApply();}catch(e){}
+var APPVER='Sidekick 172'; try{themeApply();}catch(e){}
 var KEYNAME='dutybuddy.apikey', inClaude=false;
 function storedKey(){try{return localStorage.getItem(KEYNAME)||'';}catch(e){return '';}}
 function keyOn(){try{return localStorage.getItem('dutybuddy.keyoff')!=='1';}catch(e){return true;}}
@@ -11251,7 +11251,8 @@ function backGo(def){
   if(closeTopOverlay())return;
   var cur=(location.hash||'').replace(/^#/,''), par=parentHash(cur), up={}, x=par, n=0; while(x!==null&&n++<8){up[x]=1; x=parentHash(x);} 
   var pv=HS.length>1?(HS[HS.length-2]||'').replace(/^#/,''):null;
-  location.hash=(pv!==null&&pv!==cur&&(up[pv]||(/^[a-z]+-info$/.test(pv)&&/^[a-z]+-(guests|preshift|bookings|seating)/.test(cur))||(/^[a-z]+-gprof-[a-z0-9]+$/.test(cur)&&/^[a-z]+-(bookings|seating|preshift)$/.test(pv))))?pv:(par!==null?par:(def||''));
+  var sameMod=function(a,b){var x=a.split('-'),y=b.split('-'); return x.length>=3&&y.length>=2&&x[0]===y[0]&&x[1]===y[1];};
+  location.hash=(pv!==null&&pv!==cur&&(up[pv]||sameMod(cur,pv)||(/^[a-z]+-info$/.test(pv)&&/^[a-z]+-(guests|preshift|bookings|seating)/.test(cur))||(/^[a-z]+-gprof-[a-z0-9]+$/.test(cur)&&/^[a-z]+-(bookings|seating|preshift)$/.test(pv))))?pv:(par!==null?par:(def||''));
 }
 $('backBtn').addEventListener('click',function(){backGo('');});
 $('infoBack').addEventListener('click',function(){backGo(infoId||'');});
@@ -14248,7 +14249,7 @@ function mcUnits(r){
     else out.push({key:u.id,name:celUName(u),sub:u.name||'',src:u.sh.filter(function(s){return !s.nw;})});
   }); return out;
 }
-/* Sidekick 171: a count list always follows the wines on the shelves of that cabinet. New wines come in empty, wines taken off a shelf go
+/* Sidekick 172: a count list always follows the wines on the shelves of that cabinet. New wines come in empty, wines taken off a shelf go
    (unless they were typed in by hand or already counted). Counted numbers are kept. Never touches stock. */
 function mcKey(x){return String(x.wid||('n:'+String(x.n||'').toLowerCase()));}
 function mcSync(mu,l){
@@ -14978,7 +14979,7 @@ function celImport(c){
     catch(e){toast('Could not read this file. Save it as .xlsx or .csv and try again.');}});
   fi.click();
 }
-/* ================= COUNTING (Sidekick 171) =================
+/* ================= COUNTING (Sidekick 172) =================
    A professional count page. It NEVER changes a stock number (rule 6): it only compares what was counted with the stock list.
    Reports are kept 6 months in r.mc.reps. */
 function cnRO(){return (typeof CRO!=='undefined'&&CRO)||(typeof VIEWONLY!=='undefined'&&VIEWONLY);}
@@ -15159,7 +15160,7 @@ MODS.counting={who:'sofia',title:'Counting',render:function(id,sub,box){
   if(sub&&/^c[a-z0-9]+$/.test(sub))return cnUnit(c,r,sub.slice(1),box);
   return cnHome(c,r,box);
 }};
-/* ================= REGULARS (Leo, Sidekick 171) — read only, from guest visits ================= */
+/* ================= REGULARS (Leo, Sidekick 172) — read only, from guest visits ================= */
 function rgInit(n){var p=String(n||'?').trim().split(/\s+/); return ((p[0]||'?')[0]+(p.length>1?p[p.length-1][0]:'')).toUpperCase();}
 function rgTable(g){var m={},b='',bn=0; g.visits.forEach(function(v){var t=v.table; if(!t)return; m[t]=(m[t]||0)+1; if(m[t]>bn){bn=m[t]; b=t;}}); return b;}
 MODS.regulars={who:'leo',title:'Regulars',render:function(id,sub,box){
@@ -15175,7 +15176,7 @@ MODS.regulars={who:'leo',title:'Regulars',render:function(id,sub,box){
     b.addEventListener('click',function(){location.hash=id+'-guests-'+g.id;}); cd.appendChild(b);});
   box.appendChild(cd);
 }};
-/* ================= RESERVATION CALENDAR (Hana, Sidekick 171) — read only ================= */
+/* ================= RESERVATION CALENDAR (Hana, Sidekick 172) — read only ================= */
 var rcSel='', rcMon='';
 function rcAll(c){var R=rsv(c), all=[]; R.list.forEach(function(r){all.push({d:R.date||today(),r:r});}); (R.res||[]).forEach(function(r){if(r.date)all.push({d:r.date,r:r});}); return all.filter(function(x){return x.r.status!=='cancelled'&&x.r.status!=='noshow';});}
 function rcPeak(R,list){var seats=0; R.tables.forEach(function(t){seats+=t.seats||0;}); if(!seats||!list.length)return 0; var pk=0; for(var T=660;T<1440;T+=15){var g=0; list.forEach(function(r){var s0=t2m(r.time); if(s0!=null&&s0<=T&&T<s0+rsDur(R,r.pax))g+=parseInt(r.pax,10)||0;}); if(g>pk)pk=g;} return pk/seats;}
@@ -15201,7 +15202,7 @@ MODS.rescal={who:'hana',title:'Calendar',render:function(id,sub,box){
   dc.appendChild(Object.assign(el('small',null,L.length?L.length+' bookings · '+L.reduce(function(a,r){return a+(parseInt(r.pax,10)||0);},0)+' guests · busiest '+Math.round(rcPeak(R,L)*100)+'% of seats':'No bookings.'),{style:'color:var(--muted)'}));
   L.forEach(function(r){var row=el('div'); row.style.cssText='display:flex;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:14px;margin-top:6px'; row.appendChild(Object.assign(el('b',null,r.time),{style:'width:52px'})); row.appendChild(Object.assign(el('span',null,r.name),{style:'flex:1'})); row.appendChild(el('span',null,r.pax+' pax')); dc.appendChild(row);}); box.appendChild(dc);
 }};
-/* ---------- Edit layout (Sidekick 171): cabinets, shelves, bottles per shelf. Never changes stock. ---------- */
+/* ---------- Edit layout (Sidekick 172): cabinets, shelves, bottles per shelf. Never changes stock. ---------- */
 function celLayList(c,r,box){
   var hd=el('div','card'); hd.appendChild(el('h3',null,'Edit layout')); hd.appendChild(Object.assign(el('div',null,'Tap a cabinet to add shelves and set how many bottles each shelf holds. Stock is never changed here.'),{style:'font-size:12.5px;color:var(--muted)'})); box.appendChild(hd);
   var list=el('div','card'); list.style.cssText='padding:0;overflow:hidden';
