@@ -3,32 +3,40 @@
 <head>
 <meta charset="utf-8">
 <style id="dbSplashCss">
-#dbSplash{position:fixed;inset:0;z-index:99999;pointer-events:all;overflow:hidden;font-family:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',sans-serif}
-#dbSplash .pn{position:absolute;left:0;right:0;height:50.2%;background:radial-gradient(120% 90% at 50% 100%,#17766B 0%,#0E4F4B 45%,#072F2D 100%);transition:transform .85s cubic-bezier(.77,0,.18,1)}
-#dbSplash .pn.t{top:0;background:radial-gradient(120% 90% at 50% 0%,#17766B 0%,#0E4F4B 45%,#072F2D 100%)}
-#dbSplash .pn.b{bottom:0}
-#dbSplash.go .pn.t{transform:translateY(-101%)}
-#dbSplash.go .pn.b{transform:translateY(101%)}
-#dbSplash .mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;transition:opacity .35s ease,transform .6s ease}
-#dbSplash.go .mid{opacity:0;transform:scale(1.18)}
-#dbSplash .halo{position:absolute;width:300px;height:300px;border-radius:50%;background:radial-gradient(circle,rgba(242,178,62,.28),rgba(242,178,62,0) 68%);animation:dbHalo 2.2s ease-in-out infinite}
-#dbSplash svg.gl{position:relative;width:104px;height:150px;overflow:visible;animation:dbRise .9s cubic-bezier(.2,.9,.3,1) both}
-#dbSplash .wine{animation:dbFill 1.5s .35s cubic-bezier(.4,.1,.2,1) both}
+#dbSplash{position:fixed;inset:0;z-index:99999;pointer-events:all;overflow:hidden;font-family:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',sans-serif;background:radial-gradient(120% 80% at 50% 38%,#17766B 0%,#0E4F4B 45%,#072F2D 100%);transition:transform .8s cubic-bezier(.7,0,.2,1)}
+#dbSplash.go{transform:translateY(-101%)}
+#dbSplash .mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding-bottom:6vh;transition:opacity .3s ease}
+#dbSplash.go .mid{opacity:0}
+#dbSplash .gw{position:relative;display:flex;justify-content:center}
+#dbSplash .halo{position:absolute;left:50%;top:42%;width:320px;height:320px;margin:-160px 0 0 -160px;border-radius:50%;background:radial-gradient(circle,rgba(242,178,62,.30),rgba(242,178,62,0) 66%);animation:dbHalo 2.4s ease-in-out infinite}
+#dbSplash svg.gl{position:relative;width:128px;height:185px;overflow:visible;animation:dbRise .6s cubic-bezier(.2,.9,.3,1) both}
+#dbSplash .wine{animation:dbFill 1.5s .5s cubic-bezier(.4,.1,.2,1) both}
 #dbSplash .wave{animation:dbWave 1.1s linear infinite}
 #dbSplash .bub{fill:rgba(255,255,255,.65);opacity:0;animation:dbBub 1.6s ease-in infinite}
-#dbSplash .wm{position:relative;font-size:34px;font-weight:700;letter-spacing:.5px;color:#fff;display:flex;gap:0;animation:dbFade .8s .55s both}
-#dbSplash .wm b{font-weight:700;color:#F2B23E}
-#dbSplash .sub{position:relative;margin-top:-10px;font-size:11px;letter-spacing:5px;text-transform:uppercase;color:rgba(255,255,255,.62);animation:dbFade .8s .85s both}
-#dbSplash .ln{position:relative;width:120px;height:2px;border-radius:2px;background:rgba(255,255,255,.14);overflow:hidden;animation:dbFade .6s .9s both}
-#dbSplash .ln i{position:absolute;inset:0;background:linear-gradient(90deg,transparent,#F2B23E,transparent);transform:translateX(-100%);animation:dbSweep 1.2s .9s ease-in-out infinite}
-@keyframes dbRise{from{opacity:0;transform:translateY(24px) scale(.9)}to{opacity:1;transform:none}}
+#dbSplash .str{transform-box:fill-box;transform-origin:50% 0;animation:dbStr 1.7s .45s ease-in-out both}
+#dbSplash .ring{position:absolute;left:50%;top:38%;width:80px;height:80px;margin:-40px 0 0 -40px;border-radius:50%;border:1.5px solid #F2B23E;opacity:0;animation:dbRing 1.1s 1.95s ease-out both}
+#dbSplash .wm{position:relative;font-size:36px;font-weight:700;letter-spacing:.5px;color:#fff;display:flex}
+#dbSplash .wm b{font-weight:700;color:#F2B23E;display:flex}
+#dbSplash .wm span{opacity:0;display:inline-block;animation:dbFade .5s both}
+#dbSplash .sub{position:relative;margin-top:-6px;font-size:10.5px;letter-spacing:4px;text-transform:uppercase;color:rgba(255,255,255,.62);animation:dbFade .7s 2.05s both}
+#dbSplash .gr{position:relative;font-size:14.5px;color:rgba(255,255,255,.85);animation:dbFade .7s 2.3s both}
+#dbSplash .ln{position:relative;width:120px;height:2px;border-radius:2px;background:rgba(255,255,255,.14);overflow:hidden;margin-top:6px}
+#dbSplash .ln i{position:absolute;inset:0;background:#F2B23E;transform-origin:0 50%;animation:dbBar 2.9s .1s cubic-bezier(.4,.1,.2,1) both}
+#dbSplash.q .bub,#dbSplash.q .wine,#dbSplash.q .str,#dbSplash.q .ring,#dbSplash.q .ln i{animation:none}#dbSplash.q .str{opacity:0}
+#dbSplash.q .wm span,#dbSplash.q .sub,#dbSplash.q .gr{animation:none;opacity:1}#dbSplash.q .sub{opacity:1}
+#dbSplash.q svg.gl{animation:none}
+#dbFly{position:fixed;z-index:100000;pointer-events:none;transform-origin:0 0}
+#dbFly *{animation:none!important}#dbFly .str{display:none}
+@keyframes dbRise{from{opacity:0;transform:translateY(18px) scale(.94)}to{opacity:1;transform:none}}
 @keyframes dbFill{from{transform:translateY(100px)}to{transform:translateY(0)}}
 @keyframes dbWave{from{transform:translateX(0)}to{transform:translateX(-40px)}}
-@keyframes dbBub{0%{opacity:0;transform:translateY(0)}20%{opacity:.8}100%{opacity:0;transform:translateY(-70px)}}
+@keyframes dbBub{0%{opacity:0;transform:translateY(0)}20%{opacity:.8}100%{opacity:0;transform:translateY(-50px)}}
+@keyframes dbStr{0%{opacity:1;transform:scaleY(0)}18%{opacity:1;transform:scaleY(1)}82%{opacity:1;transform:scaleY(1)}100%{opacity:0;transform:scaleY(1)}}
+@keyframes dbRing{0%{opacity:.6;transform:scale(1)}100%{opacity:0;transform:scale(3.4)}}
+@keyframes dbBar{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 @keyframes dbFade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-@keyframes dbHalo{0%,100%{transform:scale(.92);opacity:.7}50%{transform:scale(1.08);opacity:1}}
-@keyframes dbSweep{to{transform:translateX(100%)}}
-@media (prefers-reduced-motion:reduce){#dbSplash *{animation-duration:.01s!important;animation-delay:0s!important}#dbSplash .pn{transition-duration:.2s}}
+@keyframes dbHalo{0%,100%{transform:scale(.94);opacity:.75}50%{transform:scale(1.06);opacity:1}}
+@media (prefers-reduced-motion:reduce){#dbSplash *{animation-duration:.01s!important;animation-delay:0s!important}#dbSplash{transition-duration:.2s}}
 </style>
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0E4F4B">
@@ -91,16 +99,22 @@
 <style id="fix155">#chatView .who{min-width:0;max-width:100%;overflow:hidden}#chatView .who #chatSub{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pv>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}</style>
 </head>
 <body>
-<div id="dbSplash" aria-hidden="true"><div class="pn t"></div><div class="pn b"></div><div class="mid"><div class="halo"></div>
+<div id="dbSplash" aria-hidden="true"><div class="mid"><div class="gw"><div class="halo"></div><div class="ring"></div>
 <svg class="gl" viewBox="0 0 104 150" fill="none"><defs><clipPath id="dbBowl"><path d="M14 8h76c2 36-6 70-38 76C20 78 12 44 14 8z"/></clipPath><linearGradient id="dbWn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C2415A"/><stop offset="1" stop-color="#6E1230"/></linearGradient></defs>
-<g clip-path="url(#dbBowl)"><g class="wine"><g class="wave"><path d="M-40 30q10-8 20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0v90h-160z" fill="url(#dbWn)"/></g></g>
+<path class="str" d="M52 -34V40" stroke="#C2415A" stroke-width="3" stroke-linecap="round"/><g clip-path="url(#dbBowl)"><g class="wine"><g class="wave"><path d="M-40 30q10-8 20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0v90h-160z" fill="url(#dbWn)"/></g></g>
 <circle class="bub" cx="44" cy="76" r="2.2" style="animation-delay:.9s"/><circle class="bub" cx="60" cy="72" r="1.8" style="animation-delay:1.25s"/><circle class="bub" cx="52" cy="78" r="1.4" style="animation-delay:1.6s"/></g>
 <path d="M14 8h76c2 36-6 70-38 76C20 78 12 44 14 8z" stroke="rgba(255,255,255,.9)" stroke-width="2.4" stroke-linejoin="round"/><path d="M24 16c-1 22 3 42 12 54" stroke="rgba(255,255,255,.35)" stroke-width="2.4" stroke-linecap="round"/>
-<path d="M52 84v46" stroke="rgba(255,255,255,.9)" stroke-width="2.6" stroke-linecap="round"/><path d="M30 138q22-10 44 0" stroke="rgba(255,255,255,.9)" stroke-width="2.6" stroke-linecap="round"/></svg>
-<div class="wm"><span>duty</span><b>buddy</b></div><div class="sub">Ling Ling · Atlantis The Royal</div><div class="ln"><i></i></div></div></div>
-<script>(function(){var d=document.getElementById('dbSplash'),t0=Date.now(),done=false;function out(){if(done)return;done=true;d.classList.add('go');setTimeout(function(){if(d.parentNode)d.parentNode.removeChild(d);document.documentElement.style.background='var(--outer)';var c=document.getElementById('dbSplashCss');if(c&&c.parentNode)c.parentNode.removeChild(c);},1000);}
-function ready(){var w=Math.max(0,2300-(Date.now()-t0));setTimeout(out,w);}
-if(document.readyState==='complete')ready();else window.addEventListener('load',ready);setTimeout(out,5000);})();</script>
+<path d="M52 84v46" stroke="rgba(255,255,255,.9)" stroke-width="2.6" stroke-linecap="round"/><path d="M30 138q22-10 44 0" stroke="rgba(255,255,255,.9)" stroke-width="2.6" stroke-linecap="round"/></svg></div>
+<div class="wm" id="dbWm"></div><div class="sub">Ling Ling · Atlantis The Royal</div><div class="gr" id="dbGr">Good evening</div><div class="ln"><i></i></div></div></div>
+<script>(function(){var d=document.getElementById('dbSplash'),t0=Date.now(),done=false,quick=false;
+try{var h=new Date().getHours(),g=document.getElementById('dbGr');if(g)g.textContent=h<12?'Good morning':h<18?'Good afternoon':'Good evening';
+var wm=document.getElementById('dbWm'),b=document.createElement('b');'duty'.split('').forEach(function(c,i){var s=document.createElement('span');s.textContent=c;s.style.animationDelay=(1.6+i*.05)+'s';wm.appendChild(s);});'buddy'.split('').forEach(function(c,i){var s=document.createElement('span');s.textContent=c;s.style.animationDelay=(1.8+i*.05)+'s';b.appendChild(s);});wm.appendChild(b);
+var last=+localStorage.getItem('dutybuddy.splashT')||0;if(Date.now()-last<6*3600*1000){quick=true;d.classList.add('q');wm.querySelectorAll('span').forEach(function(s){s.style.animationDelay='0s';});}localStorage.setItem('dutybuddy.splashT',String(Date.now()));}catch(e){}
+function fly(){try{var g=d.querySelector('svg.gl'),tg=document.getElementById('dotSlot');if(!g||!tg)return;var r=g.getBoundingClientRect(),tr=tg.getBoundingClientRect();if(!tr.width)return;var f=document.createElement('div');f.id='dbFly';f.style.cssText='left:'+r.left+'px;top:'+r.top+'px;width:'+r.width+'px;height:'+r.height+'px;transition:transform .8s cubic-bezier(.7,0,.2,1),opacity .25s ease .6s';var c=g.cloneNode(true);c.style.cssText='width:100%;height:100%;overflow:visible';f.appendChild(c);document.body.appendChild(f);g.style.opacity='0';
+var sc=Math.max(.06,tr.width/r.width*1.6),dx=tr.left+tr.width/2-r.left-r.width*sc/2,dy=tr.top+tr.height/2-r.top-r.height*sc/2;requestAnimationFrame(function(){requestAnimationFrame(function(){f.style.transform='translate('+dx+'px,'+dy+'px) scale('+sc+')';setTimeout(function(){f.style.opacity='0';},650);});});setTimeout(function(){if(f.parentNode)f.parentNode.removeChild(f);},1100);}catch(e){}}
+function out(){if(done)return;done=true;fly();d.classList.add('go');setTimeout(function(){if(d.parentNode)d.parentNode.removeChild(d);document.documentElement.style.background='var(--outer)';var c=document.getElementById('dbSplashCss');if(c&&c.parentNode)c.parentNode.removeChild(c);},1000);}
+function ready(){var w=Math.max(0,(quick?900:3100)-(Date.now()-t0));setTimeout(out,w);}
+if(document.readyState==='complete')ready();else window.addEventListener('load',ready);setTimeout(out,6000);})();</script>
 <title>Duty Buddy</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"></noscript>
@@ -6437,7 +6451,7 @@ try{setTimeout(function(){snapNow('Opened the app');},6000); document.addEventLi
   document.addEventListener('click',function(e){if(Date.now()<swallow){e.stopPropagation(); e.preventDefault();}},true);
   document.addEventListener('contextmenu',function(e){if(e.target&&e.target.closest&&!e.target.closest('input,textarea,[contenteditable],.msgs,.msg')){if(Date.now()<swallow+600)e.preventDefault();}});
 })();
-var APPVER='Sidekick 169'; try{themeApply();}catch(e){}
+var APPVER='Sidekick 170'; try{themeApply();}catch(e){}
 var KEYNAME='dutybuddy.apikey', inClaude=false;
 function storedKey(){try{return localStorage.getItem(KEYNAME)||'';}catch(e){return '';}}
 function keyOn(){try{return localStorage.getItem('dutybuddy.keyoff')!=='1';}catch(e){return true;}}
@@ -14950,7 +14964,7 @@ function celImport(c){
     catch(e){toast('Could not read this file. Save it as .xlsx or .csv and try again.');}});
   fi.click();
 }
-/* ================= COUNTING (Sidekick 169) =================
+/* ================= COUNTING (Sidekick 170) =================
    A professional count page. It NEVER changes a stock number (rule 6): it only compares what was counted with the stock list.
    Reports are kept 6 months in r.mc.reps. */
 function cnRO(){return (typeof CRO!=='undefined'&&CRO)||(typeof VIEWONLY!=='undefined'&&VIEWONLY);}
@@ -15131,7 +15145,7 @@ MODS.counting={who:'sofia',title:'Counting',render:function(id,sub,box){
   if(sub&&/^c[a-z0-9]+$/.test(sub))return cnUnit(c,r,sub.slice(1),box);
   return cnHome(c,r,box);
 }};
-/* ================= REGULARS (Leo, Sidekick 169) — read only, from guest visits ================= */
+/* ================= REGULARS (Leo, Sidekick 170) — read only, from guest visits ================= */
 function rgInit(n){var p=String(n||'?').trim().split(/\s+/); return ((p[0]||'?')[0]+(p.length>1?p[p.length-1][0]:'')).toUpperCase();}
 function rgTable(g){var m={},b='',bn=0; g.visits.forEach(function(v){var t=v.table; if(!t)return; m[t]=(m[t]||0)+1; if(m[t]>bn){bn=m[t]; b=t;}}); return b;}
 MODS.regulars={who:'leo',title:'Regulars',render:function(id,sub,box){
@@ -15147,7 +15161,7 @@ MODS.regulars={who:'leo',title:'Regulars',render:function(id,sub,box){
     b.addEventListener('click',function(){location.hash=id+'-guests-'+g.id;}); cd.appendChild(b);});
   box.appendChild(cd);
 }};
-/* ================= RESERVATION CALENDAR (Hana, Sidekick 169) — read only ================= */
+/* ================= RESERVATION CALENDAR (Hana, Sidekick 170) — read only ================= */
 var rcSel='', rcMon='';
 function rcAll(c){var R=rsv(c), all=[]; R.list.forEach(function(r){all.push({d:R.date||today(),r:r});}); (R.res||[]).forEach(function(r){if(r.date)all.push({d:r.date,r:r});}); return all.filter(function(x){return x.r.status!=='cancelled'&&x.r.status!=='noshow';});}
 function rcPeak(R,list){var seats=0; R.tables.forEach(function(t){seats+=t.seats||0;}); if(!seats||!list.length)return 0; var pk=0; for(var T=660;T<1440;T+=15){var g=0; list.forEach(function(r){var s0=t2m(r.time); if(s0!=null&&s0<=T&&T<s0+rsDur(R,r.pax))g+=parseInt(r.pax,10)||0;}); if(g>pk)pk=g;} return pk/seats;}
@@ -15173,7 +15187,7 @@ MODS.rescal={who:'hana',title:'Calendar',render:function(id,sub,box){
   dc.appendChild(Object.assign(el('small',null,L.length?L.length+' bookings · '+L.reduce(function(a,r){return a+(parseInt(r.pax,10)||0);},0)+' guests · busiest '+Math.round(rcPeak(R,L)*100)+'% of seats':'No bookings.'),{style:'color:var(--muted)'}));
   L.forEach(function(r){var row=el('div'); row.style.cssText='display:flex;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:14px;margin-top:6px'; row.appendChild(Object.assign(el('b',null,r.time),{style:'width:52px'})); row.appendChild(Object.assign(el('span',null,r.name),{style:'flex:1'})); row.appendChild(el('span',null,r.pax+' pax')); dc.appendChild(row);}); box.appendChild(dc);
 }};
-/* ---------- Edit layout (Sidekick 169): cabinets, shelves, bottles per shelf. Never changes stock. ---------- */
+/* ---------- Edit layout (Sidekick 170): cabinets, shelves, bottles per shelf. Never changes stock. ---------- */
 function celLayList(c,r,box){
   var hd=el('div','card'); hd.appendChild(el('h3',null,'Edit layout')); hd.appendChild(Object.assign(el('div',null,'Tap a cabinet to add shelves and set how many bottles each shelf holds. Stock is never changed here.'),{style:'font-size:12.5px;color:var(--muted)'})); box.appendChild(hd);
   var list=el('div','card'); list.style.cssText='padding:0;overflow:hidden';
