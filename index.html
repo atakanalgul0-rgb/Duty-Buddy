@@ -6451,7 +6451,7 @@ try{setTimeout(function(){snapNow('Opened the app');},6000); document.addEventLi
   document.addEventListener('click',function(e){if(Date.now()<swallow){e.stopPropagation(); e.preventDefault();}},true);
   document.addEventListener('contextmenu',function(e){if(e.target&&e.target.closest&&!e.target.closest('input,textarea,[contenteditable],.msgs,.msg')){if(Date.now()<swallow+600)e.preventDefault();}});
 })();
-var APPVER='Sidekick 170'; try{themeApply();}catch(e){}
+var APPVER='Sidekick 171'; try{themeApply();}catch(e){}
 var KEYNAME='dutybuddy.apikey', inClaude=false;
 function storedKey(){try{return localStorage.getItem(KEYNAME)||'';}catch(e){return '';}}
 function keyOn(){try{return localStorage.getItem('dutybuddy.keyoff')!=='1';}catch(e){return true;}}
@@ -14248,9 +14248,23 @@ function mcUnits(r){
     else out.push({key:u.id,name:celUName(u),sub:u.name||'',src:u.sh.filter(function(s){return !s.nw;})});
   }); return out;
 }
+/* Sidekick 171: a count list always follows the wines on the shelves of that cabinet. New wines come in empty, wines taken off a shelf go
+   (unless they were typed in by hand or already counted). Counted numbers are kept. Never touches stock. */
+function mcKey(x){return String(x.wid||('n:'+String(x.n||'').toLowerCase()));}
+function mcSync(mu,l){
+  var pool={}; l.forEach(function(x){(pool[mcKey(x)]=pool[mcKey(x)]||[]).push(x);});
+  var out=[], used={};
+  mu.src.forEach(function(sh,si){sh.w.forEach(function(w){
+    var k=mcKey(w), a=pool[k], it=a&&a.length?a.shift():null;
+    if(it){it.n=it.n||w.n; if(it.s!=null||true)it.s=si+1;} else it={id:uid(),wid:w.wid||'',n:w.n,q:null,s:si+1};
+    out.push(it); used[it.id]=1;});});
+  l.forEach(function(x){if(!used[x.id]&&(x.man||x.q!=null))out.push(x);});
+  var same=out.length===l.length&&out.every(function(x,i){return x===l[i];});
+  if(!same){l.length=0; out.forEach(function(x){l.push(x);});}
+}
 function mcStore(r){
   r.mc=r.mc||{lists:{},date:tdy()}; r.mc.lists=r.mc.lists||{};
-  mcUnits(r).forEach(function(mu){ if(!r.mc.lists[mu.key]){var l=[]; mu.src.forEach(function(sh){sh.w.forEach(function(x){l.push({id:uid(),wid:x.wid||'',n:x.n,q:null});});}); r.mc.lists[mu.key]=l;} });
+  mcUnits(r).forEach(function(mu){ if(!r.mc.lists[mu.key]){var l=[]; mu.src.forEach(function(sh){sh.w.forEach(function(x){l.push({id:uid(),wid:x.wid||'',n:x.n,q:null});});}); r.mc.lists[mu.key]=l;} else mcSync(mu,r.mc.lists[mu.key]); });
   return r.mc;
 }
 function mcItem(c,x){if(!x.wid)return null; return c.inv.filter(function(i){return i.id===x.wid;})[0]||null;}
@@ -14309,7 +14323,7 @@ function mcUnit(c,r,key,box){
       list.appendChild(row);});
     prog();}
   draw();
-  var ab=mkBtn('+ Add wine from stock','ghost',function(){celPick(c,r,'Add wine to '+mu.name,null,function(it,nm){l.push({id:uid(),wid:it?it.id:'',n:it?it.name:nm,q:null}); save(); draw(); setTimeout(function(){var ins=list.querySelectorAll('input'); if(ins.length)try{ins[ins.length-1].focus();}catch(e){}},50);});}); ab.style.cssText='width:100%;margin-top:6px;border:1.5px dashed #0b6b5c'; box.appendChild(ab);
+  var ab=mkBtn('+ Add wine from stock','ghost',function(){celPick(c,r,'Add wine to '+mu.name,null,function(it,nm){l.push({id:uid(),wid:it?it.id:'',n:it?it.name:nm,q:null,man:true}); save(); draw(); setTimeout(function(){var ins=list.querySelectorAll('input'); if(ins.length)try{ins[ins.length-1].focus();}catch(e){}},50);});}); ab.style.cssText='width:100%;margin-top:6px;border:1.5px dashed #0b6b5c'; box.appendChild(ab);
   var bk=mkBtn('‹ All cabinets','ghost',function(){modGo('cellar','mc');}); bk.style.cssText='width:100%;margin-top:10px'; box.appendChild(bk);
 }
 function celWall(c,r,box){
@@ -14964,7 +14978,7 @@ function celImport(c){
     catch(e){toast('Could not read this file. Save it as .xlsx or .csv and try again.');}});
   fi.click();
 }
-/* ================= COUNTING (Sidekick 170) =================
+/* ================= COUNTING (Sidekick 171) =================
    A professional count page. It NEVER changes a stock number (rule 6): it only compares what was counted with the stock list.
    Reports are kept 6 months in r.mc.reps. */
 function cnRO(){return (typeof CRO!=='undefined'&&CRO)||(typeof VIEWONLY!=='undefined'&&VIEWONLY);}
@@ -15088,7 +15102,7 @@ function cnUnit(c,r,key,box){
       row.addEventListener('pointerup',end); row.addEventListener('pointercancel',end);}
     return wrap;
   }
-  function addTo(s){celPick(c,r,'Add wine to '+mu.name+(s?' · shelf '+s:''),null,function(it,nm){l.push({id:uid(),wid:it?it.id:'',n:it?it.name:nm,q:null,s:s||undefined}); l.sort(function(p,q){return (p.s||0)-(q.s||0);}); save(); draw();});}
+  function addTo(s){celPick(c,r,'Add wine to '+mu.name+(s?' · shelf '+s:''),null,function(it,nm){l.push({id:uid(),wid:it?it.id:'',n:it?it.name:nm,q:null,man:true,s:s||undefined}); l.sort(function(p,q){return (p.s||0)-(q.s||0);}); save(); draw();});}
   function draw(){list.textContent=''; inputs=[];
     if(!l.length)list.appendChild(Object.assign(el('div',null,'No wines in this location yet.'),{style:'color:var(--muted);font-size:13px;margin:8px 2px'}));
     var groups=[], seen={}; l.forEach(function(x){var s=x.s||0; if(seen[s]==null){seen[s]=groups.length; groups.push({s:s,rows:[]});} groups[seen[s]].rows.push(x);});
@@ -15145,7 +15159,7 @@ MODS.counting={who:'sofia',title:'Counting',render:function(id,sub,box){
   if(sub&&/^c[a-z0-9]+$/.test(sub))return cnUnit(c,r,sub.slice(1),box);
   return cnHome(c,r,box);
 }};
-/* ================= REGULARS (Leo, Sidekick 170) — read only, from guest visits ================= */
+/* ================= REGULARS (Leo, Sidekick 171) — read only, from guest visits ================= */
 function rgInit(n){var p=String(n||'?').trim().split(/\s+/); return ((p[0]||'?')[0]+(p.length>1?p[p.length-1][0]:'')).toUpperCase();}
 function rgTable(g){var m={},b='',bn=0; g.visits.forEach(function(v){var t=v.table; if(!t)return; m[t]=(m[t]||0)+1; if(m[t]>bn){bn=m[t]; b=t;}}); return b;}
 MODS.regulars={who:'leo',title:'Regulars',render:function(id,sub,box){
@@ -15161,7 +15175,7 @@ MODS.regulars={who:'leo',title:'Regulars',render:function(id,sub,box){
     b.addEventListener('click',function(){location.hash=id+'-guests-'+g.id;}); cd.appendChild(b);});
   box.appendChild(cd);
 }};
-/* ================= RESERVATION CALENDAR (Hana, Sidekick 170) — read only ================= */
+/* ================= RESERVATION CALENDAR (Hana, Sidekick 171) — read only ================= */
 var rcSel='', rcMon='';
 function rcAll(c){var R=rsv(c), all=[]; R.list.forEach(function(r){all.push({d:R.date||today(),r:r});}); (R.res||[]).forEach(function(r){if(r.date)all.push({d:r.date,r:r});}); return all.filter(function(x){return x.r.status!=='cancelled'&&x.r.status!=='noshow';});}
 function rcPeak(R,list){var seats=0; R.tables.forEach(function(t){seats+=t.seats||0;}); if(!seats||!list.length)return 0; var pk=0; for(var T=660;T<1440;T+=15){var g=0; list.forEach(function(r){var s0=t2m(r.time); if(s0!=null&&s0<=T&&T<s0+rsDur(R,r.pax))g+=parseInt(r.pax,10)||0;}); if(g>pk)pk=g;} return pk/seats;}
@@ -15187,7 +15201,7 @@ MODS.rescal={who:'hana',title:'Calendar',render:function(id,sub,box){
   dc.appendChild(Object.assign(el('small',null,L.length?L.length+' bookings · '+L.reduce(function(a,r){return a+(parseInt(r.pax,10)||0);},0)+' guests · busiest '+Math.round(rcPeak(R,L)*100)+'% of seats':'No bookings.'),{style:'color:var(--muted)'}));
   L.forEach(function(r){var row=el('div'); row.style.cssText='display:flex;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:14px;margin-top:6px'; row.appendChild(Object.assign(el('b',null,r.time),{style:'width:52px'})); row.appendChild(Object.assign(el('span',null,r.name),{style:'flex:1'})); row.appendChild(el('span',null,r.pax+' pax')); dc.appendChild(row);}); box.appendChild(dc);
 }};
-/* ---------- Edit layout (Sidekick 170): cabinets, shelves, bottles per shelf. Never changes stock. ---------- */
+/* ---------- Edit layout (Sidekick 171): cabinets, shelves, bottles per shelf. Never changes stock. ---------- */
 function celLayList(c,r,box){
   var hd=el('div','card'); hd.appendChild(el('h3',null,'Edit layout')); hd.appendChild(Object.assign(el('div',null,'Tap a cabinet to add shelves and set how many bottles each shelf holds. Stock is never changed here.'),{style:'font-size:12.5px;color:var(--muted)'})); box.appendChild(hd);
   var list=el('div','card'); list.style.cssText='padding:0;overflow:hidden';
@@ -16204,7 +16218,7 @@ A.forEach(function(x){kbLoad(x.id).then(function(){kbResumeAll(x.id); kbBarUpdat
 kbLoad('lib').then(function(){kbResumeAll('lib'); kbBarUpdate(); if(libId==='lib'&&!$('libView').hidden)renderLib('lib');});
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'){A.forEach(function(x){kbResumeAll(x.id);}); kbWake(); kbBarUpdate();}});
 setTimeout(bkNag,6000);
-if(window.__DB_TEST__)window.__DB_TEST__({celU:celU,celCap:celCap,wlFind:wlFind,WL26:WL26,CELLAY:CELLAY,rsSeat:rsSeat,rsvCheck:rsvCheck,saveFile:saveFile,shareOut:shareOut,seatFull:seatFull,fsV:fsV,fsRender:fsRender,setUnlock:function(v){rsUnlock=v;},pzAttach:pzAttach,repParse:repParse,repHandle:repHandle,repApply:repApply,repFavSet:repFavSet,rpData:rpData,rpLayout:rpLayout,rpPdf:rpPdf,rpHtml:rpHtml,bkAuto:bkAuto,bkSt:bkSt,bkHealth:bkHealth,reqPull:reqPull,reqMineSync:reqMineSync,reqList:reqList,reqDecide:reqDecide,reqAsk:reqAsk,mxFix26:mxFix26,shareMake:shareMake,cloudSignIn:cloudSignIn,cloudSync:cloudSync,save:save,shareLive:shareLive,shareFetch:shareFetch,cmGet:cmGet,emDoc:emDoc,emPdf:emPdf,emPull:emPull,emMenu:emMenu,emPick:emPick,cmPrice:cmPrice,emExport:emExport,emHas:emHas,wlPdf:wlPdf,wlHtml:wlHtml,wlCmd:wlCmd,wlRows:wlRows,wlOpt:wlOpt,sendPhoto:sendPhoto,send:send,getSample:getSample,beginDraft:beginDraft,dsave:dsave,getDraft:function(){return draft;},KEY:KEY,wineEditSheet:wineEditSheet,celDiffs:celDiffs,photoFollow:photoFollow,PHPEND:PHPEND,push:push,save:save,modGo:modGo,mcRows:mcRows,celOutIt:celOutIt,celIn:celIn,celLocs:celLocs,celApply:celApply,renderSettings:renderSettings,renderInfo:renderInfo,celStore:celStore,celShFree:celShFree,celWineFree:celWineFree,celShTot:celShTot,SS:function(){return S;},kbBest:kbBest,kbClean:kbClean,kbBuild:kbBuild,studySend:studySend,rsPlan:rsPlan,tbDim:tbDim,tbShape:tbShape,tbMerge:tbMerge,tbSnap:tbSnap,tbSplit:tbSplit,wineAny:wineAny,mxInit:mxInit,mxLearn:mxLearn,wineOpen:wineOpen,photoOrOcr:photoOrOcr,gqCount:gqCount,kbSlot:kbSlot,libAll:libAll,renderLib:renderLib,libPicker:libPicker,kbShare:kbShare,celInvTotals:celInvTotals,stkPdfRes:stkPdfRes,stkReportRes:stkReportRes,bkStatus:bkStatus,openBackup:openBackup,packData:packData,unpackData:unpackData,applyPacked:applyPacked,bkNag:bkNag,todoPoke:todoPoke,save:save,barPlan:barPlan,celSale:celSale,wineOpen:wineOpen,chgLoad:chgLoad,openSettings:openSettings,chgStore:chgStore,chgDiff:chgDiff,stkRows:stkRows,stkCounts:stkCounts,stkParse:stkParse,stkApplyImport:stkApplyImport,stkAccept:stkAccept,stkSheets:stkSheets,stkStore:stkStore,celParseCsv:celParseCsv,celStore:celStore,celParseRows:celParseRows,celParseCsv:celParseCsv,celApplyImport:celApplyImport,celRows:celRows,celXlsx:celXlsx,celCollect:celCollect,celApply:celApply,celSwap:celSwap,rtSeed:rtSeed,evMenuItems:evMenuItems,evFind:evFind,evAddDish:evAddDish,rtGridArr:rtGridArr,rtXlsx:rtXlsx,rtDiff:rtDiff,rtPages:rtPages,rtGrid:rtGrid,rtParseGrid:rtParseGrid,rtHandle:rtHandle,rtApplyImport:rtApplyImport,fpImportBuf:fpImportBuf,fpPut:fpPut,fpPlan:fpPlan,fpHandle:fpHandle,fpTablesOf:fpTablesOf,getS:function(){return S;},cmGet:cmGet,fileRoute:fileRoute,costRefresh:costRefresh,pbL:pbL,pbSearch:pbSearch,cmRecipeSheets:cmRecipeSheets,cmDishCost:cmDishCost,pcTeam:pcTeam,cxList:cxList,pbSet:pbSet,cmTouch:cmTouch,emMenu:emMenu,emPick:emPick,emCount:emCount,emPages:emPages,emDoc:emDoc,emOpenDiff:emOpenDiff,emApply:emApply,emTeam:emTeam,emCmd:emCmd,evIntentRx:evIntentRx,save:save,send:send,openChat:openChat,teamFlow:teamFlow,foreignGuard:foreignGuard,kbDetail:kbDetail,baseApply:baseApply,BASE:BASE,kbAdd:kbAdd,kbEnqueue:kbEnqueue,kbSearch:kbSearch,kbLoad:kbLoad,kbRemove:kbRemove,kbCloze:kbCloze,kbSlot:kbSlot,kbAnswer:kbAnswer,readAny:readAny,exportRows:exportRows,xlsxBuild:xlsxBuild,pdfBuild:pdfBuild,csvBuild:csvBuild,handleExport:handleExport,exportStock:exportStock,needsRules:needsRules,buildPrompt:buildPrompt,teamSpeakersFor:teamSpeakersFor,dataBlock:dataBlock,stockRows:stockRows,parseCount:parseCount,splitCount:splitCount,idfWeights:idfWeights,rankMatches:rankMatches,aliasSet:aliasSet,handleMatches:handleMatches,respond:respond,respondTeam:respondTeam,parseList:parseList,applyList:applyList,avatarSVG:avatarSVG,glassCard:glassCard,parseMenuText:parseMenuText,looksMenu:looksMenu,autoMatch:autoMatch,searchPool:searchPool,scoreName:scoreName,sendGlassEdit:sendGlassEdit,guessType:guessType,getS:function(){return S;},A:A});
+if(window.__DB_TEST__)window.__DB_TEST__({mcStore:mcStore,mcUnits:mcUnits,celU:celU,celCap:celCap,wlFind:wlFind,WL26:WL26,CELLAY:CELLAY,rsSeat:rsSeat,rsvCheck:rsvCheck,saveFile:saveFile,shareOut:shareOut,seatFull:seatFull,fsV:fsV,fsRender:fsRender,setUnlock:function(v){rsUnlock=v;},pzAttach:pzAttach,repParse:repParse,repHandle:repHandle,repApply:repApply,repFavSet:repFavSet,rpData:rpData,rpLayout:rpLayout,rpPdf:rpPdf,rpHtml:rpHtml,bkAuto:bkAuto,bkSt:bkSt,bkHealth:bkHealth,reqPull:reqPull,reqMineSync:reqMineSync,reqList:reqList,reqDecide:reqDecide,reqAsk:reqAsk,mxFix26:mxFix26,shareMake:shareMake,cloudSignIn:cloudSignIn,cloudSync:cloudSync,save:save,shareLive:shareLive,shareFetch:shareFetch,cmGet:cmGet,emDoc:emDoc,emPdf:emPdf,emPull:emPull,emMenu:emMenu,emPick:emPick,cmPrice:cmPrice,emExport:emExport,emHas:emHas,wlPdf:wlPdf,wlHtml:wlHtml,wlCmd:wlCmd,wlRows:wlRows,wlOpt:wlOpt,sendPhoto:sendPhoto,send:send,getSample:getSample,beginDraft:beginDraft,dsave:dsave,getDraft:function(){return draft;},KEY:KEY,wineEditSheet:wineEditSheet,celDiffs:celDiffs,photoFollow:photoFollow,PHPEND:PHPEND,push:push,save:save,modGo:modGo,mcRows:mcRows,celOutIt:celOutIt,celIn:celIn,celLocs:celLocs,celApply:celApply,renderSettings:renderSettings,renderInfo:renderInfo,celStore:celStore,celShFree:celShFree,celWineFree:celWineFree,celShTot:celShTot,SS:function(){return S;},kbBest:kbBest,kbClean:kbClean,kbBuild:kbBuild,studySend:studySend,rsPlan:rsPlan,tbDim:tbDim,tbShape:tbShape,tbMerge:tbMerge,tbSnap:tbSnap,tbSplit:tbSplit,wineAny:wineAny,mxInit:mxInit,mxLearn:mxLearn,wineOpen:wineOpen,photoOrOcr:photoOrOcr,gqCount:gqCount,kbSlot:kbSlot,libAll:libAll,renderLib:renderLib,libPicker:libPicker,kbShare:kbShare,celInvTotals:celInvTotals,stkPdfRes:stkPdfRes,stkReportRes:stkReportRes,bkStatus:bkStatus,openBackup:openBackup,packData:packData,unpackData:unpackData,applyPacked:applyPacked,bkNag:bkNag,todoPoke:todoPoke,save:save,barPlan:barPlan,celSale:celSale,wineOpen:wineOpen,chgLoad:chgLoad,openSettings:openSettings,chgStore:chgStore,chgDiff:chgDiff,stkRows:stkRows,stkCounts:stkCounts,stkParse:stkParse,stkApplyImport:stkApplyImport,stkAccept:stkAccept,stkSheets:stkSheets,stkStore:stkStore,celParseCsv:celParseCsv,celStore:celStore,celParseRows:celParseRows,celParseCsv:celParseCsv,celApplyImport:celApplyImport,celRows:celRows,celXlsx:celXlsx,celCollect:celCollect,celApply:celApply,celSwap:celSwap,rtSeed:rtSeed,evMenuItems:evMenuItems,evFind:evFind,evAddDish:evAddDish,rtGridArr:rtGridArr,rtXlsx:rtXlsx,rtDiff:rtDiff,rtPages:rtPages,rtGrid:rtGrid,rtParseGrid:rtParseGrid,rtHandle:rtHandle,rtApplyImport:rtApplyImport,fpImportBuf:fpImportBuf,fpPut:fpPut,fpPlan:fpPlan,fpHandle:fpHandle,fpTablesOf:fpTablesOf,getS:function(){return S;},cmGet:cmGet,fileRoute:fileRoute,costRefresh:costRefresh,pbL:pbL,pbSearch:pbSearch,cmRecipeSheets:cmRecipeSheets,cmDishCost:cmDishCost,pcTeam:pcTeam,cxList:cxList,pbSet:pbSet,cmTouch:cmTouch,emMenu:emMenu,emPick:emPick,emCount:emCount,emPages:emPages,emDoc:emDoc,emOpenDiff:emOpenDiff,emApply:emApply,emTeam:emTeam,emCmd:emCmd,evIntentRx:evIntentRx,save:save,send:send,openChat:openChat,teamFlow:teamFlow,foreignGuard:foreignGuard,kbDetail:kbDetail,baseApply:baseApply,BASE:BASE,kbAdd:kbAdd,kbEnqueue:kbEnqueue,kbSearch:kbSearch,kbLoad:kbLoad,kbRemove:kbRemove,kbCloze:kbCloze,kbSlot:kbSlot,kbAnswer:kbAnswer,readAny:readAny,exportRows:exportRows,xlsxBuild:xlsxBuild,pdfBuild:pdfBuild,csvBuild:csvBuild,handleExport:handleExport,exportStock:exportStock,needsRules:needsRules,buildPrompt:buildPrompt,teamSpeakersFor:teamSpeakersFor,dataBlock:dataBlock,stockRows:stockRows,parseCount:parseCount,splitCount:splitCount,idfWeights:idfWeights,rankMatches:rankMatches,aliasSet:aliasSet,handleMatches:handleMatches,respond:respond,respondTeam:respondTeam,parseList:parseList,applyList:applyList,avatarSVG:avatarSVG,glassCard:glassCard,parseMenuText:parseMenuText,looksMenu:looksMenu,autoMatch:autoMatch,searchPool:searchPool,scoreName:scoreName,sendGlassEdit:sendGlassEdit,guessType:guessType,getS:function(){return S;},A:A});
 })();
 </script>
 
