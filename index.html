@@ -5460,7 +5460,11 @@ function baseXlsxBlob(){
 /* ================= ENGINE END ================= */
 
 /* ---------- views ---------- */
-function setView(v){$('app').dataset.v=v; $('listView').hidden=v!=='list'; $('chatView').hidden=v!=='chat'; $('infoView').hidden=v!=='info'; $('glassView').hidden=v!=='glass'; $('wineView').hidden=v!=='wines'; $('offView').hidden=v!=='off'; $('stockView').hidden=v!=='stock'; $('libView').hidden=v!=='lib'; $('recipesView').hidden=v!=='recipes'; $('seatingView').hidden=v!=='seating'; $('reportsView').hidden=v!=='reports'; $('modView').hidden=v!=='mod';}
+var SCRV={}, SCRH='', SCRID={list:'listScroll',info:'info',wines:'wines',off:'off',stock:'stockPg',lib:'libPg',recipes:'recipesPg',seating:'seatingPg',reports:'reportsPg',glass:'glassPg'};
+function scrEl(v){var i=SCRID[v]; return i?document.getElementById(i):null;}
+function scrSave(prev){try{var e=scrEl(prev); if(e&&!e.closest('[hidden]'))SCRV[prev+'|'+SCRH]=e.scrollTop;}catch(x){}}
+function scrRestore(v){try{var k=v+'|'+(location.hash||''), y=SCRV[k]; if(!NAVBACK||y==null)return; [0,80,250].forEach(function(t){setTimeout(function(){var e=scrEl(v); if(e&&e.scrollTop<y-4)e.scrollTop=y;},t);});}catch(x){}}
+function setView(v){var pv=$('app').dataset.v; if(pv&&pv!==v)scrSave(pv); SCRH=location.hash||''; $('app').dataset.v=v; $('listView').hidden=v!=='list'; $('chatView').hidden=v!=='chat'; $('infoView').hidden=v!=='info'; $('glassView').hidden=v!=='glass'; $('wineView').hidden=v!=='wines'; $('offView').hidden=v!=='off'; $('stockView').hidden=v!=='stock'; $('libView').hidden=v!=='lib'; $('recipesView').hidden=v!=='recipes'; $('seatingView').hidden=v!=='seating'; $('reportsView').hidden=v!=='reports'; $('modView').hidden=v!=='mod'; if(v!=='mod')scrRestore(v);}
 /* the toast lives on the page itself, not inside #app, so it shows above sheets and overlays */
 try{var tEl0=document.getElementById('toast'); if(tEl0&&tEl0.parentNode!==document.body)document.body.appendChild(tEl0);}catch(e){}
 function toast(msg,o){
@@ -6433,7 +6437,7 @@ try{setTimeout(function(){snapNow('Opened the app');},6000); document.addEventLi
   document.addEventListener('click',function(e){if(Date.now()<swallow){e.stopPropagation(); e.preventDefault();}},true);
   document.addEventListener('contextmenu',function(e){if(e.target&&e.target.closest&&!e.target.closest('input,textarea,[contenteditable],.msgs,.msg')){if(Date.now()<swallow+600)e.preventDefault();}});
 })();
-var APPVER='Sidekick 168'; try{themeApply();}catch(e){}
+var APPVER='Sidekick 169'; try{themeApply();}catch(e){}
 var KEYNAME='dutybuddy.apikey', inClaude=false;
 function storedKey(){try{return localStorage.getItem(KEYNAME)||'';}catch(e){return '';}}
 function keyOn(){try{return localStorage.getItem('dutybuddy.keyoff')!=='1';}catch(e){return true;}}
@@ -9509,7 +9513,8 @@ function openMod(id,kind,sub){
   if(modCtx.id!==id||modCtx.kind!==kind||modCtx.sub!==sub)modQ=(modCtx.kind===kind&&modCtx.id===id)?modQ:'';
   modCtx={id:id,kind:kind,sub:sub||null}; setView('mod'); renderMod();
 }
-function renderMod(){var m=modCtx; if(!m.kind)return; var box=$('modPg'), keep=box.scrollTop, mk=m.id+'|'+m.kind+'|'+(m.sub||''); if(renderMod.last!==mk){keep=(m.kind==='match'&&!m.sub&&MMSCR!=null)?MMSCR:0; if(m.kind==='match'&&!m.sub)MMSCR=null;} renderMod.last=mk; box.textContent=''; $('modTitle').textContent=MODS[m.kind].title; MODS[m.kind].render(m.id,m.sub,box); box.scrollTop=keep;}
+var MODSCR={}, NAVBACK=false;
+function renderMod(){var m=modCtx; if(!m.kind)return; var box=$('modPg'), keep=box.scrollTop, mk=m.id+'|'+m.kind+'|'+(m.sub||''); if(renderMod.last!==mk){if(renderMod.last)MODSCR[renderMod.last]=box.scrollTop; keep=(m.kind==='match'&&!m.sub&&MMSCR!=null)?MMSCR:(NAVBACK&&MODSCR[mk]!=null?MODSCR[mk]:0); if(m.kind==='match'&&!m.sub)MMSCR=null;} NAVBACK=false; renderMod.last=mk; box.textContent=''; $('modTitle').textContent=MODS[m.kind].title; MODS[m.kind].render(m.id,m.sub,box); box.scrollTop=keep;}
 function modGo(kind,sub){location.hash=modCtx.id+'-'+kind+(sub?'-'+sub:'');}
 function dnavEl(prevFn,label,nextFn){
   var nav=el('div','dnav'), pv=el('button',null,'\u2039'), nx=el('button',null,'\u203a'); pv.type=nx.type='button'; pv.setAttribute('aria-label','Earlier'); nx.setAttribute('aria-label','Later');
@@ -11206,7 +11211,7 @@ $('micBtn').addEventListener('click',function(){
 });
 /* back = the screen you came from; the fixed parent is used only when nothing came before */
 var HS=[location.hash||''];
-window.addEventListener('hashchange',function(){var h=location.hash||''; if(HS.length>1&&HS[HS.length-2]===h)HS.pop(); else if(HS[HS.length-1]!==h){HS.push(h); if(HS.length>60)HS.shift();}});
+window.addEventListener('hashchange',function(){var h=location.hash||''; if(HS.length>1&&HS[HS.length-2]===h){HS.pop(); NAVBACK=true; setTimeout(function(){NAVBACK=false;},600);} else if(HS[HS.length-1]!==h){HS.push(h); if(HS.length>60)HS.shift();}});
 function parentHash(h){
   h=(h||'').replace(/^#/,''); if(!h)return null; if(h==='team'||h==='lib-lib'||(!/-/.test(h)))return '';
   var m=h.match(/^([a-z]+)-([a-z]+)(?:-([a-z0-9]+))?$/); if(!m)return '';
@@ -14945,7 +14950,7 @@ function celImport(c){
     catch(e){toast('Could not read this file. Save it as .xlsx or .csv and try again.');}});
   fi.click();
 }
-/* ================= COUNTING (Sidekick 168) =================
+/* ================= COUNTING (Sidekick 169) =================
    A professional count page. It NEVER changes a stock number (rule 6): it only compares what was counted with the stock list.
    Reports are kept 6 months in r.mc.reps. */
 function cnRO(){return (typeof CRO!=='undefined'&&CRO)||(typeof VIEWONLY!=='undefined'&&VIEWONLY);}
@@ -15126,7 +15131,7 @@ MODS.counting={who:'sofia',title:'Counting',render:function(id,sub,box){
   if(sub&&/^c[a-z0-9]+$/.test(sub))return cnUnit(c,r,sub.slice(1),box);
   return cnHome(c,r,box);
 }};
-/* ================= REGULARS (Leo, Sidekick 168) — read only, from guest visits ================= */
+/* ================= REGULARS (Leo, Sidekick 169) — read only, from guest visits ================= */
 function rgInit(n){var p=String(n||'?').trim().split(/\s+/); return ((p[0]||'?')[0]+(p.length>1?p[p.length-1][0]:'')).toUpperCase();}
 function rgTable(g){var m={},b='',bn=0; g.visits.forEach(function(v){var t=v.table; if(!t)return; m[t]=(m[t]||0)+1; if(m[t]>bn){bn=m[t]; b=t;}}); return b;}
 MODS.regulars={who:'leo',title:'Regulars',render:function(id,sub,box){
@@ -15142,7 +15147,7 @@ MODS.regulars={who:'leo',title:'Regulars',render:function(id,sub,box){
     b.addEventListener('click',function(){location.hash=id+'-guests-'+g.id;}); cd.appendChild(b);});
   box.appendChild(cd);
 }};
-/* ================= RESERVATION CALENDAR (Hana, Sidekick 168) — read only ================= */
+/* ================= RESERVATION CALENDAR (Hana, Sidekick 169) — read only ================= */
 var rcSel='', rcMon='';
 function rcAll(c){var R=rsv(c), all=[]; R.list.forEach(function(r){all.push({d:R.date||today(),r:r});}); (R.res||[]).forEach(function(r){if(r.date)all.push({d:r.date,r:r});}); return all.filter(function(x){return x.r.status!=='cancelled'&&x.r.status!=='noshow';});}
 function rcPeak(R,list){var seats=0; R.tables.forEach(function(t){seats+=t.seats||0;}); if(!seats||!list.length)return 0; var pk=0; for(var T=660;T<1440;T+=15){var g=0; list.forEach(function(r){var s0=t2m(r.time); if(s0!=null&&s0<=T&&T<s0+rsDur(R,r.pax))g+=parseInt(r.pax,10)||0;}); if(g>pk)pk=g;} return pk/seats;}
@@ -15168,7 +15173,7 @@ MODS.rescal={who:'hana',title:'Calendar',render:function(id,sub,box){
   dc.appendChild(Object.assign(el('small',null,L.length?L.length+' bookings · '+L.reduce(function(a,r){return a+(parseInt(r.pax,10)||0);},0)+' guests · busiest '+Math.round(rcPeak(R,L)*100)+'% of seats':'No bookings.'),{style:'color:var(--muted)'}));
   L.forEach(function(r){var row=el('div'); row.style.cssText='display:flex;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:14px;margin-top:6px'; row.appendChild(Object.assign(el('b',null,r.time),{style:'width:52px'})); row.appendChild(Object.assign(el('span',null,r.name),{style:'flex:1'})); row.appendChild(el('span',null,r.pax+' pax')); dc.appendChild(row);}); box.appendChild(dc);
 }};
-/* ---------- Edit layout (Sidekick 168): cabinets, shelves, bottles per shelf. Never changes stock. ---------- */
+/* ---------- Edit layout (Sidekick 169): cabinets, shelves, bottles per shelf. Never changes stock. ---------- */
 function celLayList(c,r,box){
   var hd=el('div','card'); hd.appendChild(el('h3',null,'Edit layout')); hd.appendChild(Object.assign(el('div',null,'Tap a cabinet to add shelves and set how many bottles each shelf holds. Stock is never changed here.'),{style:'font-size:12.5px;color:var(--muted)'})); box.appendChild(hd);
   var list=el('div','card'); list.style.cssText='padding:0;overflow:hidden';
