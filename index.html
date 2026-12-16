@@ -1177,7 +1177,7 @@ function sheetFromInv(c,ts){
 }
 function normChat(id,c,fb){
   if(!c||!Array.isArray(c.inv)||!Array.isArray(c.msgs)||!c.msgs.length)return fb;
-  c.micros=c.micros||{}; c.mm=(c.mm&&Array.isArray(c.mm.rows))?c.mm:null; if(c.mm&&!c.mm.snap)c.mm.snap=null; c.low=c.low||0; c.noMenu=!(byId[id]&&byId[id].pour>0); c.recipes=Array.isArray(c.recipes)?c.recipes:[]; c.log=Array.isArray(c.log)?c.log:[]; c.rsv=c.rsv||null; c.staff=Array.isArray(c.staff)?c.staff:[]; c.events=Array.isArray(c.events)?c.events:[]; c.guests=Array.isArray(c.guests)?c.guests:[]; c.sales=Array.isArray(c.sales)?c.sales:[]; c.rep=Array.isArray(c.rep)?c.rep:[]; c.costs=Array.isArray(c.costs)?c.costs:[]; c.chkCfg=c.chkCfg||null; c.chkDay=c.chkDay||{}; c.todo=Array.isArray(c.todo)?c.todo:[]; c.rem=Array.isArray(c.rem)?c.rem:[]; c.evmenus=Array.isArray(c.evmenus)?c.evmenus:[]; c.cx=Array.isArray(c.cx)?c.cx:[]; c.fp=(c.fp&&c.fp.days)?c.fp:{days:{},cur:''}; c.rota=(c.rota&&c.rota.weeks)?c.rota:null; c.cellar=(c.cellar&&Array.isArray(c.cellar.units))?c.cellar:null; c.stk=(c.stk&&typeof c.stk==='object'&&Array.isArray(c.stk.hist))?c.stk:null; c.puPend=c.puPend||null; c.evDraft=c.evDraft||null; c.menuSnap=c.menuSnap||null; c.cmenu=c.cmenu||null; c.asked=c.asked||{}; c.starterV=c.starterV||0; c.glassFix=c.glassFix||0; c.costRep=c.costRep||null; c.costHist=Array.isArray(c.costHist)?c.costHist:[]; c.costBook=c.costBook||null; c.inv.forEach(function(it){if(!it.id)it.id=uid(); if(it.type==null)it.type=guessType(it.name); else {var g0=guessType(it.name); if(g0==='Sake'||g0==='Non-alcoholic'||(it.type==='Other'&&g0!=='Other'))it.type=g0;} if(it.glass==null)it.glass=false; if(it.menu==null)it.menu=true; if(it.size==null)it.size=750; if(it.size!==750&&!/\(\s*\d+\s*ml\s*\)\s*$/i.test(it.name))it.name=it.name+' ('+it.size+' ml)';}); c.ml=c.ml||{}; c.pool=c.pool||[]; c.alias=c.alias||{}; c.pendingText=c.pendingText||null; c.quiz=c.quiz||null; c.quizOff=c.quizOff||null; c.undo=Array.isArray(c.undo)?c.undo:[]; c.unread=c.unread||0; c.kb=c.kb||[]; c.costList=c.costList||null; c.extra=Array.isArray(c.extra)?c.extra:[]; c.feedback=c.feedback||[]; c.notes=c.notes||[]; c.pour=c.pour||0; c.instr=c.instr||''; c.sheets=Array.isArray(c.sheets)?c.sheets:[]; c.sheetUse=c.sheetUse||null; c.countPend=c.countPend||null; if(!c.sheets.length&&c.kb.length&&c.inv.length){var k0=c.kb.filter(function(d){return d.kind==='list';}).sort(function(x,y){return y.ts-x.ts;})[0]; if(k0&&byId[id]&&(byId[id].pour>0||byId[id].stock)){var sh0=sheetFromInv(c,k0.ts); if(sh0.rows.length){c.sheets.push(sh0); c.sheetUse=sh0.id;}}}
+  c.micros=c.micros||{}; c.mm=(c.mm&&Array.isArray(c.mm.rows))?c.mm:null; if(c.mm&&!c.mm.snap)c.mm.snap=null; c.low=c.low||0; c.noMenu=!(byId[id]&&byId[id].pour>0); c.recipes=Array.isArray(c.recipes)?c.recipes:[]; c.log=Array.isArray(c.log)?c.log:[]; c.rsv=c.rsv||null; c.staff=Array.isArray(c.staff)?c.staff:[]; c.events=Array.isArray(c.events)?c.events:[]; c.guests=Array.isArray(c.guests)?c.guests:[]; c.sales=Array.isArray(c.sales)?c.sales:[]; c.rep=Array.isArray(c.rep)?c.rep:[]; c.waste=Array.isArray(c.waste)?c.waste:[]; c.costs=Array.isArray(c.costs)?c.costs:[]; c.chkCfg=c.chkCfg||null; c.chkDay=c.chkDay||{}; c.todo=Array.isArray(c.todo)?c.todo:[]; c.rem=Array.isArray(c.rem)?c.rem:[]; c.evmenus=Array.isArray(c.evmenus)?c.evmenus:[]; c.cx=Array.isArray(c.cx)?c.cx:[]; c.fp=(c.fp&&c.fp.days)?c.fp:{days:{},cur:''}; c.rota=(c.rota&&c.rota.weeks)?c.rota:null; c.cellar=(c.cellar&&Array.isArray(c.cellar.units))?c.cellar:null; c.stk=(c.stk&&typeof c.stk==='object'&&Array.isArray(c.stk.hist))?c.stk:null; c.puPend=c.puPend||null; c.evDraft=c.evDraft||null; c.menuSnap=c.menuSnap||null; c.cmenu=c.cmenu||null; c.asked=c.asked||{}; c.starterV=c.starterV||0; c.glassFix=c.glassFix||0; c.costRep=c.costRep||null; c.costHist=Array.isArray(c.costHist)?c.costHist:[]; c.costBook=c.costBook||null; c.inv.forEach(function(it){if(!it.id)it.id=uid(); if(it.type==null)it.type=guessType(it.name); else {var g0=guessType(it.name); if(g0==='Sake'||g0==='Non-alcoholic'||(it.type==='Other'&&g0!=='Other'))it.type=g0;} if(it.glass==null)it.glass=false; if(it.menu==null)it.menu=true; if(it.size==null)it.size=750; if(it.size!==750&&!/\(\s*\d+\s*ml\s*\)\s*$/i.test(it.name))it.name=it.name+' ('+it.size+' ml)';}); c.ml=c.ml||{}; c.pool=c.pool||[]; c.alias=c.alias||{}; c.pendingText=c.pendingText||null; c.quiz=c.quiz||null; c.quizOff=c.quizOff||null; c.undo=Array.isArray(c.undo)?c.undo:[]; c.unread=c.unread||0; c.kb=c.kb||[]; c.costList=c.costList||null; c.extra=Array.isArray(c.extra)?c.extra:[]; c.feedback=c.feedback||[]; c.notes=c.notes||[]; c.pour=c.pour||0; c.instr=c.instr||''; c.sheets=Array.isArray(c.sheets)?c.sheets:[]; c.sheetUse=c.sheetUse||null; c.countPend=c.countPend||null; if(!c.sheets.length&&c.kb.length&&c.inv.length){var k0=c.kb.filter(function(d){return d.kind==='list';}).sort(function(x,y){return y.ts-x.ts;})[0]; if(k0&&byId[id]&&(byId[id].pour>0||byId[id].stock)){var sh0=sheetFromInv(c,k0.ts); if(sh0.rows.length){c.sheets.push(sh0); c.sheetUse=sh0.id;}}}
   return c;
 }
 function load(){
@@ -1201,7 +1201,7 @@ function serial(){
     var o={v:2,chats:{}};
     Object.keys(S.chats).forEach(function(id){
       var c=S.chats[id];
-      o.chats[id]={rev:c.rev||0,noMenu:c.noMenu,recipes:c.recipes||[],log:c.log||[],rsv:c.rsv||null,staff:c.staff||[],events:c.events||[],guests:c.guests||[],sales:c.sales||[],rep:c.rep||[],costs:c.costs||[],chkCfg:c.chkCfg||null,chkDay:c.chkDay||{},todo:c.todo||[],rem:c.rem||[],evmenus:c.evmenus||[],cx:c.cx||[],fp:c.fp||{days:{},cur:''},cellar:c.cellar||null,stk:c.stk||null,rota:c.rota||null,laundry:c.laundry||null,puPend:c.puPend||null,evDraft:c.evDraft||null,menuSnap:c.menuSnap||null,cmenu:c.cmenu||null,asked:c.asked||{},starterV:c.starterV||0,glassFix:c.glassFix||0,inv:c.inv,undo:c.undo,unread:c.unread,pour:c.pour,low:c.low,ml:c.ml,pool:c.pool,alias:c.alias,micros:c.micros||{},mm:c.mm||null,pendingText:c.pendingText,base:c.base||null,sheets:c.sheets||[],sheetUse:c.sheetUse||null,countPend:c.countPend||null,quiz:c.quiz,quizOff:c.quizOff,instr:c.instr,kb:c.kb,costList:c.costList||null,tr:c.tr||null,lg:c.lg||null,lgDraft:c.lgDraft||null,costRep:c.costRep||null,costHist:c.costHist||[],costBook:c.costBook||null,extCost:c.extCost||null,pick:c.pick||null,chosen:c.chosen||null,costPend:c.costPend||null,filePend:c.filePend||null,extra:c.extra||[],feedback:c.feedback,notes:c.notes,msgs:c.msgs.slice(-300).map(function(m){
+      o.chats[id]={rev:c.rev||0,noMenu:c.noMenu,recipes:c.recipes||[],log:c.log||[],rsv:c.rsv||null,staff:c.staff||[],events:c.events||[],guests:c.guests||[],sales:c.sales||[],rep:c.rep||[],waste:c.waste||[],costs:c.costs||[],chkCfg:c.chkCfg||null,chkDay:c.chkDay||{},todo:c.todo||[],rem:c.rem||[],evmenus:c.evmenus||[],cx:c.cx||[],fp:c.fp||{days:{},cur:''},cellar:c.cellar||null,stk:c.stk||null,rota:c.rota||null,laundry:c.laundry||null,puPend:c.puPend||null,evDraft:c.evDraft||null,menuSnap:c.menuSnap||null,cmenu:c.cmenu||null,asked:c.asked||{},starterV:c.starterV||0,glassFix:c.glassFix||0,inv:c.inv,undo:c.undo,unread:c.unread,pour:c.pour,low:c.low,ml:c.ml,pool:c.pool,alias:c.alias,micros:c.micros||{},mm:c.mm||null,pendingText:c.pendingText,base:c.base||null,sheets:c.sheets||[],sheetUse:c.sheetUse||null,countPend:c.countPend||null,quiz:c.quiz,quizOff:c.quizOff,instr:c.instr,kb:c.kb,costList:c.costList||null,tr:c.tr||null,lg:c.lg||null,lgDraft:c.lgDraft||null,costRep:c.costRep||null,costHist:c.costHist||[],costBook:c.costBook||null,extCost:c.extCost||null,pick:c.pick||null,chosen:c.chosen||null,costPend:c.costPend||null,filePend:c.filePend||null,extra:c.extra||[],feedback:c.feedback,notes:c.notes,msgs:c.msgs.slice(-300).map(function(m){
         var x={from:m.from,text:m.text||'',ts:m.ts}; if(m.who)x.who=m.who; if(m.ai)x.ai=1; if(m.dl)x.dl=m.dl; if(m.sug)x.sug=m.sug; if(m.lnk)x.lnk=m.lnk; if(m.wrep)x.wrep=m.wrep; if(m.prep)x.prep=m.prep; if(m.crep)x.crep=m.crep; if(m.rows)x.rows=m.rows; if(m.pg)x.pg=m.pg; if(m.react)x.react=m.react; if(m.fwd)x.fwd=m.fwd; if(m.edit)x.edit=m.edit; if(m.chg)x.chg=m.chg; if(m.opts)x.opts=m.opts; if(m.more)x.more=1; if(m.chosen)x.chosen=m.chosen; if(m.rc)x.rc=m.rc; if(m.plan)x.plan=m.plan; if(m.cf)x.cf=m.cf; if(m.seat)x.seat=m.seat; if(m.sales)x.sales=m.sales; if(m.rem)x.rem=m.rem; if(m.mc)x.mc=m.mc; if(m.img||m.photo)x.photo=true; if(m.pid)x.pid=m.pid; if(m.wl)x.wl=m.wl; if(m.rp)x.rp=m.rp; if(m.rl)x.rl=1; if(m.rpt)x.rpt=1; return x;})};
     });
     return o;
@@ -4442,6 +4442,8 @@ function respondInner(id,text){
   var first=lines[0]||'';
   /* RULE (never change): "X 86 for report" only writes the report list (after a Yes). It never changes stock. */
   var rp0=repHandle(a,c,id,text); if(rp0)return rp0;
+  /* RULE 35 (never change): a wastage line only becomes a card. Corked, oxidised, expired never touch stock; spoiled, flat, broken, spilled take it out after Save; the rest asks. */
+  var ws0=wsHandle(a,c,id,text); if(ws0)return ws0;
   if(c.cmpPend){var cu0=cmpPendUse(a,c,text); if(cu0)return cu0;}
   if(stkUI(a)&&first.length<=90&&/\bwine\s*list\b/i.test(first)&&!/\b(sold|add|received|transfer|delivery)\b/i.test(first))return [wlCmd(a,c,first,id)];
   if(id==='lina'&&/^\s*(open seating plan|seating plan\s*$)/i.test(first)){location.hash='lina-seatplan'; return [{text:'Opening the seating plan.'}];}
@@ -6175,7 +6177,7 @@ function bubble0(m){
   if(m.who&&byId[m.who]){var g=el('div','grow'); g.appendChild(avatarEl(m.who,30)); g.appendChild(d); return g;}
   return d;
 }
-function bubble(m){var d=m.req?reqBubble(m):bubble0(m); try{addActs(d,m);}catch(e){} try{if(m.ask)askBtns(d,m);}catch(e){} try{if(m.rp||m.rl)repBtns(d,m);}catch(e){} try{if(m.rpt)rptBtns(d,m);}catch(e){} return d;}
+function bubble(m){var d=m.req?reqBubble(m):bubble0(m); try{addActs(d,m);}catch(e){} try{if(m.ask)askBtns(d,m);}catch(e){} try{if(m.rp||m.rl)repBtns(d,m);}catch(e){} try{if(m.ws)wsBtns(d,m);}catch(e){} try{if(m.rpt)rptBtns(d,m);}catch(e){} return d;}
 var REACTS=['👍','❤️','✅','🙏','😂','😮'];
 function senderOf(m){return m.who&&byId[m.who]?byId[m.who].name:(m.from==='me'?'Me':(byId[cur]?byId[cur].name:'Assistant'));}
 function msgPlain(m){return (m.fwd?'Forwarded from '+m.fwd+':\n':'')+(m.text||'');}
@@ -6451,7 +6453,7 @@ try{setTimeout(function(){snapNow('Opened the app');},6000); document.addEventLi
   document.addEventListener('click',function(e){if(Date.now()<swallow){e.stopPropagation(); e.preventDefault();}},true);
   document.addEventListener('contextmenu',function(e){if(e.target&&e.target.closest&&!e.target.closest('input,textarea,[contenteditable],.msgs,.msg')){if(Date.now()<swallow+600)e.preventDefault();}});
 })();
-var APPVER='Sidekick 173'; try{themeApply();}catch(e){}
+var APPVER='Sidekick 174'; try{themeApply();}catch(e){}
 var KEYNAME='dutybuddy.apikey', inClaude=false;
 function storedKey(){try{return localStorage.getItem(KEYNAME)||'';}catch(e){return '';}}
 function keyOn(){try{return localStorage.getItem('dutybuddy.keyoff')!=='1';}catch(e){return true;}}
@@ -7226,6 +7228,7 @@ function openInfo(id){
   infoId=id; infoTeach=false; var c=S.chats[id]; c.unread=0; save(); setView('info'); renderInfo.lid=null; renderInfo(id);
 }
 var TILEICON={
+ wastage:'<path d="M12 3.5c3 4 6 7 6 10.5a6 6 0 0 1-12 0C6 10.5 9 7.5 12 3.5zM9.5 14.5a2.5 2.5 0 0 0 2.5 2.5"/>',
  rescal:'<path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/>',
  regulars:'<path d="M12 3.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/>',
  counting:'<path d="M5 4h14v16H5zM8.5 9l1.5 1.5L13 7.5M8.5 15h7"/>',
@@ -9590,7 +9593,7 @@ function cnFabHome(c,r){
 function cnFabResult(c,r,sn){
   var mc=mcStore(r), cur=sn.t===mc.fin, items=[
     {l:'See issues',i:'warn',f:function(){printDoc('Count issues '+dmyShort(sn.date),cnIssuesHtml(sn),'Count issues '+sn.date);}},
-    {l:'Export',i:'exp',t:'Export',x:[{l:'PDF',s:'All counted wines',i:'doc',f:function(){printDoc('Count '+dmyShort(sn.date),'<p>'+sn.pct+'% counted. Stock numbers were not changed.</p>'+tbl(['Stock code','Stock name','Counted','Stock','Difference'],sn.all.map(function(x){return [x.c,x.n,cnFmt(x.q),cnFmt(x.e),x.e==null?'':cnFmt(Math.round((x.q-x.e)*100)/100)];}),[2,3,4]),'Count '+sn.date);}}].concat(cur?[{l:'Excel',i:'xls',f:function(){mcExport(c,r);}}]:[])}
+    {l:'Export',i:'exp',t:'Export',x:[{l:'Matching PDF',s:'Only the lines that differ',i:'doc',f:function(){cnMatchPdf(c,r,sn);}},{l:'Matching Excel',s:'With wastage, match and comment',i:'xls',f:function(){cnMatchXlsx(c,r,sn);}},{l:'All counted wines',s:'PDF',i:'doc',f:function(){printDoc('Count '+dmyShort(sn.date),'<p>'+sn.pct+'% counted. Stock numbers were not changed.</p>'+tbl(['Stock code','Stock name','Counted','Stock','Difference'],sn.all.map(function(x){return [x.c,x.n,cnFmt(x.q),cnFmt(x.e),x.e==null?'':cnFmt(Math.round((x.q-x.e)*100)/100)];}),[2,3,4]),'Count '+sn.date);}}].concat(cur?[{l:'Month-end count',s:'Excel, all cabinets',i:'xls',f:function(){mcExport(c,r);}}]:[])}
   ];
   items.push(cur?{l:'Back to count',i:'back',f:function(){modGo('counting');}}:{l:'Saved reports',i:'hist',f:function(){modGo('counting','hist');}});
   fabSet(items);
@@ -10537,7 +10540,7 @@ MODS.laundry={who:'elena',title:'Laundry',render:function(id,sub,box){
   });
 }};
 
-var MODBTN={hana:[['Calendar','rescal']],karim:[['Staff','staff']],zara:[['Events','events'],['Event menu','evmenu']],marco:[['Chef menu','chefmenu']],omar:[['Price lists','pricelists'],['Transfers','transfers'],['Orders','orders']],james:[['Bar costs','barcosts']],sofia:[['Wine cellar','cellar'],['Counting','counting'],['Par level','parlevel'],['Smart order','smartorder'],['Tasting radar','tasting'],['Margin gauge','margin'],['Pairing finder','pairing'],['Scan bottle','scan'],['Glass rotation','glass']],elena:[['Rota','rota'],['Floor plan','floorplan'],['Floor costs','floorcosts'],['Laundry','laundry']],leo:[['Guests','guests'],['Regulars','regulars'],['Guest moments','moments']],lina:[['Seating plan','seatplan'],['Service timeline','timeline'],['Live floor','livefloor'],['Smart paste','paste']],victor:[['Revenue','revenue'],['Shift report','shift'],['Top sellers','top']],chloe:[['Checklists','checklist']]};
+var MODBTN={hana:[['Calendar','rescal']],karim:[['Staff','staff']],zara:[['Events','events'],['Event menu','evmenu']],marco:[['Chef menu','chefmenu'],['Wastage','wastage']],omar:[['Price lists','pricelists'],['Transfers','transfers'],['Orders','orders']],james:[['Bar costs','barcosts'],['Wastage','wastage']],sofia:[['Wine cellar','cellar'],['Counting','counting'],['Wastage','wastage'],['Par level','parlevel'],['Smart order','smartorder'],['Tasting radar','tasting'],['Margin gauge','margin'],['Pairing finder','pairing'],['Scan bottle','scan'],['Glass rotation','glass']],elena:[['Rota','rota'],['Floor plan','floorplan'],['Floor costs','floorcosts'],['Laundry','laundry']],leo:[['Guests','guests'],['Regulars','regulars'],['Guest moments','moments']],lina:[['Seating plan','seatplan'],['Service timeline','timeline'],['Live floor','livefloor'],['Smart paste','paste']],victor:[['Revenue','revenue'],['Shift report','shift'],['Top sellers','top']],chloe:[['Checklists','checklist']]};
 function modTimers(){try{hrCheck();}catch(e){} try{evCheck();}catch(e){} try{chkCheck();}catch(e){}}
 
 /* ---------- MATCHING (Micros button name <-> stock name <-> menu name) ---------- */
@@ -10636,7 +10639,7 @@ function mmCard(box,x,id){
   box.appendChild(d);
 }
 /* ---------- Reminders / order lists (every manager with stock) ---------- */
-function modOK(k,id){var m=MODS[k]; return !!m&&(m.who===id||(m.all&&byId[id]&&stkUI(byId[id])));}
+function modOK(k,id){var m=MODS[k]; return !!m&&(m.who===id||(m.any&&!!byId[id]&&id!=='admin')||(m.all&&byId[id]&&stkUI(byId[id])));}
 function todoOwner(c){var r=''; Object.keys(S.chats).forEach(function(i){if(S.chats[i]===c)r=i;}); return r;}
 function todoOpenN(c){return (c.todo||[]).filter(function(l){return l.items.some(function(x){return !x.d;});}).length;}
 function todoNew(c,title,names,remind){
@@ -11216,7 +11219,7 @@ function route(){
   if(MMDIRTY&&MMDH&&location.hash!==MMDH){var tgt=location.hash; location.hash=MMDH; mmAsk('You have changes that are not saved. Leave anyway?','Leave','Stay',function(){MMIMP=(/-match-import$/.test(MMDH)?null:MMIMP); mmDirty(false); location.hash=tgt;}); return;}
   closeAllOverlays();
   try{rsRestore();}catch(e){}
-  var h=location.hash.replace('#',''), m=h.match(/^([a-z]+)-info$/), gm=h.match(/^([a-z]+)-glass$/), wm=h.match(/^([a-z]+)-wines$/), om=h.match(/^([a-z]+)-off$/), sm=h.match(/^([a-z]+)-stock$/), lm=h.match(/^([a-z]+)-lib$/), rm2=h.match(/^([a-z]+)-recipes$/), sg2=h.match(/^([a-z]+)-seating$/), rp2=h.match(/^([a-z]+)-reports$/), wr2=h.match(/^([a-z]+)-wrep$/), pr2=h.match(/^([a-z]+)-prep$/), cm2=h.match(/^([a-z]+)-cmpr$/), cr2=h.match(/^([a-z]+)-crep$/), md=h.match(/^([a-z]+)-(staff|events|evmenu|chefmenu|pricelists|transfers|barcosts|winecosts|floorcosts|floorplan|seatplan|rota|laundry|cellar|counting|regulars|rescal|guests|gprof|revenue|checklist|match|todo|preshift|timeline|shift|smartorder|parlevel|livefloor|tasting|count|margin|paste|pairing|moments|top|orders|scan|glass)(?:-([a-z0-9]+))?$/);
+  var h=location.hash.replace('#',''), m=h.match(/^([a-z]+)-info$/), gm=h.match(/^([a-z]+)-glass$/), wm=h.match(/^([a-z]+)-wines$/), om=h.match(/^([a-z]+)-off$/), sm=h.match(/^([a-z]+)-stock$/), lm=h.match(/^([a-z]+)-lib$/), rm2=h.match(/^([a-z]+)-recipes$/), sg2=h.match(/^([a-z]+)-seating$/), rp2=h.match(/^([a-z]+)-reports$/), wr2=h.match(/^([a-z]+)-wrep$/), pr2=h.match(/^([a-z]+)-prep$/), cm2=h.match(/^([a-z]+)-cmpr$/), cr2=h.match(/^([a-z]+)-crep$/), md=h.match(/^([a-z]+)-(staff|events|evmenu|chefmenu|pricelists|transfers|barcosts|winecosts|floorcosts|floorplan|seatplan|rota|laundry|cellar|counting|regulars|rescal|guests|gprof|revenue|checklist|match|todo|preshift|timeline|shift|smartorder|parlevel|livefloor|tasting|count|margin|paste|pairing|moments|top|orders|scan|glass|wastage)(?:-([a-z0-9]+))?$/);
   var bk2=h.match(/^([a-z]+)-bookings$/); var dp=wm||gm||om||sm;
   if(draft&&!(dp&&dp[1]===draft.id)){var had=draft.dirty; discardDraft(true); if(had)toast('Unsaved changes were discarded.');}
   if(md&&byId[md[1]])openMod(md[1],md[2],md[3]||null);
@@ -15772,9 +15775,9 @@ function viewApply(o,msgs){
 }
 function viewGuard(text,id){
   var t=String(text||'');
-  if(!VIEWONLY&&CRO&&CS&&id&&id!=='team'&&id!=='admin'&&byId[id]&&t.length<=500&&/\b(sold|sell|received|deliver(y|ed)?|transfers?|moved?|change|update|delete|remove|rename|reset|import|restore|undo|cancel|book|reserve)\b|\badd(ed)?\b|\bset\b|\bcount\b|\bx\s*\d|\d\s*x\b|\bfor\s+(?:the\s+)?(?:daily\s+)?report\b/i.test(t))
+  if(!VIEWONLY&&CRO&&CS&&id&&id!=='team'&&id!=='admin'&&byId[id]&&t.length<=500&&/\b(sold|sell|received|deliver(y|ed)?|transfers?|moved?|change|update|delete|remove|rename|reset|import|restore|undo|cancel|book|reserve)\b|\badd(ed)?\b|\bset\b|\bcount\b|\bwastage\b|\b(?:wasted|corked|oxidi[sz]ed|spoiled|spilled|broken|expired)\b|\bx\s*\d|\d\s*x\b|\bfor\s+(?:the\s+)?(?:daily\s+)?report\b/i.test(t))
     return [{text:'Your account is view only, so nothing changed. Do you want me to ask the admin to approve it?\n\u201c'+t+'\u201d',ask:{mgr:id,text:t,state:'ask'}}];
-  if(/\b(sold|sell|received|deliver(y|ed)?|transfers?|moved?|change|update|delete|remove|rename|reset|import|restore|undo|cancel|book|reserve)\b|\badd(ed)?\b|\bset\b|\bcount\b|\bx\s*\d|\d\s*x\b|\bfor\s+(?:the\s+)?(?:daily\s+)?report\b/i.test(t))
+  if(/\b(sold|sell|received|deliver(y|ed)?|transfers?|moved?|change|update|delete|remove|rename|reset|import|restore|undo|cancel|book|reserve)\b|\badd(ed)?\b|\bset\b|\bcount\b|\bwastage\b|\b(?:wasted|corked|oxidi[sz]ed|spoiled|spilled|broken|expired)\b|\bx\s*\d|\d\s*x\b|\bfor\s+(?:the\s+)?(?:daily\s+)?report\b/i.test(t))
     return [{text:VIEWONLY?'This is a view-only link. I can answer questions and show stock, codes and prices, but nothing can be changed here.':'Your account is view only. I can answer questions and show everything, but only the owner can change things. Ask the owner for edit rights if you need them.'}];
   return null;
 }
@@ -16043,6 +16046,171 @@ setTimeout(bkTick,8000); setInterval(bkTick,60000);
 /* ===== Sidekick 156 (rule 18): "for report" lines, favourite stars and the Daily Report. A report line NEVER changes stock. ===== */
 var REPK={'86':'86','85':'85','dont':'Do not push','push':'Push','limit':'Limit'};
 function repKey(s){return String(s||'').toLowerCase().replace(/[^a-z0-9à-ɏ]+/g,' ').trim();}
+/* ---------- WASTAGE (Sidekick 174) ---------- */
+/* d: 0 = never taken from stock (record only), 1 = always taken from stock, 2 = Sofia asks */
+var WS_R=[
+ {k:'corked',l:'Corked',d:0,re:/\b(?:cork(?:ed)?|kork(?:lu)?|cork\s*taint)\b/i},
+ {k:'oxidised',l:'Oxidised',d:0,re:/\boxidi[sz](?:ed|ation|e)\b/i},
+ {k:'expired',l:'Expired',d:0,re:/\bexpir(?:ed|y)\b|\bout\s+of\s+date\b/i},
+ {k:'spoiled',l:'Spoiled',d:1,re:/\b(?:spoil(?:ed|t|age)?|gone\s+off)\b/i},
+ {k:'flat',l:'Flat',d:1,re:/\bflat\b/i},
+ {k:'broken',l:'Broken',d:1,re:/\b(?:broke|broken|breakage|dropped|smashed)\b/i},
+ {k:'spilled',l:'Spilled',d:1,re:/\bspill(?:ed|t)?\b/i},
+ {k:'guest',l:'Guest return',d:2,re:/\bguest\s+return(?:ed|s)?\b|\bsent\s+back\b/i},
+ {k:'staff',l:'Staff tasting / training',d:2,re:/\bstaff\s+(?:tasting|training)\b/i},
+ {k:'other',l:'Other',d:2,re:/\bother\b/i}
+];
+var WS_WEAK=/\b(?:tasting|training)\b/i, WS_WORD=/\b(?:wastage|wasted|waste|waistage|westage|foliage)\b/i;
+function wsR(k){return WS_R.filter(function(r){return r.k===k;})[0]||null;}
+var WS_UNITS={ml:'ml',cl:'cl',l:'l',lt:'l',ltr:'l',litre:'l',litres:'l',liter:'l',liters:'l',kg:'kg',kgs:'kg',g:'g',gr:'g',gm:'g',gram:'g',grams:'g',mg:'mg',bottle:'bottle',bottles:'bottle',btl:'bottle',btls:'bottle',bt:'bottle',glass:'glass',glasses:'glass',gl:'glass',gls:'glass',pc:'pcs',pcs:'pcs',piece:'pcs',pieces:'pcs',portion:'pcs',portions:'pcs'};
+function wsIs(text){
+  var t=String(text||'').trim(); if(!t||t.length>300||/\?\s*$/.test(t))return false;
+  if(/^\s*(?:show|how|what|which|why|when|who|list|report|summary|order|book|transfer|sold|sell|add|received?|delivery|undo|cancel|help|open|count|wine\s*list|daily)\b/i.test(t))return false;
+  if(/\b(?:for\s+(?:the\s+)?(?:daily\s+)?report|sold|received|delivered|transfer)\b/i.test(t))return false;
+  var strong=WS_R.some(function(r){return r.k!=='other'&&r.re.test(t);})||WS_WORD.test(t);
+  return strong;
+}
+function wsLine(c,raw,defWhy){
+  var t=String(raw).replace(/^[\s•*]+/,'').replace(/^-\s+/,'').trim(), why=null, i;
+  for(i=0;i<WS_R.length;i++){var R=WS_R[i]; if(R.k==='other'&&!WS_WORD.test(t))continue; var m=t.match(R.re); if(m){why=R.k; t=t.replace(m[0],' '); break;}}
+  if(!why&&WS_WORD.test(t)&&WS_WEAK.test(t)){why='staff'; t=t.replace(WS_WEAK,' ');}
+  t=t.replace(WS_WORD,' ').replace(/\b(?:reason|due\s+to|because)\b/ig,' ');
+  var um='ml|cl|ltr|litres?|liters?|lt|l|kgs?|g|gr|grams?|gm|mg|bottles?|btls?|btl|bt|glass(?:es)?|gls|gl|pcs?|pieces?|portions?';
+  var re=new RegExp('(^|[\\s\\-\\u2013:,x\\u00d7(])(\\d+(?:[.,]\\d+)?)\\s*('+um+')?(?=$|[\\s\\-\\u2013:,.)])','ig'), cand=[], mm;
+  while((mm=re.exec(t))){cand.push({i:mm.index,len:mm[0].length,lead:mm[1],v:parseFloat(mm[2].replace(',','.')),u:mm[3]?WS_UNITS[mm[3].toLowerCase()]:null,raw:mm[2]});}
+  cand=cand.filter(function(x){return String(x.raw).replace(/\D/g,'').length<5;});
+  var nonSize=cand.filter(function(x){return !(x.u==='ml'&&[187,200,375,500,750,1500,3000].indexOf(x.v)>-1&&cand.length>1);});
+  if(nonSize.length)cand=nonSize;
+  var noYear=cand.filter(function(x){return !(!x.u&&/^(19|20)\d\d$/.test(x.raw)&&cand.length>1);}); if(noYear.length)cand=noYear;
+  var ch=cand.filter(function(x){return /[x×]$/i.test(x.lead);})[0]||cand.filter(function(x){return x.u;})[0]||cand[cand.length-1], qty=1, unit=null;
+  if(ch){qty=ch.v; unit=ch.u; t=t.slice(0,ch.i)+' '+t.slice(ch.i+ch.len-0).replace(/^\s*/,' ');}
+  var name=t.replace(/(^|\s)[x×](?=\s|$)/ig,' ').replace(/\s+/g,' ').replace(/^[\s\-–:,.]+|[\s\-–:,.]+$/g,'').trim();
+  if(!/[a-z0-9]/i.test(name))return defWhy!==undefined&&!ch?{why:why,only:true}:null;
+  return {name:name,qty:qty,unit:unit,why:why||defWhy||null};
+}
+function wsParse(c,text){
+  var lines=String(text).split(/\n+/).map(function(x){return x.trim();}).filter(Boolean), defWhy=null, out=[];
+  lines.forEach(function(l){var p=wsLine(c,l); if(p&&p.only){if(p.why)defWhy=p.why; return;} });
+  lines.forEach(function(l){var p=wsLine(c,l,defWhy); if(p&&!p.only)out.push(p);});
+  out=out.slice(0,12).map(function(p){
+    var it=null, opts=null, free=false;
+    var u=p.unit; if(c&&c.inv&&c.inv.length&&(!u||u==='bottle'||u==='glass')){var ms=[]; try{ms=resolve(c.inv,p.name);}catch(e){} if(ms.length===1)it=ms[0]; else if(ms.length>1)opts=ms.slice(0,6).map(function(i){return {sid:i.id,name:i.name,code:i.code||''};});}
+    return {name:it?it.name:p.name.replace(/^./,function(x){return x.toUpperCase();}),sid:it?it.id:'',code:it&&it.code?it.code:'',qty:p.qty,unit:u||(it||opts?'bottle':'pcs'),why:p.why,take:null,opts:opts};
+  });
+  return out.length?out:null;
+}
+function wsInfo(c,L){
+  var it=L.sid?(c.inv||[]).filter(function(i){return i.id===L.sid;})[0]:null, R=wsR(L.why), can=!!it&&(L.unit==='bottle'||L.unit==='glass');
+  var r={it:it,can:can,R:R,ok:true,take:false,note:''};
+  if(L.opts){r.ok=false; r.note='Which wine is it?'; return r;}
+  if(!R){r.ok=false; r.note='Choose the reason.'; return r;}
+  if(!can){r.note=it?'Recorded only (use bottles or glasses to take it out of stock).':'Not in the stock list, so recorded only.'; return r;}
+  if(R.d===0){r.note='Stock stays the same. Recorded only.'; return r;}
+  if(R.d===1){r.take=true; r.note='Will be taken out of stock.'; return r;}
+  if(L.take==null){r.ok=false; r.note='Take it out of stock?'; return r;}
+  r.take=!!L.take; r.note=r.take?'Will be taken out of stock.':'Stock stays the same. Recorded only.'; return r;
+}
+function wsHandle(a,c,id,text){
+  if(id==='admin'||!c||!wsIs(text))return null;
+  var L=wsParse(c,text); if(!L)return null;
+  return [{text:'Please check this wastage before I save it.',ws:{state:'ask',lines:L}}];
+}
+function wsApply(a,c,id,w){
+  var saved=0, took=0, notes=[];
+  w.lines.forEach(function(L){
+    var f=wsInfo(c,L); if(!f.ok)return; var take=f.take;
+    if(take&&f.it){
+      var ref=f.it.code||f.it.name, before=JSON.stringify(c.inv);
+      try{doChange0(a,c,'Wasted '+num(L.qty)+' '+(L.unit==='glass'?'glasses ':'')+ref,'sub');}catch(e){}
+      if(JSON.stringify(c.inv)===before){take=false; notes.push(f.it.name+': stock was not changed (no count yet or not enough).');}
+      else took++;
+    }
+    c.waste=Array.isArray(c.waste)?c.waste:[]; c.waste.push({id:uid(),ts:Date.now(),date:tdy(),name:L.name,sid:L.sid||'',code:L.code||'',qty:L.qty,unit:L.unit,why:L.why,take:take}); saved++;
+  });
+  if(c.waste&&c.waste.length>3000)c.waste=c.waste.slice(-3000);
+  c.rev=Date.now(); return {saved:saved,took:took,notes:notes};
+}
+function wsLineName(L){return L.name+' · '+num(L.qty)+' '+(L.unit==='pcs'?(L.qty===1?'piece':'pieces'):L.unit==='bottle'?(L.qty===1?'bottle':'bottles'):L.unit==='glass'?(L.qty===1?'glass':'glasses'):L.unit);}
+function wsChip(label,on,fn){var b=el('button',null,label); b.type='button'; b.style.cssText='border:1.5px solid '+(on?'#0b6b5c':'var(--line)')+';background:'+(on?'#0b6b5c':'transparent')+';color:'+(on?'#fff':'inherit')+';border-radius:99px;font:inherit;font-size:12.5px;font-weight:700;padding:5px 11px;cursor:pointer;min-height:32px'; b.addEventListener('click',fn); return b;}
+function wsBtns(d,m){
+  var id=cur, c=S.chats[id], a=byId[id], w=m.ws; if(!c||!w)return;
+  if(w.state!=='ask'){d.appendChild(Object.assign(el('small',null,w.state==='done'?'Saved.':'Cancelled.'),{style:'display:block;margin-top:6px'})); return;}
+  var box=el('div'); box.style.margin='8px 0 2px'; var allOk=true;
+  w.lines.forEach(function(L,i){
+    var f=wsInfo(c,L); if(!f.ok)allOk=false;
+    var row=el('div'); row.style.cssText='padding:8px 0;border-top:1px solid var(--line)';
+    var hd=el('div'); hd.style.cssText='display:flex;align-items:center;gap:8px'; hd.appendChild(Object.assign(el('b',null,wsLineName(L)),{style:'flex:1;min-width:0;font-size:14px'})); hd.appendChild(repX('Remove '+L.name,function(){w.lines.splice(i,1); if(!w.lines.length)w.state='cancel'; save(); refreshChat(id);})); row.appendChild(hd);
+    if(L.opts){var og=el('div'); og.style.cssText='display:flex;flex-wrap:wrap;gap:6px;margin-top:6px'; L.opts.forEach(function(o){og.appendChild(wsChip(o.name+(o.code?' ('+o.code+')':''),false,function(){L.sid=o.sid; L.code=o.code; L.name=o.name; L.opts=null; save(); refreshChat(id);}));}); row.appendChild(og);}
+    var rg=el('div'); rg.style.cssText='display:flex;flex-wrap:wrap;gap:6px;margin-top:6px'; WS_R.forEach(function(R){rg.appendChild(wsChip(R.l,L.why===R.k,function(){L.why=R.k; if(R.d!==2)L.take=null; save(); refreshChat(id);}));}); row.appendChild(rg);
+    if(f.R&&f.R.d===2&&f.can&&!L.opts){var tg=el('div'); tg.style.cssText='display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;align-items:center'; tg.appendChild(Object.assign(el('small',null,'Take it out of stock?'),{style:'font-weight:700'})); tg.appendChild(wsChip('Yes, take out',L.take===true,function(){L.take=true; save(); refreshChat(id);})); tg.appendChild(wsChip('No, record only',L.take===false,function(){L.take=false; save(); refreshChat(id);})); row.appendChild(tg);}
+    else row.appendChild(Object.assign(el('small',null,f.note),{style:'display:block;margin-top:5px;color:'+(f.ok?'var(--muted)':'#b7791f')}));
+    box.appendChild(row);
+  });
+  d.appendChild(box);
+  var b=el('div','btns'); var sv=mkBtn(allOk?'Save wastage':'Choose the missing parts first','',function(){
+    if(w.state!=='ask'||!allOk)return; var r=wsApply(a,c,id,w); w.state='done';
+    push(id,{from:'bot',text:'Wastage saved: '+r.saved+(r.saved===1?' line':' lines')+(r.took?', '+r.took+' taken out of stock.':'. Stock not changed.')+(r.notes.length?'\n'+r.notes.join('\n'):'')}); save(); refreshChat(id);});
+  if(!allOk){sv.disabled=true; sv.style.opacity='.55';} b.appendChild(sv);
+  b.appendChild(mkBtn('Cancel','ghost',function(){if(w.state!=='ask')return; w.state='cancel'; save(); refreshChat(id);})); d.appendChild(b);
+}
+var WSM='';
+function wsMonthRows(c,ym){return (c.waste||[]).filter(function(x){return String(x.date||'').slice(0,7)===ym;}).sort(function(p,q){return (p.take?1:0)-(q.take?1:0)||String(p.date)<String(q.date)?-1:1;});}
+function wsHead(){return ['Date','Stock code','Item','Quantity','Reason','Stock'];}
+function wsRowData(x){var R=wsR(x.why); return [dmyShort(x.date),x.code||'',x.name,num(x.qty)+' '+x.unit,R?R.l:x.why,x.take?'Taken from stock':'Not taken from stock'];}
+function wsMonthLabel(ym){var m=['January','February','March','April','May','June','July','August','September','October','November','December']; return m[parseInt(ym.slice(5,7),10)-1]+' '+ym.slice(0,4);}
+function wsExport(c,ym,kind){
+  var rows=wsMonthRows(c,ym); if(!rows.length){toast('No wastage in '+wsMonthLabel(ym)+'.'); return;}
+  var no=rows.filter(function(x){return !x.take;}), yes=rows.filter(function(x){return x.take;});
+  if(kind==='pdf'){
+    var h='<p>'+esc(wsMonthLabel(ym))+' · '+rows.length+' lines. Writing a wastage line never changes stock by itself.</p>';
+    h+='<h2>Not taken from stock ('+no.length+')</h2>'+(no.length?tbl(wsHead(),no.map(wsRowData),[3]):'<p>None.</p>');
+    h+='<h2>Taken from stock ('+yes.length+')</h2>'+(yes.length?tbl(wsHead(),yes.map(wsRowData),[3]):'<p>None.</p>');
+    printDoc('Wastage '+wsMonthLabel(ym),h,'Wastage '+ym); return;
+  }
+  var t=[wsHead()].concat(no.map(wsRowData)).concat(yes.length&&no.length?[['','','','','','']]:[]).concat(yes.map(wsRowData));
+  saveFile('Wastage_'+ym+'.xlsx',new Blob([celXlsx([{name:'Wastage',rows:t,w:[12,13,46,16,26,22]}])],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+}
+MODS.wastage={any:1,title:'Wastage',render:function(id,sub,box){
+  var c=S.chats[id]; c.waste=Array.isArray(c.waste)?c.waste:[]; if(!WSM)WSM=tdy().slice(0,7);
+  var ym=WSM, rows=wsMonthRows(c,ym), nav=el('div','card'); nav.style.cssText+=';display:flex;align-items:center;gap:8px';
+  function shift(n){var y=parseInt(ym.slice(0,4),10), m=parseInt(ym.slice(5,7),10)-1+n; y+=Math.floor(m/12); m=((m%12)+12)%12; WSM=y+'-'+pad2(m+1); renderMod();}
+  var pv=mkBtn('‹','ghost sm',function(){shift(-1);}), nx=mkBtn('›','ghost sm',function(){shift(1);}); pv.setAttribute('aria-label','Earlier month'); nx.setAttribute('aria-label','Later month');
+  nav.appendChild(pv); nav.appendChild(Object.assign(el('b',null,wsMonthLabel(ym)),{style:'flex:1;text-align:center;font-size:16px'})); nav.appendChild(nx); box.appendChild(nav);
+  var cnt={}; rows.forEach(function(x){cnt[x.why]=(cnt[x.why]||0)+1;});
+  var sm=el('div','card'); sm.appendChild(Object.assign(el('b',null,rows.length+(rows.length===1?' line':' lines')),{style:'font-size:18px;display:block'}));
+  sm.appendChild(Object.assign(el('small',null,rows.length?WS_R.filter(function(R){return cnt[R.k];}).map(function(R){return R.l+' '+cnt[R.k];}).join(' · '):'Nothing written this month.'),{style:'color:var(--muted)'})); box.appendChild(sm);
+  box.appendChild(Object.assign(el('div',null,'Type it in the chat, for example “Opus One 1 corked”, “Dom Perignon 2 flat”, “sugar 15 gram spilled”, “wastage milk 2 litre spoiled”. Corked, oxidised and expired are only recorded. Spoiled, flat, broken and spilled are taken out of stock. For the rest I ask.'),{style:'font-size:12px;color:var(--muted);margin:10px 4px'}));
+  var cd=el('div','card'); cd.style.cssText+=';padding:0;overflow:hidden'; rows.slice().reverse().forEach(function(x,i){
+    var r=el('div'); r.style.cssText='display:flex;align-items:center;gap:10px;padding:11px 14px;'+(i?'border-top:1px solid var(--line)':''); var mid=el('div'); mid.style.cssText='flex:1;min-width:0';
+    mid.appendChild(Object.assign(el('b',null,x.name),{style:'display:block;font-size:14px'})); var R=wsR(x.why); mid.appendChild(Object.assign(el('small',null,dmyShort(x.date)+' · '+num(x.qty)+' '+x.unit+' · '+(R?R.l:x.why)),{style:'color:var(--muted)'})); r.appendChild(mid);
+    r.appendChild(Object.assign(el('span',null,x.take?'Taken from stock':'Not taken'),{style:'font-size:11.5px;font-weight:800;border-radius:99px;padding:3px 9px;flex:none;'+(x.take?'background:#fde8e4;color:#9b2c1f':'background:#eef1f0;color:#55657f')}));
+    if(!(CRO||VIEWONLY))r.appendChild(repX('Remove this line',function(){mmAsk('Remove this wastage line? Only the record is removed. Stock is not changed.','Remove','Keep',function(){var k=c.waste.indexOf(x); if(k>-1)c.waste.splice(k,1); c.rev=Date.now(); save(); renderMod();});}));
+    cd.appendChild(r);}); if(rows.length)box.appendChild(cd);
+  fabSet([{l:'Export',i:'exp',t:'Export',x:[{l:'PDF',s:'Month-end list',i:'doc',f:function(){wsExport(c,ym,'pdf');}},{l:'Excel',s:'Month-end list',i:'xls',f:function(){wsExport(c,ym,'xlsx');}}]}]);
+}};
+/* Matching report of a finished count: only the lines that differ, with wastage, Micros match and a free comment column */
+function cnMatchRows(c,r,sn){
+  var mc=mcStore(r), prev=0; (mc.reps||[]).forEach(function(p){if(p.t<sn.t&&p.t>prev)prev=p.t;}); if(!prev)prev=sn.t-40*864e5;
+  var W=(c.waste||[]).filter(function(w){return w.ts>prev&&w.ts<=sn.t+864e5;}), out=[];
+  sn.all.forEach(function(x){
+    if(x.q==null||x.e==null)return; var d=Math.round((x.q-x.e)*100)/100; if(!d)return;
+    var it=(c.inv||[]).filter(function(i){return (x.c&&String(i.code)===x.c)||i.name===x.n||(i.sheet&&i.sheet===x.n);})[0];
+    var ws=W.filter(function(w){return it&&((w.sid&&w.sid===it.id)||(w.code&&String(w.code)===String(it.code)));}).map(function(w){var R=wsR(w.why); return (R?R.l:w.why)+' '+num(w.qty)+(w.unit==='glass'?' gl':'')+(w.take?' (taken from stock)':' (not taken from stock)');});
+    var mx=it?celMicros(c,it):null, ok=!!(mx&&(mx.bt.some(function(p){return p[1];})||mx.gl.some(function(p){return p[1];})||mx.codes.length));
+    out.push({c:x.c,n:x.n,e:x.e,q:x.q,d:d,w:ws.join('; '),m:ok?'Matched':'Unmatched'});
+  });
+  return out.sort(function(p,q){return foldS(p.n)<foldS(q.n)?-1:1;});
+}
+var CN_MH=['Stock code','Stock name','Should be','Counted','±','Wastage','Match','Comment'];
+function cnMatchRowData(x){return [x.c,x.n,cnFmt(x.e),cnFmt(x.q),(x.d>0?'+':'')+cnFmt(x.d),x.w,x.m,''];}
+function cnMatchPdf(c,r,sn){
+  var R=cnMatchRows(c,r,sn);
+  printDoc('Matching '+dmyShort(sn.date),'<p>'+esc(dmyShort(sn.date))+' · '+R.length+' lines where the count is different from stock. Stock numbers were not changed. Write notes in the Comment column.</p>'+(R.length?tbl(CN_MH,R.map(cnMatchRowData),[2,3,4]):'<p>Every counted wine matches stock.</p>'),'Matching '+sn.date);
+}
+function cnMatchXlsx(c,r,sn){
+  var R=cnMatchRows(c,r,sn); if(!R.length){toast('Every counted wine matches stock. Nothing to export.'); return;}
+  saveFile('Matching_'+sn.date+'.xlsx',new Blob([celXlsx([{name:'Matching',rows:[CN_MH].concat(R.map(function(x){return [x.c,x.n,x.e,x.q,x.d,x.w,x.m,''];})),w:[13,48,10,10,8,52,12,44]}])],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+}
 function repList(c){if(!Array.isArray(c.rep))c.rep=[]; return c.rep;}
 function repKindOf(s){
   var m; s=String(s||'').trim().toLowerCase();
@@ -16285,7 +16453,7 @@ A.forEach(function(x){kbLoad(x.id).then(function(){kbResumeAll(x.id); kbBarUpdat
 kbLoad('lib').then(function(){kbResumeAll('lib'); kbBarUpdate(); if(libId==='lib'&&!$('libView').hidden)renderLib('lib');});
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'){A.forEach(function(x){kbResumeAll(x.id);}); kbWake(); kbBarUpdate();}});
 setTimeout(bkNag,6000);
-if(window.__DB_TEST__)window.__DB_TEST__({mcStore:mcStore,mcUnits:mcUnits,celU:celU,celCap:celCap,wlFind:wlFind,WL26:WL26,CELLAY:CELLAY,rsSeat:rsSeat,rsvCheck:rsvCheck,saveFile:saveFile,shareOut:shareOut,seatFull:seatFull,fsV:fsV,fsRender:fsRender,setUnlock:function(v){rsUnlock=v;},pzAttach:pzAttach,repParse:repParse,repHandle:repHandle,repApply:repApply,repFavSet:repFavSet,rpData:rpData,rpLayout:rpLayout,rpPdf:rpPdf,rpHtml:rpHtml,bkAuto:bkAuto,bkSt:bkSt,bkHealth:bkHealth,reqPull:reqPull,reqMineSync:reqMineSync,reqList:reqList,reqDecide:reqDecide,reqAsk:reqAsk,mxFix26:mxFix26,shareMake:shareMake,cloudSignIn:cloudSignIn,cloudSync:cloudSync,save:save,shareLive:shareLive,shareFetch:shareFetch,cmGet:cmGet,emDoc:emDoc,emPdf:emPdf,emPull:emPull,emMenu:emMenu,emPick:emPick,cmPrice:cmPrice,emExport:emExport,emHas:emHas,wlPdf:wlPdf,wlHtml:wlHtml,wlCmd:wlCmd,wlRows:wlRows,wlOpt:wlOpt,sendPhoto:sendPhoto,send:send,getSample:getSample,beginDraft:beginDraft,dsave:dsave,getDraft:function(){return draft;},KEY:KEY,wineEditSheet:wineEditSheet,celDiffs:celDiffs,photoFollow:photoFollow,PHPEND:PHPEND,push:push,save:save,modGo:modGo,mcRows:mcRows,celOutIt:celOutIt,celIn:celIn,celLocs:celLocs,celApply:celApply,renderSettings:renderSettings,renderInfo:renderInfo,celStore:celStore,celShFree:celShFree,celWineFree:celWineFree,celShTot:celShTot,SS:function(){return S;},kbBest:kbBest,kbClean:kbClean,kbBuild:kbBuild,studySend:studySend,rsPlan:rsPlan,tbDim:tbDim,tbShape:tbShape,tbMerge:tbMerge,tbSnap:tbSnap,tbSplit:tbSplit,wineAny:wineAny,mxInit:mxInit,mxLearn:mxLearn,wineOpen:wineOpen,photoOrOcr:photoOrOcr,gqCount:gqCount,kbSlot:kbSlot,libAll:libAll,renderLib:renderLib,libPicker:libPicker,kbShare:kbShare,celInvTotals:celInvTotals,stkPdfRes:stkPdfRes,stkReportRes:stkReportRes,bkStatus:bkStatus,openBackup:openBackup,packData:packData,unpackData:unpackData,applyPacked:applyPacked,bkNag:bkNag,todoPoke:todoPoke,save:save,barPlan:barPlan,celSale:celSale,wineOpen:wineOpen,chgLoad:chgLoad,openSettings:openSettings,chgStore:chgStore,chgDiff:chgDiff,stkRows:stkRows,stkCounts:stkCounts,stkParse:stkParse,stkApplyImport:stkApplyImport,stkAccept:stkAccept,stkSheets:stkSheets,stkStore:stkStore,celParseCsv:celParseCsv,celStore:celStore,celParseRows:celParseRows,celParseCsv:celParseCsv,celApplyImport:celApplyImport,celRows:celRows,celXlsx:celXlsx,celCollect:celCollect,celApply:celApply,celSwap:celSwap,rtSeed:rtSeed,evMenuItems:evMenuItems,evFind:evFind,evAddDish:evAddDish,rtGridArr:rtGridArr,rtXlsx:rtXlsx,rtDiff:rtDiff,rtPages:rtPages,rtGrid:rtGrid,rtParseGrid:rtParseGrid,rtHandle:rtHandle,rtApplyImport:rtApplyImport,fpImportBuf:fpImportBuf,fpPut:fpPut,fpPlan:fpPlan,fpHandle:fpHandle,fpTablesOf:fpTablesOf,getS:function(){return S;},cmGet:cmGet,fileRoute:fileRoute,costRefresh:costRefresh,pbL:pbL,pbSearch:pbSearch,cmRecipeSheets:cmRecipeSheets,cmDishCost:cmDishCost,pcTeam:pcTeam,cxList:cxList,pbSet:pbSet,cmTouch:cmTouch,emMenu:emMenu,emPick:emPick,emCount:emCount,emPages:emPages,emDoc:emDoc,emOpenDiff:emOpenDiff,emApply:emApply,emTeam:emTeam,emCmd:emCmd,evIntentRx:evIntentRx,save:save,send:send,openChat:openChat,teamFlow:teamFlow,foreignGuard:foreignGuard,kbDetail:kbDetail,baseApply:baseApply,BASE:BASE,kbAdd:kbAdd,kbEnqueue:kbEnqueue,kbSearch:kbSearch,kbLoad:kbLoad,kbRemove:kbRemove,kbCloze:kbCloze,kbSlot:kbSlot,kbAnswer:kbAnswer,readAny:readAny,exportRows:exportRows,xlsxBuild:xlsxBuild,pdfBuild:pdfBuild,csvBuild:csvBuild,handleExport:handleExport,exportStock:exportStock,needsRules:needsRules,buildPrompt:buildPrompt,teamSpeakersFor:teamSpeakersFor,dataBlock:dataBlock,stockRows:stockRows,parseCount:parseCount,splitCount:splitCount,idfWeights:idfWeights,rankMatches:rankMatches,aliasSet:aliasSet,handleMatches:handleMatches,respond:respond,respondTeam:respondTeam,parseList:parseList,applyList:applyList,avatarSVG:avatarSVG,glassCard:glassCard,parseMenuText:parseMenuText,looksMenu:looksMenu,autoMatch:autoMatch,searchPool:searchPool,scoreName:scoreName,sendGlassEdit:sendGlassEdit,guessType:guessType,getS:function(){return S;},A:A});
+if(window.__DB_TEST__)window.__DB_TEST__({wsParse:wsParse,wsHandle:wsHandle,wsApply:wsApply,wsInfo:wsInfo,cnMatchRows:cnMatchRows,respond:respond,mcStore:mcStore,mcUnits:mcUnits,celU:celU,celCap:celCap,wlFind:wlFind,WL26:WL26,CELLAY:CELLAY,rsSeat:rsSeat,rsvCheck:rsvCheck,saveFile:saveFile,shareOut:shareOut,seatFull:seatFull,fsV:fsV,fsRender:fsRender,setUnlock:function(v){rsUnlock=v;},pzAttach:pzAttach,repParse:repParse,repHandle:repHandle,repApply:repApply,repFavSet:repFavSet,rpData:rpData,rpLayout:rpLayout,rpPdf:rpPdf,rpHtml:rpHtml,bkAuto:bkAuto,bkSt:bkSt,bkHealth:bkHealth,reqPull:reqPull,reqMineSync:reqMineSync,reqList:reqList,reqDecide:reqDecide,reqAsk:reqAsk,mxFix26:mxFix26,shareMake:shareMake,cloudSignIn:cloudSignIn,cloudSync:cloudSync,save:save,shareLive:shareLive,shareFetch:shareFetch,cmGet:cmGet,emDoc:emDoc,emPdf:emPdf,emPull:emPull,emMenu:emMenu,emPick:emPick,cmPrice:cmPrice,emExport:emExport,emHas:emHas,wlPdf:wlPdf,wlHtml:wlHtml,wlCmd:wlCmd,wlRows:wlRows,wlOpt:wlOpt,sendPhoto:sendPhoto,send:send,getSample:getSample,beginDraft:beginDraft,dsave:dsave,getDraft:function(){return draft;},KEY:KEY,wineEditSheet:wineEditSheet,celDiffs:celDiffs,photoFollow:photoFollow,PHPEND:PHPEND,push:push,save:save,modGo:modGo,mcRows:mcRows,celOutIt:celOutIt,celIn:celIn,celLocs:celLocs,celApply:celApply,renderSettings:renderSettings,renderInfo:renderInfo,celStore:celStore,celShFree:celShFree,celWineFree:celWineFree,celShTot:celShTot,SS:function(){return S;},kbBest:kbBest,kbClean:kbClean,kbBuild:kbBuild,studySend:studySend,rsPlan:rsPlan,tbDim:tbDim,tbShape:tbShape,tbMerge:tbMerge,tbSnap:tbSnap,tbSplit:tbSplit,wineAny:wineAny,mxInit:mxInit,mxLearn:mxLearn,wineOpen:wineOpen,photoOrOcr:photoOrOcr,gqCount:gqCount,kbSlot:kbSlot,libAll:libAll,renderLib:renderLib,libPicker:libPicker,kbShare:kbShare,celInvTotals:celInvTotals,stkPdfRes:stkPdfRes,stkReportRes:stkReportRes,bkStatus:bkStatus,openBackup:openBackup,packData:packData,unpackData:unpackData,applyPacked:applyPacked,bkNag:bkNag,todoPoke:todoPoke,save:save,barPlan:barPlan,celSale:celSale,wineOpen:wineOpen,chgLoad:chgLoad,openSettings:openSettings,chgStore:chgStore,chgDiff:chgDiff,stkRows:stkRows,stkCounts:stkCounts,stkParse:stkParse,stkApplyImport:stkApplyImport,stkAccept:stkAccept,stkSheets:stkSheets,stkStore:stkStore,celParseCsv:celParseCsv,celStore:celStore,celParseRows:celParseRows,celParseCsv:celParseCsv,celApplyImport:celApplyImport,celRows:celRows,celXlsx:celXlsx,celCollect:celCollect,celApply:celApply,celSwap:celSwap,rtSeed:rtSeed,evMenuItems:evMenuItems,evFind:evFind,evAddDish:evAddDish,rtGridArr:rtGridArr,rtXlsx:rtXlsx,rtDiff:rtDiff,rtPages:rtPages,rtGrid:rtGrid,rtParseGrid:rtParseGrid,rtHandle:rtHandle,rtApplyImport:rtApplyImport,fpImportBuf:fpImportBuf,fpPut:fpPut,fpPlan:fpPlan,fpHandle:fpHandle,fpTablesOf:fpTablesOf,getS:function(){return S;},cmGet:cmGet,fileRoute:fileRoute,costRefresh:costRefresh,pbL:pbL,pbSearch:pbSearch,cmRecipeSheets:cmRecipeSheets,cmDishCost:cmDishCost,pcTeam:pcTeam,cxList:cxList,pbSet:pbSet,cmTouch:cmTouch,emMenu:emMenu,emPick:emPick,emCount:emCount,emPages:emPages,emDoc:emDoc,emOpenDiff:emOpenDiff,emApply:emApply,emTeam:emTeam,emCmd:emCmd,evIntentRx:evIntentRx,save:save,send:send,openChat:openChat,teamFlow:teamFlow,foreignGuard:foreignGuard,kbDetail:kbDetail,baseApply:baseApply,BASE:BASE,kbAdd:kbAdd,kbEnqueue:kbEnqueue,kbSearch:kbSearch,kbLoad:kbLoad,kbRemove:kbRemove,kbCloze:kbCloze,kbSlot:kbSlot,kbAnswer:kbAnswer,readAny:readAny,exportRows:exportRows,xlsxBuild:xlsxBuild,pdfBuild:pdfBuild,csvBuild:csvBuild,handleExport:handleExport,exportStock:exportStock,needsRules:needsRules,buildPrompt:buildPrompt,teamSpeakersFor:teamSpeakersFor,dataBlock:dataBlock,stockRows:stockRows,parseCount:parseCount,splitCount:splitCount,idfWeights:idfWeights,rankMatches:rankMatches,aliasSet:aliasSet,handleMatches:handleMatches,respond:respond,respondTeam:respondTeam,parseList:parseList,applyList:applyList,avatarSVG:avatarSVG,glassCard:glassCard,parseMenuText:parseMenuText,looksMenu:looksMenu,autoMatch:autoMatch,searchPool:searchPool,scoreName:scoreName,sendGlassEdit:sendGlassEdit,guessType:guessType,getS:function(){return S;},A:A});
 })();
 </script>
 

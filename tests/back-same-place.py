@@ -11,7 +11,7 @@ with sync_playwright() as p:
       u.sh[0].w=c.inv.slice(0,30).map((i,k)=>({id:'w'+k,wid:i.id,n:i.name,q:null})); return u.id}""")
     pg.evaluate("(u)=>{location.hash='sofia-counting-c'+u}",uid_); pg.wait_for_timeout(600)
     ins=pg.query_selector_all('#modPg input'); assert len(ins)>=25, len(ins)
-    ins[2].fill('7'); pg.wait_for_timeout(300)
+    ins[2].fill('7'); pg.evaluate("()=>{document.activeElement&&document.activeElement.blur()}"); pg.wait_for_timeout(600)
     pg.evaluate("()=>{document.getElementById('modPg').scrollTop=99999}"); pg.wait_for_timeout(200)
     y=pg.evaluate("()=>document.getElementById('modPg').scrollTop"); assert y>50, y
     pg.evaluate("()=>{location.hash='sofia-counting-res'}"); pg.wait_for_timeout(600)
