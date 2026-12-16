@@ -6433,7 +6433,7 @@ try{setTimeout(function(){snapNow('Opened the app');},6000); document.addEventLi
   document.addEventListener('click',function(e){if(Date.now()<swallow){e.stopPropagation(); e.preventDefault();}},true);
   document.addEventListener('contextmenu',function(e){if(e.target&&e.target.closest&&!e.target.closest('input,textarea,[contenteditable],.msgs,.msg')){if(Date.now()<swallow+600)e.preventDefault();}});
 })();
-var APPVER='Sidekick 167'; try{themeApply();}catch(e){}
+var APPVER='Sidekick 168'; try{themeApply();}catch(e){}
 var KEYNAME='dutybuddy.apikey', inClaude=false;
 function storedKey(){try{return localStorage.getItem(KEYNAME)||'';}catch(e){return '';}}
 function keyOn(){try{return localStorage.getItem('dutybuddy.keyoff')!=='1';}catch(e){return true;}}
@@ -14071,11 +14071,11 @@ function rtPrint(c,wk){
 /* ---------- WINE CELLAR (Sofia): 8 EuroCave + 8 Swisscave, fixed shelves ---------- */
 var CEL_SC=['By the glass','New World reds','Italian reds','Burgundy whites','Other whites','Burgundy + Bordeaux','World reds','Red glass + out of stock'];
 var CEL_ESH={e4:13,e5:14,e6:15,e7:13,e8:15}, CEL_ECN=11, CEL_SCN=5, CEL_MAXW=7, CEL_MAXE11=15, CEL_MAXS5=12, celEditU='';
-function celCap(u,sh){if(celFlex(u))return Infinity; if(CEL_ESH[u.id])return 6; var i=u.sh.indexOf(sh); if(u.b==='e'&&i===CEL_ECN-1)return CEL_MAXE11; if(u.b==='s'&&i===CEL_SCN-1)return CEL_MAXS5; return CEL_MAXW;}
-function celMax(u,sh){return celFlex(u)?99999:(sh?celCap(u,sh):CEL_MAXW);}
+function celCap(u,sh){if(sh&&sh.cap>0)return sh.cap; if(celFlex(u))return Infinity; if(CEL_ESH[u.id])return 6; var i=u.sh.indexOf(sh); if(u.b==='e'&&i===CEL_ECN-1)return CEL_MAXE11; if(u.b==='s'&&i===CEL_SCN-1)return CEL_MAXS5; return CEL_MAXW;}
+function celMax(u,sh){return (celFlex(u)&&!(sh&&sh.cap>0))?99999:(sh?celCap(u,sh):CEL_MAXW);}
 function celEff(r,x){var v=(r.cnt&&r.cnt.cq)?r.cnt.cq[x.id]:null; return v!=null?v:(celQ(x)||0);}
 function celShTot(r,sh,skip){var s=0; sh.w.forEach(function(x){if(x!==skip)s+=celEff(r,x);}); return Math.round(s*100)/100;}
-function celShFree(u,r,sh,skip){return celFlex(u)?Infinity:Math.max(0,Math.round((celCap(u,sh)-celShTot(r,sh,skip))*100)/100);}
+function celShFree(u,r,sh,skip){return (celFlex(u)&&!(sh&&sh.cap>0))?Infinity:Math.max(0,Math.round((celCap(u,sh)-celShTot(r,sh,skip))*100)/100);}
 function celDelta(c,r,it){if(!it)return 0; var t=0; r.units.forEach(function(u){u.sh.forEach(function(sh){sh.w.forEach(function(x){if(x.wid===it.id)t+=celEff(r,x);});});}); return Math.round((t-celStockN(it))*100)/100;}
 function celDeltaEl(c,r,it){var d=celDelta(c,r,it); if(!it||!d)return null; var e=el('small',null,d>0?'+'+num(d)+' out of stock':num(d)+' vs stock'); e.style.cssText='display:inline-block;margin-top:2px;font-weight:800;font-size:11px;padding:1px 7px;border-radius:9px;background:'+(d>0?'#dcefe5':'#f6e6bd')+';color:'+(d>0?'#1f7a4d':'#7a4f06'); e.setAttribute('aria-label',d>0?num(d)+' more on shelves than in stock':num(-d)+' fewer on shelves than in stock'); return e;}
 function celWineFree(c,r,it,skipX){if(!it)return Infinity; var t=0; r.units.forEach(function(u){u.sh.forEach(function(sh){sh.w.forEach(function(x){if(x.wid===it.id&&x!==skipX)t+=celEff(r,x);});});}); return Math.max(0,Math.round((celStockN(it)-t)*100)/100);}
@@ -14295,13 +14295,14 @@ function mcUnit(c,r,key,box){
 }
 function celWall(c,r,box){
   celEditU='';
+  if(!CRO&&!VIEWONLY){var lb=mkBtn('Edit layout','ghost',function(){modGo('cellar','lay');}); lb.style.cssText='width:100%;min-height:46px;margin:0 0 10px;font-weight:800'; box.appendChild(lb);}
   var t=celTotals(r), sm=el('div','card'), row=el('div'); row.style.cssText='display:flex;gap:8px';
   [[t.units+' / '+r.units.length,'units counted'],[String(t.cnt),'bottles counted'],[String(t.nd),'differences']].forEach(function(x,i){var d=el('div'); d.style.flex='1'; d.appendChild(Object.assign(el('b',null,x[0]),{style:'font-size:20px;display:block'+(i===2&&t.nd?';color:#b7791f':'')})); d.appendChild(Object.assign(el('small',null,x[1]),{style:'color:var(--muted)'})); row.appendChild(d);}); sm.appendChild(row); box.appendChild(sm);
   if(celFindBox(c,r,box))return;
   var mb=el('button'); mb.type='button'; mb.style.cssText='display:flex;align-items:center;width:100%;text-align:left;border:1.5px solid #0b6b5c;background:#e9f5f1;border-radius:14px;padding:12px 14px;margin:12px 0 0;font:inherit;color:#14211d;cursor:pointer;min-height:58px'; var mm=el('div'); mm.style.flex='1'; mm.appendChild(Object.assign(el('b',null,'Month-end count'),{style:'display:block;font-size:15px'})); mm.appendChild(Object.assign(el('small',null,'Count every cabinet as a simple list'),{style:'color:#4f6159;font-size:12px'})); mb.appendChild(mm); mb.appendChild(Object.assign(el('span',null,'›'),{style:'font-size:20px;color:#0b6b5c'})); mb.addEventListener('click',function(){modGo('cellar','mc');}); box.appendChild(mb);
   r.units.forEach(function(u){}); celWallList(c,r,box);
   var any=Object.keys(r.cnt.sd).length, rb=mkBtn(any?'See result and update stock':'See result','',function(){modGo('cellar','res');}); rb.style.cssText='width:100%;margin-top:14px'; box.appendChild(rb);
-  box.appendChild(Object.assign(el('p',null,'Tap a unit to open its shelves. EuroCave and Swisscave shelves are fixed: 11 in each EuroCave, 5 in each Swisscave. A shelf holds 7 bottles, EuroCave shelf 11 holds 15 and Swisscave shelf 5 holds 12. Dispense fridges and the walk-in chiller can have shelves added or removed in Edit layout.'),{style:'font-size:12px;color:var(--muted);margin:10px 2px'}));
+  box.appendChild(Object.assign(el('p',null,'Tap a unit to open its shelves. A shelf holds 7 bottles, EuroCave shelf 11 holds 15 and Swisscave shelf 5 holds 12, unless you set another number. Add shelves and set how many bottles each shelf holds in Edit layout at the top. Layout never changes stock.'),{style:'font-size:12px;color:var(--muted);margin:10px 2px'}));
   celBtns(c,r,box);
   celPendBox(c,r,box);
   var xb=mkBtn('Export inventory (Excel)','',function(){celInvExport(c,r);}); xb.style.cssText='width:100%;margin-top:14px'; box.appendChild(xb);
@@ -14566,7 +14567,7 @@ function celUnit(c,r,u,box){
   function chip(t,bg,fg){var s=el('span',null,t); s.style.cssText='font-size:11px;font-weight:800;padding:2px 8px;border-radius:9px;background:'+bg+';color:'+fg; ch.appendChild(s);}
   chip(celFlex(u)?celUName(u):u.sh.length+' shelves','#e7eae8','#55657f'); if(celFlex(u))chip(u.sh.length+' shelves','#e7eae8','#55657f'); chip(p.d+' / '+p.n+' counted','#dcefe5','#1f7a4d'); if(nd)chip(nd+' diff','#f6e6bd','#7a4f06');
   var eb=mkBtn(ed?'Done':'Edit layout','ghost sm',function(){celEditU=ed?'':u.id; renderMod();}); eb.style.marginLeft='auto'; ch.appendChild(eb); hd.appendChild(ch);
-  if(ed){if(celFlex(u))fld(hd,'Name of this unit',u.title||celUName(u),function(v){u.title=v.trim()||celUName(u); save();}); fld(hd,'Contents of this unit (e.g. Italian reds)',u.name||'',function(v){u.name=v.trim(); save();}); hd.appendChild(Object.assign(el('p',null,'Hold a shelf and drop it on another shelf to swap them with their wines. Tap a shelf to rename its tag.'+(celFlex(u)?' Use the buttons below to add or remove shelves.':' Shelves cannot be added or removed.')),{style:'font-size:12px;color:var(--muted);margin:6px 0 0'}));}
+  if(ed){if(celFlex(u))fld(hd,'Name of this unit',u.title||celUName(u),function(v){u.title=v.trim()||celUName(u); save();}); fld(hd,'Contents of this unit (e.g. Italian reds)',u.name||'',function(v){u.name=v.trim(); save();}); hd.appendChild(Object.assign(el('p',null,'Hold a shelf and drop it on another shelf to swap them with their wines. Tap a shelf to rename its tag.'+(celFlex(u)?' Use the buttons below to add or remove shelves.':' Add shelves and set how many bottles a shelf holds in Edit layout at the top of the Wine cellar.')),{style:'font-size:12px;color:var(--muted);margin:6px 0 0'}));}
   var bpb=mkBtn('‹ Cellar','ghost sm',function(){location.hash=c.id?'':'' ;}); box.appendChild(hd);
   var list=el('div','card'); list.style.padding='0'; list.style.overflow='hidden';
   u.sh.forEach(function(sh,i){
@@ -14944,7 +14945,7 @@ function celImport(c){
     catch(e){toast('Could not read this file. Save it as .xlsx or .csv and try again.');}});
   fi.click();
 }
-/* ================= COUNTING (Sidekick 167) =================
+/* ================= COUNTING (Sidekick 168) =================
    A professional count page. It NEVER changes a stock number (rule 6): it only compares what was counted with the stock list.
    Reports are kept 6 months in r.mc.reps. */
 function cnRO(){return (typeof CRO!=='undefined'&&CRO)||(typeof VIEWONLY!=='undefined'&&VIEWONLY);}
@@ -15125,7 +15126,7 @@ MODS.counting={who:'sofia',title:'Counting',render:function(id,sub,box){
   if(sub&&/^c[a-z0-9]+$/.test(sub))return cnUnit(c,r,sub.slice(1),box);
   return cnHome(c,r,box);
 }};
-/* ================= REGULARS (Leo, Sidekick 167) — read only, from guest visits ================= */
+/* ================= REGULARS (Leo, Sidekick 168) — read only, from guest visits ================= */
 function rgInit(n){var p=String(n||'?').trim().split(/\s+/); return ((p[0]||'?')[0]+(p.length>1?p[p.length-1][0]:'')).toUpperCase();}
 function rgTable(g){var m={},b='',bn=0; g.visits.forEach(function(v){var t=v.table; if(!t)return; m[t]=(m[t]||0)+1; if(m[t]>bn){bn=m[t]; b=t;}}); return b;}
 MODS.regulars={who:'leo',title:'Regulars',render:function(id,sub,box){
@@ -15141,7 +15142,7 @@ MODS.regulars={who:'leo',title:'Regulars',render:function(id,sub,box){
     b.addEventListener('click',function(){location.hash=id+'-guests-'+g.id;}); cd.appendChild(b);});
   box.appendChild(cd);
 }};
-/* ================= RESERVATION CALENDAR (Hana, Sidekick 167) — read only ================= */
+/* ================= RESERVATION CALENDAR (Hana, Sidekick 168) — read only ================= */
 var rcSel='', rcMon='';
 function rcAll(c){var R=rsv(c), all=[]; R.list.forEach(function(r){all.push({d:R.date||today(),r:r});}); (R.res||[]).forEach(function(r){if(r.date)all.push({d:r.date,r:r});}); return all.filter(function(x){return x.r.status!=='cancelled'&&x.r.status!=='noshow';});}
 function rcPeak(R,list){var seats=0; R.tables.forEach(function(t){seats+=t.seats||0;}); if(!seats||!list.length)return 0; var pk=0; for(var T=660;T<1440;T+=15){var g=0; list.forEach(function(r){var s0=t2m(r.time); if(s0!=null&&s0<=T&&T<s0+rsDur(R,r.pax))g+=parseInt(r.pax,10)||0;}); if(g>pk)pk=g;} return pk/seats;}
@@ -15167,8 +15168,43 @@ MODS.rescal={who:'hana',title:'Calendar',render:function(id,sub,box){
   dc.appendChild(Object.assign(el('small',null,L.length?L.length+' bookings · '+L.reduce(function(a,r){return a+(parseInt(r.pax,10)||0);},0)+' guests · busiest '+Math.round(rcPeak(R,L)*100)+'% of seats':'No bookings.'),{style:'color:var(--muted)'}));
   L.forEach(function(r){var row=el('div'); row.style.cssText='display:flex;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:14px;margin-top:6px'; row.appendChild(Object.assign(el('b',null,r.time),{style:'width:52px'})); row.appendChild(Object.assign(el('span',null,r.name),{style:'flex:1'})); row.appendChild(el('span',null,r.pax+' pax')); dc.appendChild(row);}); box.appendChild(dc);
 }};
+/* ---------- Edit layout (Sidekick 168): cabinets, shelves, bottles per shelf. Never changes stock. ---------- */
+function celLayList(c,r,box){
+  var hd=el('div','card'); hd.appendChild(el('h3',null,'Edit layout')); hd.appendChild(Object.assign(el('div',null,'Tap a cabinet to add shelves and set how many bottles each shelf holds. Stock is never changed here.'),{style:'font-size:12.5px;color:var(--muted)'})); box.appendChild(hd);
+  var list=el('div','card'); list.style.cssText='padding:0;overflow:hidden';
+  r.units.forEach(function(u,i){
+    var b=el('button'); b.type='button'; b.style.cssText='display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:none;border:0;border-top:'+(i?'1px solid var(--line)':'0')+';padding:12px 14px;font:inherit;color:inherit;min-height:54px;cursor:pointer';
+    var m=el('div'); m.style.flex='1'; m.appendChild(Object.assign(el('b',null,celUName(u)),{style:'display:block;font-size:14px'})); m.appendChild(Object.assign(el('small',null,u.sh.length+(u.sh.length===1?' shelf':' shelves')),{style:'color:var(--muted)'})); b.appendChild(m); b.appendChild(Object.assign(el('span',null,'›'),{style:'font-size:22px;color:#9aa5a0'}));
+    b.addEventListener('click',function(){modGo('cellar','lay'+u.id);}); list.appendChild(b);});
+  box.appendChild(list);
+  var bk=mkBtn('‹ Wine cellar','ghost',function(){modGo('cellar');}); bk.style.cssText='width:100%;margin-top:10px'; box.appendChild(bk);
+}
+function celLayUnit(c,r,u,box){
+  if(!u){return celLayList(c,r,box);}
+  var hd=el('div','card'), row=el('div'); row.style.cssText='display:flex;align-items:center;gap:8px';
+  var t=el('div'); t.style.flex='1'; t.appendChild(Object.assign(el('b',null,celUName(u)+' · shelves'),{style:'display:block;font-size:15px'})); t.appendChild(Object.assign(el('small',null,'Bottles each shelf holds'),{style:'color:var(--muted)'})); row.appendChild(t);
+  row.appendChild(mkBtn('+ Add shelf','ghost sm',function(){celAddShelf(u); save(); toast('Shelf '+u.sh.length+' added. Stock was not changed.'); renderMod();})); hd.appendChild(row); box.appendChild(hd);
+  var list=el('div','card'); list.style.cssText='padding:0;overflow:hidden';
+  u.sh.forEach(function(sh,i){
+    var rw=el('div'); rw.style.cssText='display:flex;align-items:center;gap:10px;padding:10px 12px;min-height:58px;border-top:'+(i?'1px solid var(--line)':'0');
+    rw.appendChild(Object.assign(el('div',null,String(i+1)),{style:'width:26px;height:26px;border-radius:8px;background:#e8efeb;display:grid;place-items:center;font-weight:800;font-size:12px;flex:none;color:#14211d'}));
+    var mid=el('div'); mid.style.cssText='flex:1;min-width:0'; mid.appendChild(Object.assign(el('b',null,'Shelf '+(i+1)),{style:'display:block;font-size:13.5px'})); var sm=el('small',null,sh.w.length+(sh.w.length===1?' wine':' wines')+' on it'); sm.style.color='var(--muted)'; mid.appendChild(sm); rw.appendChild(mid);
+    var inp=el('input'); inp.type='text'; inp.inputMode='numeric'; inp.setAttribute('aria-label','Bottles shelf '+(i+1)+' holds'); var cap0=celCap(u,sh); inp.value=isFinite(cap0)?String(cap0):''; inp.placeholder='no limit';
+    inp.style.cssText='width:64px;height:40px;border:1.5px solid #cfd8d3;border-radius:10px;text-align:center;font:inherit;font-size:17px;font-weight:800;flex:none';
+    var tm=null;
+    function commit(){var v=inp.value.replace(/\D/g,''); if(v===''){return;} var n=Math.min(99,parseInt(v,10)); if(!(n>0))return; if(sh.cap===n)return; sh.cap=n; save(); inp.style.borderColor='#1f7a4d'; inp.style.background='#dcefe5'; clearTimeout(tm); tm=setTimeout(function(){toast('Layout saved. Stock was not changed.');},500);}
+    inp.addEventListener('input',function(){var d=inp.value.replace(/\D/g,''); if(d!==inp.value)inp.value=d; commit();});
+    inp.addEventListener('focus',function(){try{inp.select();}catch(e){}});
+    inp.addEventListener('blur',function(){if(inp.value===''){if(celFlex(u)){delete sh.cap; save();} else {var d=celCap(u,sh); inp.value=String(d);}} inp.style.borderColor='#cfd8d3'; inp.style.background='';});
+    rw.appendChild(inp);
+    if(u.sh.length>1)rw.appendChild(mkRm('Remove shelf '+(i+1),function(){mmAsk('Remove shelf '+(i+1)+(sh.w.length?' and its '+sh.w.length+' wines from this place? Your stock list is not changed.':'?'),'Remove','Keep',function(){sh.w.forEach(function(x){delete r.cnt.cq[x.id];}); delete r.cnt.sd[sh.id]; u.sh.splice(i,1); save(); toast('Layout saved. Stock was not changed.'); renderMod();});}));
+    list.appendChild(rw);});
+  box.appendChild(list);
+  var bk=mkBtn('‹ All cabinets','ghost',function(){modGo('cellar','lay');}); bk.style.cssText='width:100%;margin-top:10px'; box.appendChild(bk);
+}
 MODS.cellar={who:'sofia',title:'Wine cellar',render:function(id,sub,box){
   var c=S.chats[id], r=celStore(c), m=sub&&sub.match(/^([esdwfu]\d)(?:s(\d+))?$/);
+  if(sub&&/^lay/.test(sub)){celEditU=''; return sub==='lay'?celLayList(c,r,box):celLayUnit(c,r,celU(r,sub.slice(3)),box);}
   if(sub&&/^p[1-8]$/.test(sub)){celEditU=''; return celPair(c,r,+sub.slice(1),box);}
   if(sub==='res'){celEditU=''; return celResult(c,r,box);}
   if(sub&&/^df[1-8]$/.test(sub)){celEditU=''; return celDiffPage(c,r,+sub.slice(2),box);}
@@ -16149,7 +16185,7 @@ A.forEach(function(x){kbLoad(x.id).then(function(){kbResumeAll(x.id); kbBarUpdat
 kbLoad('lib').then(function(){kbResumeAll('lib'); kbBarUpdate(); if(libId==='lib'&&!$('libView').hidden)renderLib('lib');});
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'){A.forEach(function(x){kbResumeAll(x.id);}); kbWake(); kbBarUpdate();}});
 setTimeout(bkNag,6000);
-if(window.__DB_TEST__)window.__DB_TEST__({wlFind:wlFind,WL26:WL26,CELLAY:CELLAY,rsSeat:rsSeat,rsvCheck:rsvCheck,saveFile:saveFile,shareOut:shareOut,seatFull:seatFull,fsV:fsV,fsRender:fsRender,setUnlock:function(v){rsUnlock=v;},pzAttach:pzAttach,repParse:repParse,repHandle:repHandle,repApply:repApply,repFavSet:repFavSet,rpData:rpData,rpLayout:rpLayout,rpPdf:rpPdf,rpHtml:rpHtml,bkAuto:bkAuto,bkSt:bkSt,bkHealth:bkHealth,reqPull:reqPull,reqMineSync:reqMineSync,reqList:reqList,reqDecide:reqDecide,reqAsk:reqAsk,mxFix26:mxFix26,shareMake:shareMake,cloudSignIn:cloudSignIn,cloudSync:cloudSync,save:save,shareLive:shareLive,shareFetch:shareFetch,cmGet:cmGet,emDoc:emDoc,emPdf:emPdf,emPull:emPull,emMenu:emMenu,emPick:emPick,cmPrice:cmPrice,emExport:emExport,emHas:emHas,wlPdf:wlPdf,wlHtml:wlHtml,wlCmd:wlCmd,wlRows:wlRows,wlOpt:wlOpt,sendPhoto:sendPhoto,send:send,getSample:getSample,beginDraft:beginDraft,dsave:dsave,getDraft:function(){return draft;},KEY:KEY,wineEditSheet:wineEditSheet,celDiffs:celDiffs,photoFollow:photoFollow,PHPEND:PHPEND,push:push,save:save,modGo:modGo,mcRows:mcRows,celOutIt:celOutIt,celIn:celIn,celLocs:celLocs,celApply:celApply,renderSettings:renderSettings,renderInfo:renderInfo,celStore:celStore,celShFree:celShFree,celWineFree:celWineFree,celShTot:celShTot,SS:function(){return S;},kbBest:kbBest,kbClean:kbClean,kbBuild:kbBuild,studySend:studySend,rsPlan:rsPlan,tbDim:tbDim,tbShape:tbShape,tbMerge:tbMerge,tbSnap:tbSnap,tbSplit:tbSplit,wineAny:wineAny,mxInit:mxInit,mxLearn:mxLearn,wineOpen:wineOpen,photoOrOcr:photoOrOcr,gqCount:gqCount,kbSlot:kbSlot,libAll:libAll,renderLib:renderLib,libPicker:libPicker,kbShare:kbShare,celInvTotals:celInvTotals,stkPdfRes:stkPdfRes,stkReportRes:stkReportRes,bkStatus:bkStatus,openBackup:openBackup,packData:packData,unpackData:unpackData,applyPacked:applyPacked,bkNag:bkNag,todoPoke:todoPoke,save:save,barPlan:barPlan,celSale:celSale,wineOpen:wineOpen,chgLoad:chgLoad,openSettings:openSettings,chgStore:chgStore,chgDiff:chgDiff,stkRows:stkRows,stkCounts:stkCounts,stkParse:stkParse,stkApplyImport:stkApplyImport,stkAccept:stkAccept,stkSheets:stkSheets,stkStore:stkStore,celParseCsv:celParseCsv,celStore:celStore,celParseRows:celParseRows,celParseCsv:celParseCsv,celApplyImport:celApplyImport,celRows:celRows,celXlsx:celXlsx,celCollect:celCollect,celApply:celApply,celSwap:celSwap,rtSeed:rtSeed,evMenuItems:evMenuItems,evFind:evFind,evAddDish:evAddDish,rtGridArr:rtGridArr,rtXlsx:rtXlsx,rtDiff:rtDiff,rtPages:rtPages,rtGrid:rtGrid,rtParseGrid:rtParseGrid,rtHandle:rtHandle,rtApplyImport:rtApplyImport,fpImportBuf:fpImportBuf,fpPut:fpPut,fpPlan:fpPlan,fpHandle:fpHandle,fpTablesOf:fpTablesOf,getS:function(){return S;},cmGet:cmGet,fileRoute:fileRoute,costRefresh:costRefresh,pbL:pbL,pbSearch:pbSearch,cmRecipeSheets:cmRecipeSheets,cmDishCost:cmDishCost,pcTeam:pcTeam,cxList:cxList,pbSet:pbSet,cmTouch:cmTouch,emMenu:emMenu,emPick:emPick,emCount:emCount,emPages:emPages,emDoc:emDoc,emOpenDiff:emOpenDiff,emApply:emApply,emTeam:emTeam,emCmd:emCmd,evIntentRx:evIntentRx,save:save,send:send,openChat:openChat,teamFlow:teamFlow,foreignGuard:foreignGuard,kbDetail:kbDetail,baseApply:baseApply,BASE:BASE,kbAdd:kbAdd,kbEnqueue:kbEnqueue,kbSearch:kbSearch,kbLoad:kbLoad,kbRemove:kbRemove,kbCloze:kbCloze,kbSlot:kbSlot,kbAnswer:kbAnswer,readAny:readAny,exportRows:exportRows,xlsxBuild:xlsxBuild,pdfBuild:pdfBuild,csvBuild:csvBuild,handleExport:handleExport,exportStock:exportStock,needsRules:needsRules,buildPrompt:buildPrompt,teamSpeakersFor:teamSpeakersFor,dataBlock:dataBlock,stockRows:stockRows,parseCount:parseCount,splitCount:splitCount,idfWeights:idfWeights,rankMatches:rankMatches,aliasSet:aliasSet,handleMatches:handleMatches,respond:respond,respondTeam:respondTeam,parseList:parseList,applyList:applyList,avatarSVG:avatarSVG,glassCard:glassCard,parseMenuText:parseMenuText,looksMenu:looksMenu,autoMatch:autoMatch,searchPool:searchPool,scoreName:scoreName,sendGlassEdit:sendGlassEdit,guessType:guessType,getS:function(){return S;},A:A});
+if(window.__DB_TEST__)window.__DB_TEST__({celU:celU,celCap:celCap,wlFind:wlFind,WL26:WL26,CELLAY:CELLAY,rsSeat:rsSeat,rsvCheck:rsvCheck,saveFile:saveFile,shareOut:shareOut,seatFull:seatFull,fsV:fsV,fsRender:fsRender,setUnlock:function(v){rsUnlock=v;},pzAttach:pzAttach,repParse:repParse,repHandle:repHandle,repApply:repApply,repFavSet:repFavSet,rpData:rpData,rpLayout:rpLayout,rpPdf:rpPdf,rpHtml:rpHtml,bkAuto:bkAuto,bkSt:bkSt,bkHealth:bkHealth,reqPull:reqPull,reqMineSync:reqMineSync,reqList:reqList,reqDecide:reqDecide,reqAsk:reqAsk,mxFix26:mxFix26,shareMake:shareMake,cloudSignIn:cloudSignIn,cloudSync:cloudSync,save:save,shareLive:shareLive,shareFetch:shareFetch,cmGet:cmGet,emDoc:emDoc,emPdf:emPdf,emPull:emPull,emMenu:emMenu,emPick:emPick,cmPrice:cmPrice,emExport:emExport,emHas:emHas,wlPdf:wlPdf,wlHtml:wlHtml,wlCmd:wlCmd,wlRows:wlRows,wlOpt:wlOpt,sendPhoto:sendPhoto,send:send,getSample:getSample,beginDraft:beginDraft,dsave:dsave,getDraft:function(){return draft;},KEY:KEY,wineEditSheet:wineEditSheet,celDiffs:celDiffs,photoFollow:photoFollow,PHPEND:PHPEND,push:push,save:save,modGo:modGo,mcRows:mcRows,celOutIt:celOutIt,celIn:celIn,celLocs:celLocs,celApply:celApply,renderSettings:renderSettings,renderInfo:renderInfo,celStore:celStore,celShFree:celShFree,celWineFree:celWineFree,celShTot:celShTot,SS:function(){return S;},kbBest:kbBest,kbClean:kbClean,kbBuild:kbBuild,studySend:studySend,rsPlan:rsPlan,tbDim:tbDim,tbShape:tbShape,tbMerge:tbMerge,tbSnap:tbSnap,tbSplit:tbSplit,wineAny:wineAny,mxInit:mxInit,mxLearn:mxLearn,wineOpen:wineOpen,photoOrOcr:photoOrOcr,gqCount:gqCount,kbSlot:kbSlot,libAll:libAll,renderLib:renderLib,libPicker:libPicker,kbShare:kbShare,celInvTotals:celInvTotals,stkPdfRes:stkPdfRes,stkReportRes:stkReportRes,bkStatus:bkStatus,openBackup:openBackup,packData:packData,unpackData:unpackData,applyPacked:applyPacked,bkNag:bkNag,todoPoke:todoPoke,save:save,barPlan:barPlan,celSale:celSale,wineOpen:wineOpen,chgLoad:chgLoad,openSettings:openSettings,chgStore:chgStore,chgDiff:chgDiff,stkRows:stkRows,stkCounts:stkCounts,stkParse:stkParse,stkApplyImport:stkApplyImport,stkAccept:stkAccept,stkSheets:stkSheets,stkStore:stkStore,celParseCsv:celParseCsv,celStore:celStore,celParseRows:celParseRows,celParseCsv:celParseCsv,celApplyImport:celApplyImport,celRows:celRows,celXlsx:celXlsx,celCollect:celCollect,celApply:celApply,celSwap:celSwap,rtSeed:rtSeed,evMenuItems:evMenuItems,evFind:evFind,evAddDish:evAddDish,rtGridArr:rtGridArr,rtXlsx:rtXlsx,rtDiff:rtDiff,rtPages:rtPages,rtGrid:rtGrid,rtParseGrid:rtParseGrid,rtHandle:rtHandle,rtApplyImport:rtApplyImport,fpImportBuf:fpImportBuf,fpPut:fpPut,fpPlan:fpPlan,fpHandle:fpHandle,fpTablesOf:fpTablesOf,getS:function(){return S;},cmGet:cmGet,fileRoute:fileRoute,costRefresh:costRefresh,pbL:pbL,pbSearch:pbSearch,cmRecipeSheets:cmRecipeSheets,cmDishCost:cmDishCost,pcTeam:pcTeam,cxList:cxList,pbSet:pbSet,cmTouch:cmTouch,emMenu:emMenu,emPick:emPick,emCount:emCount,emPages:emPages,emDoc:emDoc,emOpenDiff:emOpenDiff,emApply:emApply,emTeam:emTeam,emCmd:emCmd,evIntentRx:evIntentRx,save:save,send:send,openChat:openChat,teamFlow:teamFlow,foreignGuard:foreignGuard,kbDetail:kbDetail,baseApply:baseApply,BASE:BASE,kbAdd:kbAdd,kbEnqueue:kbEnqueue,kbSearch:kbSearch,kbLoad:kbLoad,kbRemove:kbRemove,kbCloze:kbCloze,kbSlot:kbSlot,kbAnswer:kbAnswer,readAny:readAny,exportRows:exportRows,xlsxBuild:xlsxBuild,pdfBuild:pdfBuild,csvBuild:csvBuild,handleExport:handleExport,exportStock:exportStock,needsRules:needsRules,buildPrompt:buildPrompt,teamSpeakersFor:teamSpeakersFor,dataBlock:dataBlock,stockRows:stockRows,parseCount:parseCount,splitCount:splitCount,idfWeights:idfWeights,rankMatches:rankMatches,aliasSet:aliasSet,handleMatches:handleMatches,respond:respond,respondTeam:respondTeam,parseList:parseList,applyList:applyList,avatarSVG:avatarSVG,glassCard:glassCard,parseMenuText:parseMenuText,looksMenu:looksMenu,autoMatch:autoMatch,searchPool:searchPool,scoreName:scoreName,sendGlassEdit:sendGlassEdit,guessType:guessType,getS:function(){return S;},A:A});
 })();
 </script>
 
