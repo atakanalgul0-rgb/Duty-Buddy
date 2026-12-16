@@ -5747,6 +5747,7 @@ function dotAnim(toOn){
 }
 window.addEventListener('online',dotSync); window.addEventListener('offline',dotSync);
 setInterval(dotSync,600);
+setInterval(function(){try{dotSync();}catch(e){}},2500); /* the dot follows the real AI state even if nothing else redraws */
 function showList(){cur=null; hideTyping(); setView('list'); renderList(); dotSync();}
 
 var PHDB=null;
@@ -6453,11 +6454,11 @@ try{setTimeout(function(){snapNow('Opened the app');},6000); document.addEventLi
   document.addEventListener('click',function(e){if(Date.now()<swallow){e.stopPropagation(); e.preventDefault();}},true);
   document.addEventListener('contextmenu',function(e){if(e.target&&e.target.closest&&!e.target.closest('input,textarea,[contenteditable],.msgs,.msg')){if(Date.now()<swallow+600)e.preventDefault();}});
 })();
-var APPVER='Sidekick 174'; try{themeApply();}catch(e){}
+var APPVER='Sidekick 175'; try{themeApply();}catch(e){}
 var KEYNAME='dutybuddy.apikey', inClaude=false;
 function storedKey(){try{return localStorage.getItem(KEYNAME)||'';}catch(e){return '';}}
 function keyOn(){try{return localStorage.getItem('dutybuddy.keyoff')!=='1';}catch(e){return true;}}
-function setKeyOn(v){try{localStorage.setItem('dutybuddy.keyoff',v?'0':'1');}catch(e){} samplePromise=null;}
+function setKeyOn(v){try{localStorage.setItem('dutybuddy.keyoff',v?'0':'1');}catch(e){} samplePromise=null; try{dotSync();}catch(e){}}
 function apiKey(){return keyOn()?storedKey():'';}
 function makeApiSample(key){
   var MODELS={quick:'claude-haiku-5-5','default':'claude-haiku-5-5',complex:'claude-sonnet-5-5'};
@@ -11359,7 +11360,7 @@ function activeAI(){
   if(localOn())return [off?'Offline (on this phone)':'Offline (on this phone). Online has no key or is off','on'];
   return ['Simple answers, no AI','off'];
 }
-function aiRevive(){smartOn=true; aiOff=false; try{localStorage.setItem('dutybuddy.smart','1');}catch(e){} samplePromise=null;}
+function aiRevive(){smartOn=true; aiOff=false; try{localStorage.setItem('dutybuddy.smart','1');}catch(e){} samplePromise=null; try{dotSync();}catch(e){}}
 function onlineSt(){if(inClaude)return ['Built in','on']; if(!storedKey())return ['Key missing','off']; return keyOn()?['On','on']:['Off','mid'];}
 function smartSt(){if(navigator.onLine===false)return ['Offline','mid']; return (smartOn&&!aiOff)?['On','on']:['Off','mid'];}
 function openSettings(){
