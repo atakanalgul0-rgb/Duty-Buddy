@@ -932,7 +932,7 @@ try{
   window.addEventListener('pagehide',function(){try{localStorage.setItem(ELIVE,'0');}catch(e){}});
 }catch(e){}
 var VQ=(function(){try{var m=location.search.match(/[?&]v=([^&#]+)/);return m?m[1]:null;}catch(e){return null;}})(), VS=(function(){try{var m=location.search.match(/[?&]s=([A-Za-z0-9]{16,64})/);return m?m[1]:null;}catch(e){return null;}})(), VIEWONLY=!!(VQ||VS);
-/* ---------- more restaurants (Sidekick 182): every restaurant is its own database ---------- */
+/* ---------- more restaurants (Sidekick 183): every restaurant is its own database ---------- */
 var RSTDEL=false, RSTK='dutybuddy.rest', RSTA='dutybuddy.restact', RSTL=[], RSTID='main', RSTNEW=false, RSTX='', RSTNAME='Ling Ling', RSTLINE='Ling Ling \u00b7 Atlantis The Royal';
 try{RSTL=JSON.parse(localStorage.getItem(RSTK)||'[]'); if(!Array.isArray(RSTL))RSTL=[];}catch(e){RSTL=[];}
 try{var rsa0=localStorage.getItem(RSTA)||'main'; if(!VIEWONLY&&rsa0!=='main'&&RSTL.some(function(x){return x.id===rsa0;})){RSTID=rsa0; RSTNEW=true; RSTX='.'+rsa0;}}catch(e){}
@@ -2863,6 +2863,7 @@ function doQuery(a,c,text){
   var cl=codeLookup(c.inv,text);
   if(!cl.length&&/\b(sales|revenue|best[- ]?sell(?:er)?s?|top sell(?:er)?s?|cocktails?)\b/.test(low))return {text:'I do not have sales numbers yet. Send me the sales sheet or the lines, and I will keep the totals.'};
   if(!c.inv.length)return {text:'I have no stock list yet. Tap my name at the top to teach me one, paste a list here, or ask “What are your duties?”.'};
+  var wq0=wineQuery(a,c,text); if(wq0)return wq0[0];
   if(cl.length&&!/\b(low|running low)\b/.test(low)){
     if(cl.length===1&&/\bwhich|what is|who is|name\b/.test(low)&&!/how many|left|stock/.test(low))return {text:cl[0].code+' is '+cl[0].name+'. '+stockLine(a,cl[0]).replace(/^[^:]+: /,'In stock: ')};
     return {text:cl.map(function(i){return stockLine(a,i);}).join('\n')};
@@ -2988,19 +2989,41 @@ function costSave(c,items){
 }
 function costCut(text){return text.replace(/^\s*(?:wine\s+)?(?:cost|price)\s*(?:price\s*)?list\s*[:\-]?\s*/i,'');}
 var COSTUPD=/(?:\b(?:update|updated|refresh|renew|sync)\b[^\n]{0,24}\b(?:costs?|costing|cost\s+prices?|prices?\s+and\s+costs?)\b|\b(?:costs?|cost\s+prices?)\s+(?:update|refresh)\b|\bg[u\u00fc]ncelle\w*[^\n]{0,24}(?:kost|maliyet)|(?:kost|maliyet)\w*[^\n]{0,24}g[u\u00fc]ncelle)/i;
-function costRank(a,c,text){
+function costRank(a,c,text){return wineQuery(a,c,text);}
+var WQ_STOP=/^(give|me|the|a|an|of|show|list|find|tell|which|what|wine|wines|name|names|please|can|could|you|i|want|need|some|that|is|are|do|does|we|have|has|in|on|at|my|our|menu|by|with|and|for|to|top|bottom|first|only|all|just|any|there|from|our|stock|left|bottle|bottles|glass|cost|costs|price|prices|aed|percent|percentage|margin|ratio|share|over|above|under|below|less|more|than|cheap|cheapest|cheaper|lowest|least|smallest|minimum|min|expensive|priciest|highest|most|biggest|largest|maximum|max|one|two|three|four|five|six|seven|eight|nine|ten|fifteen|twenty|how|many|much|sale|selling|per|each|ml)$/;
+var WQ_TYPE={red:'Red',white:'White',rose:'Ros\u00e9',sparkling:'Sparkling',sweet:'Sweet',fortified:'Fortified',sake:'Sake'};
+function wineQuery(a,c,text){
+  if(!c||!c.inv||!c.inv.length)return null; if(/\n/.test(text.trim()))return null;
   var low=text.toLowerCase(), cheap=/\b(cheap\w*|lowest|least|smallest|bottom|minimum|min)\b/.test(low), dear=/\b(expensive|priciest|highest|most|biggest|largest|top|maximum|max)\b/.test(low);
-  if(!cheap&&!dear)return null; if(/(?:over|above|more than|higher than|>)\s*\d+/.test(low))return null;
-  var NW={one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,fifteen:15,twenty:20}, n=10, m=low.match(/\b(\d{1,2})\b/)||low.match(/\b(one|two|three|four|five|six|seven|eight|nine|ten|fifteen|twenty)\b/);
-  if(m)n=NW[m[1]]||parseInt(m[1],10)||10; n=Math.max(1,Math.min(n,30));
-  var pctMode=/(percent|%|margin|ratio|share)/.test(low);
-  var withC=c.inv.filter(function(i){return i.cost>0;}); if(!withC.length)return [{text:'I have no costs yet. Say \u201cupdate my costs\u201d and I will ask Omar for the cost list.'}];
-  var pct=function(i){return pnum(i.price)>0?i.cost/pnum(i.price)*100:null;};
-  var pool=pctMode?withC.filter(function(i){return pct(i)!=null;}):withC;
-  var key=pctMode?pct:function(i){return i.cost;};
-  pool=pool.slice().sort(function(x,y){return cheap&&!dear?key(x)-key(y):key(y)-key(x);});
-  var title=n+' '+(cheap&&!dear?'cheapest':'most expensive')+' wines by '+(pctMode?'cost percentage':'cost price (AED per bottle)');
-  return [{text:title+'. '+(c.inv.length-withC.length)+' wines have no cost yet and are not in this list.',rows:pool.slice(0,n).map(function(i){var p=pct(i); return {label:i.name,code:i.code||'',value:pctMode?fm2(p)+'%':fm2(i.cost)+' AED'+(p!=null?' \u00b7 '+fm2(p)+'%':'')};})}];
+  var cmp=low.match(/\b(over|above|more than|under|below|less than|at least|at most)\s+(\d+(?:[.,]\d+)?)\s*(?:%|aed)?/)||low.match(/(>|<)\s*(\d+(?:[.,]\d+)?)/);
+  var NW={one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,fifteen:15,twenty:20};
+  var low2=cmp?low.replace(cmp[0],' '):low, cm=low2.match(/\b(\d{1,2})\b(?!\s*(?:ml|%|cl))/)||low2.match(/\b(one|two|three|four|five|six|seven|eight|nine|ten|fifteen|twenty)\b/);
+  var n=cm?(NW[cm[1]]||parseInt(cm[1],10)):null; var hasN=n>0; if(!hasN)n=10; n=Math.max(1,Math.min(n,30));
+  if(!cheap&&!dear&&!hasN&&!cmp)return null;
+  if(/\b(sold|sale of|add|added|received?|transfer|wast\w*|order|book\w*|86|85|count|undo|set|change)\b/.test(low)&&!/\bsale price\b/.test(low))return null;
+  var pctMode=/(percent|%|margin|ratio|share)/.test(low), stockMode=/\b(stock|left|bottles)\b/.test(low)&&!/\bcost\b/.test(low), costMode=/\bcost\b/.test(low);
+  var words=foldS(text).toLowerCase().replace(/[^a-z0-9\u00e0-\u024f ]+/g,' ').split(/\s+/).filter(function(w){return w&&!/^\d+$/.test(w)&&!WQ_STOP.test(w);});
+  var types=[], terms=[]; words.forEach(function(w){var k=WQ_TYPE[w]||WQ_TYPE[w.replace(/s$/,'')]; if(k)types.push(k); else terms.push(w);});
+  if(!terms.length&&!types.length&&!cheap&&!dear&&!cmp)return null;
+  var pool=c.inv.filter(function(i){
+    var nm=foldS(i.name+' '+(i.region||'')).toLowerCase();
+    if(types.length&&types.indexOf(i.type)<0)return false;
+    return terms.every(function(w){return nm.indexOf(w)>=0;});
+  });
+  if(!pool.length)return null;
+  var priceOf=function(i){return pnum(i.price)>0?pnum(i.price):null;}, pctOf=function(i){return priceOf(i)&&i.cost>0?i.cost/priceOf(i)*100:null;};
+  var metric=pctMode?'pct':stockMode?'qty':costMode?'cost':(cheap||dear||cmp)?'price':null;
+  var val={pct:pctOf,qty:function(i){return i.qty==null?null:i.qty;},cost:function(i){return i.cost>0?i.cost:null;},price:priceOf}[metric];
+  var missing=0, list=pool;
+  if(metric){list=pool.filter(function(i){var v=val(i); if(v==null){missing++; return false;} return true;});
+    if(cmp){var lim=parseFloat(cmp[2].replace(',','.')), up=/over|above|more|at least|>/.test(cmp[1]); list=list.filter(function(i){return up?val(i)>=lim&&(val(i)>lim||/least/.test(cmp[1])):val(i)<=lim&&(val(i)<lim||/most/.test(cmp[1]));});}
+    list.sort(function(x,y){return (cheap&&!dear?1:-1)*(val(x)-val(y));});
+  } else list=pool.slice().sort(function(x,y){return x.name.localeCompare(y.name);});
+  var label=(types.concat(terms.map(function(w){return w.charAt(0).toUpperCase()+w.slice(1);}))).join(' ');
+  var mname={pct:'cost percentage',qty:'stock',cost:'cost price (AED per bottle)',price:'menu price (AED)'}[metric]||'';
+  var sup=(cheap||dear)&&metric?((cheap&&!dear)?(metric==='qty'?'lowest':'cheapest'):(metric==='qty'?'highest':'most expensive')):'', title=(Math.min(n,list.length)+' '+(sup?sup+' ':'')+(label||'wines')).replace(/\s+/g,' ')+(metric&&(sup||cmp)?' by '+mname:'')+(cmp?' ('+cmp[1]+' '+cmp[2]+')':'')+'. '+pool.length+' match'+(missing?', '+missing+' without '+(metric==='qty'?'a stock number':metric==='price'?'a price':'a cost')+' left out':'')+'.';
+  if(!list.length)return [{text:'No '+(label||'wine')+' fits that. '+pool.length+' match the name'+(missing?', '+missing+' have no '+(metric==='price'?'price':'value')+'.':'.')}];
+  return [{text:title,rows:list.slice(0,n).map(function(i){var p=pctOf(i), v=metric==='pct'?fm2(p)+'%':metric==='qty'?num(i.qty)+' left':metric==='cost'?fm2(i.cost)+' AED'+(p!=null?' \u00b7 '+fm2(p)+'%':''):metric==='price'?fm2(priceOf(i))+' AED':num(i.qty==null?0:i.qty)+' left'; return {label:i.name,code:i.code||'',value:v};})}];
 }
 function costRepAsk(low){return /\b(cost\s+(?:report|changes?|history)|what\s+(?:cost|price)s?\s+changed|last\s+cost\s+update|cost\s+differences?)\b/.test(low);}
 function teamCostIntent(t){return COSTUPD.test(t)&&!/^\s*(?:wine\s+)?(?:cost|price)\s*(?:price\s*)?list\b/i.test(t)&&!/\n/.test(t.trim());}
@@ -4749,6 +4772,7 @@ function needsRules(a,c,text){
   if(puIntent(a,c,text)||fpIntent(a,c,text)||rtIntent(a,c,text))return true;
   if(stkUI(a)&&is8685Text(text))return true;
   if(costIntent(a,c,text))return true;
+  if(stkUI(a)&&wineQuery(a,c,text))return true;
   if(handleMatches(a,c,text)||handleExport(a,c,text))return true;
   if(seatIntent(a,text)&&!seatReadOnly(text))return true;
   if(modIntent(a,c,text))return true;
@@ -6661,7 +6685,7 @@ try{setTimeout(function(){snapNow('Opened the app');},6000); document.addEventLi
   document.addEventListener('click',function(e){if(Date.now()<swallow){e.stopPropagation(); e.preventDefault();}},true);
   document.addEventListener('contextmenu',function(e){if(e.target&&e.target.closest&&!e.target.closest('input,textarea,[contenteditable],.msgs,.msg')){if(Date.now()<swallow+600)e.preventDefault();}});
 })();
-var APPVER='Sidekick 182'; try{themeApply();}catch(e){}
+var APPVER='Sidekick 183'; try{themeApply();}catch(e){}
 var KEYNAME='dutybuddy.apikey', inClaude=false;
 function storedKey(){try{return localStorage.getItem(KEYNAME)||'';}catch(e){return '';}}
 function keyOn(){try{return localStorage.getItem('dutybuddy.keyoff')!=='1';}catch(e){return true;}}
