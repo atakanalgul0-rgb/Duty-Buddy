@@ -932,7 +932,7 @@ try{
   window.addEventListener('pagehide',function(){try{localStorage.setItem(ELIVE,'0');}catch(e){}});
 }catch(e){}
 var VQ=(function(){try{var m=location.search.match(/[?&]v=([^&#]+)/);return m?m[1]:null;}catch(e){return null;}})(), VS=(function(){try{var m=location.search.match(/[?&]s=([A-Za-z0-9]{16,64})/);return m?m[1]:null;}catch(e){return null;}})(), VIEWONLY=!!(VQ||VS);
-/* ---------- more restaurants (Sidekick 183): every restaurant is its own database ---------- */
+/* ---------- more restaurants (Sidekick 184): every restaurant is its own database ---------- */
 var RSTDEL=false, RSTK='dutybuddy.rest', RSTA='dutybuddy.restact', RSTL=[], RSTID='main', RSTNEW=false, RSTX='', RSTNAME='Ling Ling', RSTLINE='Ling Ling \u00b7 Atlantis The Royal';
 try{RSTL=JSON.parse(localStorage.getItem(RSTK)||'[]'); if(!Array.isArray(RSTL))RSTL=[];}catch(e){RSTL=[];}
 try{var rsa0=localStorage.getItem(RSTA)||'main'; if(!VIEWONLY&&rsa0!=='main'&&RSTL.some(function(x){return x.id===rsa0;})){RSTID=rsa0; RSTNEW=true; RSTX='.'+rsa0;}}catch(e){}
@@ -1150,7 +1150,9 @@ function avatarSVG(id){
 function avatarEl(id,size){var d=el('div','av'); d.style.width=size+'px'; d.style.height=size+'px'; d.innerHTML=avatarSVG(id); return d;}
 function teamAvatarEl(size){
   var d=el('div','av team'); d.style.width=size+'px'; d.style.height=size+'px';
-  ['sofia','marco','james','chloe'].forEach(function(i){var m=el('div','mini'); m.innerHTML=avatarSVG(i); d.appendChild(m);});
+  var ids=A.filter(function(a){return !a.off&&a.id!=='admin';}).slice(0,4).map(function(a){return a.id;}); if(!ids.length)ids=['sofia'];
+  if(ids.length===1)d.style.gridTemplateColumns='1fr'; if(ids.length===2){d.style.gridTemplateColumns='1fr 1fr'; d.style.gridTemplateRows='1fr';} if(ids.length===3){d.style.gridTemplateColumns='1fr 1fr';}
+  ids.forEach(function(i,k){var m=el('div','mini'); if(ids.length===3&&k===2)m.style.gridColumn='1 / span 2'; m.innerHTML=avatarSVG(i); d.appendChild(m);});
   return d;
 }
 
@@ -5679,14 +5681,35 @@ function rstMgrBack(g){
 }
 function openRestSheet(){
   fpSheet('Your restaurants',function(bx,close){
-    function row(name,sub,logo,active,fn,rid){var wr=el('div'); wr.style.cssText='display:flex;align-items:stretch;gap:8px;margin-bottom:10px'; var b=el('button'); b.type='button'; b.style.cssText='display:flex;align-items:center;gap:12px;flex:1;min-width:0;text-align:left;border:0;background:'+(active?'var(--chip-on)':'var(--surface)')+';color:var(--ink);border-radius:16px;padding:12px 14px;font:inherit;min-height:56px'; var im=el('img'); im.src=logo; im.alt=''; im.style.cssText='height:34px;max-width:72px;object-fit:contain;flex:none'; b.appendChild(im); var tx=el('div'); tx.style.cssText='flex:1;min-width:0'; tx.appendChild(el('div',null,name)).style.fontWeight='700'; tx.appendChild(el('div',null,sub)).style.cssText='font-size:12.5px;color:var(--muted)'; b.appendChild(tx); if(active)b.appendChild(el('span',null,'\u2713')).style.cssText='font-size:20px;color:var(--tick)'; b.addEventListener('click',fn); wr.appendChild(b);
+    function row(name,sub,logo,active,fn,rid){var wr=el('div'); wr.style.cssText='display:flex;align-items:stretch;gap:8px;margin-bottom:10px'; var b=el('button'); b.type='button'; b.style.cssText='display:flex;align-items:center;gap:12px;flex:1;min-width:0;text-align:left;border:0;background:'+(active?'var(--chip-on)':'var(--surface)')+';color:var(--ink);border-radius:16px;padding:12px 14px;font:inherit;min-height:56px'; var im=el('img'); im.src=logo; im.alt=''; im.style.cssText='height:34px;max-width:72px;object-fit:contain;flex:none'; b.appendChild(im); var tx=el('div'); tx.style.cssText='flex:1;min-width:0'; tx.appendChild(el('div',null,name)).style.fontWeight='700'; tx.appendChild(el('div',null,sub)).style.cssText='font-size:12.5px;color:var(--muted)'; b.appendChild(tx); if(active)b.appendChild(el('span',null,'\u2713')).style.cssText='font-size:20px;color:var(--tick)'; var lpT=null, lpDone=false; if(rid&&!VIEWONLY&&!CRO){var lpX=function(){if(lpT){clearTimeout(lpT); lpT=null;}}; b.addEventListener('pointerdown',function(){lpDone=false; lpX(); lpT=setTimeout(function(){lpT=null; lpDone=true; close(); rstEdit(rid);},550);}); ['pointerup','pointerleave','pointercancel','pointermove'].forEach(function(ev){b.addEventListener(ev,lpX);});}
+      b.addEventListener('click',function(e){if(lpDone){lpDone=false; return;} fn();}); wr.appendChild(b);
+      if(rid&&!VIEWONLY&&!CRO){var ed=el('button',null,'Edit'); ed.type='button'; ed.setAttribute('data-edit',rid); ed.style.cssText='flex:none;border:0;background:var(--surface);color:var(--focus);border-radius:16px;padding:0 14px;font:inherit;font-weight:700;font-size:13px'; ed.addEventListener('click',function(){close(); rstEdit(rid);}); wr.appendChild(ed);}
       if(rid&&!VIEWONLY&&!CRO){var d=el('button',null,'Delete'); d.type='button'; d.setAttribute('data-del',rid); d.style.cssText='flex:none;border:0;background:var(--surface);color:#c0392b;border-radius:16px;padding:0 14px;font:inherit;font-weight:700;font-size:13px'; d.addEventListener('click',function(){close(); rstDelete(rid);}); wr.appendChild(d);}
       bx.appendChild(wr);}
     row('Ling Ling','Atlantis The Royal, Dubai',LOGO_LL_CLR0,!RSTNEW,function(){if(RSTNEW)rstGo('main'); else close();});
     RSTL.forEach(function(r){row(r.name,r.loc||'No location',r.logo||rstLetter(r.name),RSTNEW&&RSTID===r.id,function(){if(RSTNEW&&RSTID===r.id)close(); else rstGo(r.id);},r.id);});
     var ad=el('button',null,'+  New restaurant'); ad.type='button'; ad.id='rstAdd'; ad.style.cssText='display:block;width:100%;border:1.5px dashed var(--line);background:none;color:var(--focus);border-radius:16px;padding:14px;font:inherit;font-weight:700;text-align:left;min-height:52px';
     ad.addEventListener('click',function(){close(); rstForm();}); bx.appendChild(ad);
-    var nt=el('div',null,'Every restaurant has its own stock, books, tables, bookings and managers. Nothing is shared or copied. A deleted restaurant is kept on this phone: Settings > Backup > Restaurant backups.'); nt.style.cssText='font-size:12.5px;color:var(--muted);margin-top:10px'; bx.appendChild(nt);
+    var nt=el('div',null,'Every restaurant has its own stock, books, tables, bookings and managers. Nothing is shared or copied. Hold a restaurant, or tap Edit, to change its name, place or logo. A deleted restaurant is kept on this phone: Settings > Backup > Restaurant backups.'); nt.style.cssText='font-size:12.5px;color:var(--muted);margin-top:10px'; bx.appendChild(nt);
+  });
+}
+function rstEdit(id){
+  if(VIEWONLY||CRO){toast('Your account is view only.'); return;}
+  var r=RSTL.filter(function(x){return x.id===id;})[0]; if(!r)return;
+  fpSheet('Edit restaurant',function(bx,close){
+    var logo=r.logo||'', pv=el('div'); pv.style.cssText='display:flex;flex-direction:column;align-items:center;gap:8px;margin:4px 0 12px';
+    var im=el('img'); im.alt='Logo'; im.src=logo||rstLetter(r.name); im.style.cssText='height:84px;max-width:200px;object-fit:contain'; var lb=mkBtn(logo?'Change logo (PNG)':'Add logo (PNG)','ghost',function(){fi.click();}); lb.id='rstELogoBtn';
+    var fi=el('input'); fi.type='file'; fi.accept='image/png,image/*'; fi.style.display='none'; fi.id='rstELogoFile';
+    fi.addEventListener('change',function(){var f=fi.files&&fi.files[0]; if(!f)return; rstLogoRead(f,function(d){if(!d){toast('Could not read that picture.'); return;} logo=d; im.src=d; lb.textContent='Change logo (PNG)';});});
+    pv.appendChild(im); pv.appendChild(lb); pv.appendChild(fi); bx.appendChild(pv);
+    function fld(lbl,val,fid){var l=el('label',null,lbl); l.style.cssText='display:block;font-size:13px;font-weight:600;margin:8px 0 4px'; l.setAttribute('for',fid); var i=el('input'); i.id=fid; i.value=val; i.style.cssText='width:100%;padding:12px;border-radius:12px;border:1px solid var(--line);font:inherit;box-sizing:border-box'; bx.appendChild(l); bx.appendChild(i); return i;}
+    var nm=fld('Restaurant name',r.name,'rstEName'), lc=fld('Location',r.loc||'','rstELoc');
+    var sv=mkBtn('Save','',function(){
+      var n=nm.value.trim(); if(!n){toast('Type the restaurant name first.'); nm.focus(); return;}
+      r.name=n; r.loc=lc.value.trim(); r.logo=logo||''; if(!rstSave())return; close();
+      if(RSTNEW&&RSTID===id){rstGo(id);} else {toast('Saved.'); openRestSheet();}
+    }); sv.id='rstESave'; sv.style.marginTop='14px'; bx.appendChild(sv);
+    var cn=mkBtn('Cancel','ghost',function(){close(); openRestSheet();}); cn.style.marginTop='8px'; bx.appendChild(cn);
   });
 }
 function rstForm(){
@@ -5716,14 +5739,27 @@ function rstListExtra(ul){
 }
 function rstHire(){
   fpSheet('Hire managers',function(bx,close){
-    var nt=el('div',null,'Pick a title, then type the name. Tasks and rules are the same in every restaurant.'); nt.style.cssText='font-size:13px;color:var(--muted);margin-bottom:10px'; bx.appendChild(nt);
-    A.forEach(function(a){
+    var open=A.filter(function(a){return a.off;}), hired=A.filter(function(a){return !a.off;});
+    var nt=el('div',null,open.length?'Pick a title, then type the name. Tasks and rules are the same in every restaurant.':'Every title is filled.'); nt.style.cssText='font-size:13px;color:var(--muted);margin-bottom:10px'; bx.appendChild(nt);
+    open.forEach(function(a){
       var b=el('button'); b.type='button'; b.setAttribute('data-hire',a.id); b.style.cssText='display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:14px;padding:10px 14px;margin-bottom:8px;font:inherit;min-height:52px';
       var tx=el('div'); tx.style.cssText='flex:1;min-width:0'; tx.appendChild(el('div',null,rstTitle(a))).style.fontWeight='700'; tx.appendChild(el('div',null,a.area)).style.cssText='font-size:12.5px;color:var(--muted)'; b.appendChild(tx);
-      var st=el('span',null,a.off?'Hire':a.name); st.style.cssText='font-size:13px;font-weight:700;color:var(--focus)'; b.appendChild(st);
+      var st=el('span',null,'Hire'); st.style.cssText='font-size:13px;font-weight:700;color:var(--focus)'; b.appendChild(st);
       b.addEventListener('click',function(){close(); rstHireOne(a);}); bx.appendChild(b);
     });
-    var gl=mgGone(); if(gl.length){var bt=el('button',null,'Removed managers ('+gl.length+')'); bt.type='button'; bt.id='rstGoneBtn'; bt.style.cssText='display:block;width:100%;border:1.5px dashed var(--line);background:none;color:var(--focus);border-radius:14px;padding:12px;font:inherit;font-weight:700;text-align:left;margin-top:6px'; bt.addEventListener('click',function(){close(); rstBackups();}); bx.appendChild(bt);}
+    if(hired.length){var bm=el('button',null,'Your managers ('+hired.length+'): edit or remove'); bm.type='button'; bm.id='rstTeamBtn'; bm.style.cssText='display:block;width:100%;border:1.5px dashed var(--line);background:none;color:var(--focus);border-radius:14px;padding:12px;font:inherit;font-weight:700;text-align:left;margin-top:6px'; bm.addEventListener('click',function(){close(); rstTeam();}); bx.appendChild(bm);}
+    var gl=mgGone(); if(gl.length){var bt=el('button',null,'Removed managers ('+gl.length+')'); bt.type='button'; bt.id='rstGoneBtn'; bt.style.cssText='display:block;width:100%;border:1.5px dashed var(--line);background:none;color:var(--focus);border-radius:14px;padding:12px;font:inherit;font-weight:700;text-align:left;margin-top:8px'; bt.addEventListener('click',function(){close(); rstBackups();}); bx.appendChild(bt);}
+  });
+}
+function rstTeam(){
+  fpSheet('Your managers',function(bx,close){
+    A.filter(function(a){return !a.off;}).forEach(function(a){
+      var b=el('button'); b.type='button'; b.setAttribute('data-mgr',a.id); b.style.cssText='display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:14px;padding:10px 14px;margin-bottom:8px;font:inherit;min-height:52px';
+      var tx=el('div'); tx.style.cssText='flex:1;min-width:0'; tx.appendChild(el('div',null,a.name)).style.fontWeight='700'; tx.appendChild(el('div',null,rstTitle(a))).style.cssText='font-size:12.5px;color:var(--muted)'; b.appendChild(tx);
+      var st=el('span',null,'Edit'); st.style.cssText='font-size:13px;font-weight:700;color:var(--focus)'; b.appendChild(st);
+      b.addEventListener('click',function(){close(); rstHireOne(a);}); bx.appendChild(b);
+    });
+    var bk=mkBtn('Back','ghost',function(){close(); rstHire();}); bk.style.marginTop='6px'; bx.appendChild(bk);
   });
 }
 function rstHireOne(a){
@@ -6511,7 +6547,7 @@ function renderHead(){
   var c=S.chats[cur], av=$('chatAv'); av.textContent='';
   if(cur==='team'){
     av.appendChild(teamAvatarEl(40)); $('chatName').textContent='Team meeting';
-    $('chatSub').textContent=A.map(function(a){return a.name;}).join(', ');
+    $('chatSub').textContent=A.filter(function(a){return !a.off;}).map(function(a){return a.name;}).join(', ');
     $('stockBtn').hidden=true; $('shareBtn').hidden=true; $('attachBtn').hidden=true; $('whoBtn').setAttribute('aria-label','Team meeting');
     return;
   }
@@ -6685,11 +6721,11 @@ try{setTimeout(function(){snapNow('Opened the app');},6000); document.addEventLi
   document.addEventListener('click',function(e){if(Date.now()<swallow){e.stopPropagation(); e.preventDefault();}},true);
   document.addEventListener('contextmenu',function(e){if(e.target&&e.target.closest&&!e.target.closest('input,textarea,[contenteditable],.msgs,.msg')){if(Date.now()<swallow+600)e.preventDefault();}});
 })();
-var APPVER='Sidekick 183'; try{themeApply();}catch(e){}
-var KEYNAME='dutybuddy.apikey', inClaude=false;
+var APPVER='Sidekick 184'; try{themeApply();}catch(e){}
+var KEYNAME='dutybuddy.apikey'+RSTX, inClaude=false;
 function storedKey(){try{return localStorage.getItem(KEYNAME)||'';}catch(e){return '';}}
-function keyOn(){try{return localStorage.getItem('dutybuddy.keyoff')!=='1';}catch(e){return true;}}
-function setKeyOn(v){try{localStorage.setItem('dutybuddy.keyoff',v?'0':'1');}catch(e){} samplePromise=null; try{dotSync();}catch(e){}}
+function keyOn(){try{return localStorage.getItem('dutybuddy.keyoff'+RSTX)!=='1';}catch(e){return true;}}
+function setKeyOn(v){try{localStorage.setItem('dutybuddy.keyoff'+RSTX,v?'0':'1');}catch(e){} samplePromise=null; try{dotSync();}catch(e){}}
 function apiKey(){return keyOn()?storedKey():'';}
 function makeApiSample(key){
   var MODELS={quick:'claude-haiku-5-5','default':'claude-haiku-5-5',complex:'claude-sonnet-5-5'};
@@ -6770,9 +6806,9 @@ function makeSampleFor(k){
   fn.limits=inner.limits; return fn;
 }
 /* ---- optional on-device AI (experimental, removable: toggle off or delete localai.js) ---- */
-function localOn(){try{return localStorage.getItem('dutybuddy.localai')==='1';}catch(e){return false;}}
-function setLocalOn(v){try{localStorage.setItem('dutybuddy.localai',v?'1':'0');}catch(e){} samplePromise=null;}
-(function(){try{if(localStorage.getItem('dutybuddy.localbusy')==='1'){localStorage.removeItem('dutybuddy.localbusy'); localStorage.setItem('dutybuddy.localai','0'); localStorage.setItem('dutybuddy.localmodel','small'); window.__LOCALCRASH=1; setTimeout(function(){try{toast('The on-device AI crashed the page, so it was turned off. You can try the smaller model in Online mode.');}catch(e){}},1500);}}catch(e){}})();
+function localOn(){try{return localStorage.getItem('dutybuddy.localai'+RSTX)==='1';}catch(e){return false;}}
+function setLocalOn(v){try{localStorage.setItem('dutybuddy.localai'+RSTX,v?'1':'0');}catch(e){} samplePromise=null;}
+(function(){try{if(localStorage.getItem('dutybuddy.localbusy'+RSTX)==='1'){localStorage.removeItem('dutybuddy.localbusy'+RSTX); localStorage.setItem('dutybuddy.localai'+RSTX,'0'); localStorage.setItem('dutybuddy.localmodel'+RSTX,'small'); window.__LOCALCRASH=1; setTimeout(function(){try{toast('The on-device AI crashed the page, so it was turned off. You can try the smaller model in Online mode.');}catch(e){}},1500);}}catch(e){}})();
 function loadLocalLib(){return new Promise(function(res,rej){if(window.DBLocalAI)return res(window.DBLocalAI); var sc=document.createElement('script'); sc.src='localai.js'; sc.onload=function(){window.DBLocalAI?res(window.DBLocalAI):rej(new Error('missing'));}; sc.onerror=function(){rej(new Error('missing'));}; document.head.appendChild(sc);});}
 function makeLocalSample(){
   var fn=async function(i,o){var L=await loadLocalLib(); try{return {text:await L.ask(i,o),truncated:false};}catch(e){LASTAIERR='on-device: '+(e&&e.message||'error'); throw e;}};
@@ -11481,7 +11517,7 @@ var MENTION_NAMES=A.map(function(a){return a.id;});
   function pick(a){var c=ctx(); if(!c)return; var v=ta.value; ta.value=v.slice(0,c.start)+'@'+a.name+' '+v.slice(c.pos); var np=c.start+a.name.length+2; close(); ta.focus(); try{ta.setSelectionRange(np,np);}catch(e){} ta.dispatchEvent(new Event('input'));}
   function show(){
     if(cur!=='team'){close(); return;} var c=ctx(); if(!c){close(); return;}
-    var q=c.q; list=MENTION_NAMES.map(function(id){return byId[id];}).filter(Boolean).map(function(a){var n=a.name.toLowerCase(), r=a.role.toLowerCase(), sc=!q?1:n.indexOf(q)===0?0:n.indexOf(q)>0?1:r.indexOf(q)>=0?2:-1; return {a:a,sc:sc};}).filter(function(x){return x.sc>=0;}).sort(function(x,y){return x.sc-y.sc;}).map(function(x){return x.a;});
+    var q=c.q; list=MENTION_NAMES.map(function(id){return byId[id];}).filter(function(a){return a&&!a.off;}).map(function(a){var n=a.name.toLowerCase(), r=a.role.toLowerCase(), sc=!q?1:n.indexOf(q)===0?0:n.indexOf(q)>0?1:r.indexOf(q)>=0?2:-1; return {a:a,sc:sc};}).filter(function(x){return x.sc>=0;}).sort(function(x,y){return x.sc-y.sc;}).map(function(x){return x.a;});
     if(!list.length){close(); return;} if(sel>=list.length)sel=0;
     if(!pk){pk=el('div','atpick'); pk.setAttribute('role','listbox'); cp.style.position='relative'; cp.appendChild(pk);} pk.textContent='';
     list.forEach(function(a,i){var b=el('button',i===sel?'on':''); b.type='button'; b.setAttribute('role','option'); b.appendChild(avatarEl(a.id,32)); var nm=el('span'); if(q&&a.name.toLowerCase().indexOf(q)===0){nm.appendChild(el('b',null,a.name.slice(0,q.length))); nm.appendChild(document.createTextNode(a.name.slice(q.length)));} else nm.textContent=a.name; b.appendChild(nm); b.appendChild(el('small',null,a.role)); b.addEventListener('mousedown',function(e){e.preventDefault();}); b.addEventListener('click',function(){pick(a);}); pk.appendChild(b);});
@@ -11810,7 +11846,7 @@ function keySheet(toLocal){
     var lm=el('p',null,''); lm.style.cssText='margin:6px 0;font-size:13.5px'; sh.appendChild(lm);
     var lb=el('div','btns'); sh.appendChild(lb);
     function draw(){
-      lb.textContent=''; lm.textContent='Status: '+(localOn()?'ON':'OFF')+' · model: '+(window.DBLocalAI&&window.DBLocalAI.label?window.DBLocalAI.label():(localStorage.getItem('dutybuddy.localmodel')==='small'?'small (360M)':'standard (1B)'));
+      lb.textContent=''; lm.textContent='Status: '+(localOn()?'ON':'OFF')+' · model: '+(window.DBLocalAI&&window.DBLocalAI.label?window.DBLocalAI.label():(localStorage.getItem('dutybuddy.localmodel'+RSTX)==='small'?'small (360M)':'standard (1B)'));
       lb.appendChild(mkBtn(localOn()?'Turn off':'Download and turn on','',async function(){
         if(localOn()){setLocalOn(false); draw(); return;}
         try{var L=await loadLocalLib();}catch(e){lm.textContent='The on-device AI file (localai.js) is not installed. Upload it to GitHub next to index.html.'; return;}
@@ -11820,8 +11856,8 @@ function keySheet(toLocal){
         catch(e){lm.textContent='Could not start: '+(e&&e.message||'error')+'. Try again on Wi-Fi with the app open.';}
       }));
       if(localOn())lb.appendChild(mkBtn('Test','ghost sm',async function(){lm.textContent='Thinking…'; try{var L=await loadLocalLib(); lm.textContent='Reply: '+(await L.ask('Answer in one short sentence: which grape makes Chablis?'));}catch(e){lm.textContent='Test failed: '+(e&&e.message||'error');}}));
-      (function(){var sm=false; try{sm=localStorage.getItem('dutybuddy.localmodel')==='small';}catch(e){}
-        lb.appendChild(mkBtn(sm?'Use the bigger model':'Use a smaller model (less memory)','ghost sm',async function(){setLocalOn(false); try{var L=await loadLocalLib(); await L.remove();}catch(e){} try{localStorage.setItem('dutybuddy.localmodel',sm?'big':'small');}catch(e){} draw(); lm.textContent='Switched. Old model files deleted. Close the app, open it again, then tap Download and turn on.';}));})();
+      (function(){var sm=false; try{sm=localStorage.getItem('dutybuddy.localmodel'+RSTX)==='small';}catch(e){}
+        lb.appendChild(mkBtn(sm?'Use the bigger model':'Use a smaller model (less memory)','ghost sm',async function(){setLocalOn(false); try{var L=await loadLocalLib(); await L.remove();}catch(e){} try{localStorage.setItem('dutybuddy.localmodel'+RSTX,sm?'big':'small');}catch(e){} draw(); lm.textContent='Switched. Old model files deleted. Close the app, open it again, then tap Download and turn on.';}));})();
       lb.appendChild(mkBtn('Remove completely','ghost sm',async function(){setLocalOn(false); try{var L=await loadLocalLib(); await L.remove();}catch(e){} draw(); lm.textContent='Removed. The model and its files are deleted from this phone.';}));
     }
     draw(); loadLocalLib().then(function(){draw();}).catch(function(){});

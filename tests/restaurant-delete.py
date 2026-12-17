@@ -22,7 +22,7 @@ with sync_playwright() as p:
     pg.click('#rstHireBtn'); pg.click('[data-hire=sofia]'); pg.fill('#rstHName','Anna'); pg.click('#rstSave'); pg.wait_for_timeout(600)
     ev(pg,"()=>{const T=window.__T; T.getS().chats.sofia.inv.push({id:'z1',code:'Z1',name:'Zzyzx Keep Wine',qty:3,open:0,size:750,type:'Red',menu:true,price:'100'}); T.save();}"); pg.wait_for_timeout(600)
     # ---- remove manager
-    pg.click('#rstHireBtn'); pg.click('[data-hire=sofia]'); pg.click('#rstRemove'); pg.wait_for_timeout(300)
+    pg.click('#rstHireBtn'); pg.click('#rstTeamBtn'); pg.click('[data-mgr=sofia]'); pg.click('#rstRemove'); pg.wait_for_timeout(300)
     assert 'record' in pg.inner_text('body').lower()
     assert ev(pg,"()=>window.__T.getS().chats.sofia.inv.length")==1, 'nothing may change before the second tap'
     pg.click('#rstRemove2'); pg.wait_for_timeout(800)
