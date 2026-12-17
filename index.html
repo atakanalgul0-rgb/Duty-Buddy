@@ -932,8 +932,8 @@ try{
   window.addEventListener('pagehide',function(){try{localStorage.setItem(ELIVE,'0');}catch(e){}});
 }catch(e){}
 var VQ=(function(){try{var m=location.search.match(/[?&]v=([^&#]+)/);return m?m[1]:null;}catch(e){return null;}})(), VS=(function(){try{var m=location.search.match(/[?&]s=([A-Za-z0-9]{16,64})/);return m?m[1]:null;}catch(e){return null;}})(), VIEWONLY=!!(VQ||VS);
-/* ---------- more restaurants (Sidekick 180): every restaurant is its own database ---------- */
-var RSTK='dutybuddy.rest', RSTA='dutybuddy.restact', RSTL=[], RSTID='main', RSTNEW=false, RSTX='', RSTNAME='Ling Ling', RSTLINE='Ling Ling \u00b7 Atlantis The Royal';
+/* ---------- more restaurants (Sidekick 181): every restaurant is its own database ---------- */
+var RSTDEL=false, RSTK='dutybuddy.rest', RSTA='dutybuddy.restact', RSTL=[], RSTID='main', RSTNEW=false, RSTX='', RSTNAME='Ling Ling', RSTLINE='Ling Ling \u00b7 Atlantis The Royal';
 try{RSTL=JSON.parse(localStorage.getItem(RSTK)||'[]'); if(!Array.isArray(RSTL))RSTL=[];}catch(e){RSTL=[];}
 try{var rsa0=localStorage.getItem(RSTA)||'main'; if(!VIEWONLY&&rsa0!=='main'&&RSTL.some(function(x){return x.id===rsa0;})){RSTID=rsa0; RSTNEW=true; RSTX='.'+rsa0;}}catch(e){}
 function rstCur(){return RSTL.filter(function(x){return x.id===RSTID;})[0]||null;}
@@ -1394,12 +1394,13 @@ function save(){
       if(SIG[id]!==undefined&&sg!==SIG[id]){var c=S.chats[id]; c.rev=Date.now(); o.chats[id].rev=c.rev; DIRTY[id]=1; try{chgDiff(id);}catch(ex){}}
       SIG[id]=sg;
     });
+    if(RSTDEL)return;
     localStorage.setItem(KEY,JSON.stringify(o));
     schedulePush(); try{cloudSoon();}catch(e){} try{snapSoon();}catch(e){}
   }catch(e){try{logErr('Storage','Could not save on this phone: '+((e&&e.name)||'error')+' (the phone storage may be full)','');}catch(x){}}
 }
 function saveHard(){var d=draft; if(d&&d.dirty){d.dirty=false; try{save();}finally{try{d.base=JSON.stringify(S.chats[d.id].inv);}catch(e){} try{refreshBars();}catch(e){}} return;} save();}
-function persistLocal(){try{localStorage.setItem(KEY,JSON.stringify(serial()));}catch(e){}}
+function persistLocal(){if(RSTDEL)return; try{localStorage.setItem(KEY,JSON.stringify(serial()));}catch(e){}}
 function remoteStr(id){
   var oc=serial().chats[id]; oc.undo=[];
   var str=JSON.stringify(oc);
@@ -1715,6 +1716,8 @@ function openBackup(){
     bsOpt(bx,'Restore point','Go back to an earlier moment on this phone.',function(){close(); openRestorePoints(null);});
   });}));
   var fi0=el('input'); fi0.type='file'; fi0.hidden=true; fi0.addEventListener('change',function(){var f=fi0.files&&fi0.files[0]; fi0.value=''; if(f)restoreFromFile(f,null,closeBk);}); cX.appendChild(bX); cX.appendChild(fi0); bx.appendChild(cX);
+  var cR=el('div','card'); cR.appendChild(el('h3',null,'Restaurant backups')); cR.appendChild(el('p',null,'Deleted restaurants and removed managers are kept here. Tap to bring one back as it was.'));
+  var nR=rarcList().length+mgGone().length; var bR=el('div','btns'); var rb0=mkBtn('Restaurant backups'+(nR?' ('+nR+')':''),'ghost',function(){closeBk(); rstBackups();}); rb0.id='rstBkBtn'; bR.appendChild(rb0); cR.appendChild(bR); bx.appendChild(cR);
   var c0=el('div','card');  c0.appendChild(el('h3',null,'Saved on this phone'));
   c0.appendChild(el('p',null,'Every message and every action is saved on this phone by itself, also Undo. If you delete the app, this is gone, so save a backup file too.'));
   var st=el('p',null,'Saved just now'); st.style.cssText='font-weight:700;color:var(--ok,#1a7f4b);margin:0'; c0.appendChild(st); bx.appendChild(c0);
@@ -5526,14 +5529,125 @@ function rstBlank(){var cv=document.createElement('canvas'); cv.width=cv.height=
 function rstLogoRead(file,cb){var fr=new FileReader(); fr.onload=function(){var im=new Image(); im.onload=function(){var m=Math.max(im.width,im.height)||1, k=Math.min(1,360/m), w=Math.max(1,Math.round(im.width*k)), h=Math.max(1,Math.round(im.height*k)); var cv=document.createElement('canvas'); cv.width=w; cv.height=h; cv.getContext('2d').drawImage(im,0,0,w,h); cb(cv.toDataURL('image/png'));}; im.onerror=function(){cb(null);}; im.src=fr.result;}; fr.onerror=function(){cb(null);}; fr.readAsDataURL(file);}
 function rstGo(id){try{persistLocal();}catch(e){} try{localStorage.setItem(RSTA,id);}catch(e){} location.replace(location.pathname);}
 function rstTitle(a){return a.id==='admin'?'General Manager':a.role;}
+
+var RARC='dutybuddy.rarc';
+function rarcList(){try{var a=JSON.parse(localStorage.getItem(RARC)||'[]'); return Array.isArray(a)?a:[];}catch(e){return [];}}
+function rarcSave(a){try{localStorage.setItem(RARC,JSON.stringify(a)); return true;}catch(e){try{toast('Could not save. The phone storage may be full.');}catch(x){} return false;}}
+function rstKeysOf(id){var out=[]; try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i); if(k&&k.indexOf('dutybuddy.')===0&&k.indexOf('dutybuddy.arc.')!==0&&k.slice(-(id.length+1))==='.'+id)out.push(k);}}catch(e){} return out;}
+function rstStamp(t){var d=new Date(t||Date.now()), p=function(n){return (n<10?'0':'')+n;}; return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+'-'+p(d.getMinutes());}
+function rstWhen(t){try{return new Date(t).toLocaleString('en-GB',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});}catch(e){return rstStamp(t);}}
+function rstArchive(id){
+  var r=RSTL.filter(function(x){return x.id===id;})[0]; if(!r||id==='main')return null;
+  var keys=rstKeysOf(id), done=[], now=Date.now();
+  try{keys.forEach(function(k){var v=localStorage.getItem(k); localStorage.setItem('dutybuddy.arc.'+id+'|'+k,v); if(localStorage.getItem('dutybuddy.arc.'+id+'|'+k)!==v)throw new Error('verify'); done.push(k);});}
+  catch(e){done.forEach(function(k){try{localStorage.removeItem('dutybuddy.arc.'+id+'|'+k);}catch(x){}}); try{toast('Could not keep a copy. Nothing was deleted.');}catch(x){} return null;}
+  var file='Restaurant backup '+r.name+' '+rstStamp(now), L=rarcList();
+  L.push({id:id,name:r.name,loc:r.loc||'',logo:r.logo||'',team:r.team||{},ts:now,file:file,n:keys.length});
+  if(!rarcSave(L)){done.forEach(function(k){try{localStorage.removeItem('dutybuddy.arc.'+id+'|'+k);}catch(x){}}); return null;}
+  var i0=RSTL.indexOf(r); RSTL.splice(i0,1); if(!rstSave()){RSTL.splice(i0,0,r); return null;}
+  keys.forEach(function(k){try{localStorage.removeItem(k);}catch(x){}});
+  return file;
+}
+function rstUnarchive(id){
+  var L=rarcList(), e=L.filter(function(x){return x.id===id;})[0]; if(!e)return false;
+  if(RSTL.some(function(x){return x.id===id;}))return false;
+  var pre='dutybuddy.arc.'+id+'|', ks=[]; for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i); if(k&&k.indexOf(pre)===0)ks.push(k);}
+  try{ks.forEach(function(k){localStorage.setItem(k.slice(pre.length),localStorage.getItem(k));});}catch(x){try{toast('Could not restore. The phone storage may be full.');}catch(y){} return false;}
+  RSTL.push({id:id,name:e.name,loc:e.loc,logo:e.logo,team:e.team||{},ts:Date.now()}); if(!rstSave())return false;
+  ks.forEach(function(k){try{localStorage.removeItem(k);}catch(x){}});
+  rarcSave(L.filter(function(x){return x.id!==id;})); return true;
+}
+function rstDelete(id){
+  if(VIEWONLY||CRO){toast('Your account is view only.'); return;}
+  var r=RSTL.filter(function(x){return x.id===id;})[0]; if(!r)return;
+  var file='Restaurant backup '+r.name+' '+rstStamp(Date.now());
+  fpSheet('Delete '+r.name+'?',function(bx,close){
+    var t1=el('div',null,'Everything of this restaurant stays saved on your phone: stock, books, tables, bookings, managers, up to the last thing done.'); t1.style.cssText='font-size:14px;margin-bottom:10px'; bx.appendChild(t1);
+    var fl=el('div',null,file); fl.style.cssText='font-weight:700;background:var(--surface);border-radius:12px;padding:10px 12px;margin-bottom:10px;word-break:break-word'; bx.appendChild(fl);
+    var t2=el('div',null,'It stays as long as you do not delete the Duty Buddy app. If you delete the app, this backup is gone too. To bring it back: Settings > Backup > Restaurant backups.'); t2.style.cssText='font-size:13px;color:var(--muted);margin-bottom:14px'; bx.appendChild(t2);
+    var b1=mkBtn('Delete this restaurant','',function(){close(); rstDelete2(id);}); b1.id='rstDel1'; b1.style.background='#c0392b'; bx.appendChild(b1);
+    var b0=mkBtn('Cancel','ghost',close); b0.style.marginTop='8px'; bx.appendChild(b0);
+  });
+}
+function rstDelete2(id){
+  var r=RSTL.filter(function(x){return x.id===id;})[0]; if(!r)return;
+  fpSheet('Are you sure?',function(bx,close){
+    var t=el('div',null,r.name+' will disappear from your list. You can bring it back later from Settings > Backup > Restaurant backups, as long as the app stays on this phone.'); t.style.cssText='font-size:14px;margin-bottom:14px'; bx.appendChild(t);
+    var b1=mkBtn('Yes, delete '+r.name,'',function(){
+      var act=RSTNEW&&RSTID===id; if(act){try{persistLocal();}catch(e){} RSTDEL=true;}
+      var f=rstArchive(id); if(!f){RSTDEL=false; close(); return;}
+      close(); try{toast('Deleted. Saved as \u201c'+f+'\u201d.');}catch(e){}
+      if(act){try{localStorage.setItem(RSTA,'main');}catch(e){} setTimeout(function(){location.replace(location.pathname);},900);} else openRestSheet();
+    }); b1.id='rstDel2'; b1.style.background='#c0392b'; bx.appendChild(b1);
+    var b0=mkBtn('Cancel','ghost',close); b0.style.marginTop='8px'; bx.appendChild(b0);
+  });
+}
+function mgKey(){return 'dutybuddy.mgone.'+RSTID;}
+function mgGone(){if(!RSTNEW)return []; try{var a=JSON.parse(localStorage.getItem(mgKey())||'[]'); return Array.isArray(a)?a:[];}catch(e){return [];}}
+function rstRemoveMgr(a){
+  if(VIEWONLY||CRO){toast('Your account is view only.'); return;}
+  var title=rstTitle(a);
+  fpSheet('Remove '+a.name+'?',function(bx,close){
+    var t=el('div',null,title+' '+a.name+' will leave the list. Everything up to now (stock, messages, bookings, notes) stays saved on this phone as a record, so you can bring it back later.'); t.style.cssText='font-size:14px;margin-bottom:10px'; bx.appendChild(t);
+    var t2=el('div',null,'If you hire someone new for this title, the page starts empty. The record stays as long as you do not delete the Duty Buddy app.'); t2.style.cssText='font-size:13px;color:var(--muted);margin-bottom:14px'; bx.appendChild(t2);
+    var b1=mkBtn('Yes, remove '+a.name,'',function(){
+      var now=Date.now(), L=mgGone(), chat=null; try{chat=serial().chats[a.id];}catch(e){}
+      if(!chat){toast('Could not keep the record. Nothing was removed.'); close(); return;}
+      L.push({mid:a.id,title:title,name:a.name,ts:now,file:'Manager record '+title+' '+a.name+' '+rstStamp(now),chat:chat});
+      try{localStorage.setItem(mgKey(),JSON.stringify(L));}catch(e){toast('Could not keep the record. Nothing was removed.'); close(); return;}
+      var r=rstCur(); if(r&&r.team){delete r.team[a.id]; rstSave();}
+      var nm=a.name; a.off=1; S.chats[a.id]=freshChat(a,A.indexOf(a)); save(); close(); renderList(); toast(nm+' removed. Record kept in Settings > Backup > Restaurant backups.');
+    }); b1.id='rstRemove2'; b1.style.background='#c0392b'; bx.appendChild(b1);
+    var b0=mkBtn('Cancel','ghost',close); b0.style.marginTop='8px'; bx.appendChild(b0);
+  });
+}
+function rstBackups(){
+  fpSheet('Restaurant backups',function(bx,close){
+    var nt=el('div',null,'Deleted restaurants and removed managers are kept here, up to the last thing done. They stay as long as the Duty Buddy app stays on this phone.'); nt.style.cssText='font-size:13px;color:var(--muted);margin-bottom:12px'; bx.appendChild(nt);
+    function item(logo,t,sub,file,fn,attr){var b=el('button'); b.type='button'; if(attr)b.setAttribute(attr[0],attr[1]); b.style.cssText='display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0;background:var(--surface);color:var(--ink);border-radius:16px;padding:12px 14px;margin-bottom:10px;font:inherit;min-height:56px'; if(logo){var im=el('img'); im.src=logo; im.alt=''; im.style.cssText='height:34px;max-width:72px;object-fit:contain;flex:none'; b.appendChild(im);} var tx=el('div'); tx.style.cssText='flex:1;min-width:0'; tx.appendChild(el('div',null,t)).style.fontWeight='700'; tx.appendChild(el('div',null,sub)).style.cssText='font-size:12.5px;color:var(--muted)'; var f=el('div',null,file); f.style.cssText='font-size:11.5px;color:var(--muted);word-break:break-word'; tx.appendChild(f); b.appendChild(tx); b.addEventListener('click',fn); bx.appendChild(b);}
+    var L=rarcList().slice().reverse(), G=mgGone().slice().reverse();
+    var h1=el('div',null,'Deleted restaurants'); h1.style.cssText='font-weight:700;margin:4px 0 8px'; bx.appendChild(h1);
+    if(!L.length){var e1=el('div',null,'None. Deleted restaurants will show here.'); e1.style.cssText='font-size:13px;color:var(--muted);margin-bottom:12px'; bx.appendChild(e1);}
+    L.forEach(function(e){item(e.logo||rstLetter(e.name),e.name,'Deleted '+rstWhen(e.ts),e.file,function(){close(); rstRestoreAsk(e);},['data-rb',e.id]);});
+    if(RSTNEW){var h2=el('div',null,'Removed managers of this restaurant'); h2.style.cssText='font-weight:700;margin:12px 0 8px'; bx.appendChild(h2);
+      if(!G.length){var e2=el('div',null,'None.'); e2.style.cssText='font-size:13px;color:var(--muted)'; bx.appendChild(e2);}
+      G.forEach(function(g){item(null,g.title+' \u00b7 '+g.name,'Removed '+rstWhen(g.ts),g.file,function(){close(); rstMgrBack(g);},['data-mb',String(g.ts)]);});}
+    else {var e3=el('div',null,'Removed managers show inside each new restaurant.'); e3.style.cssText='font-size:12.5px;color:var(--muted);margin-top:8px'; bx.appendChild(e3);}
+  });
+}
+function rstRestoreAsk(e){
+  fpSheet('Bring '+e.name+' back?',function(bx,close){
+    var t=el('div',null,'The whole restaurant comes back as it was on '+rstWhen(e.ts)+': stock, books, tables, bookings and managers.'); t.style.cssText='font-size:14px;margin-bottom:14px'; bx.appendChild(t);
+    var b1=mkBtn('Bring it back','',function(){
+      if(!rstUnarchive(e.id)){toast('Could not bring it back.'); close(); return;}
+      close(); fpSheet(e.name+' is back',function(b2,c2){var m=el('div',null,'It is in your restaurant list again.'); m.style.cssText='margin-bottom:14px'; b2.appendChild(m); var o=mkBtn('Open '+e.name,'',function(){rstGo(e.id);}); o.id='rstOpenBack'; b2.appendChild(o); var k=mkBtn('Later','ghost',c2); k.style.marginTop='8px'; b2.appendChild(k);});
+    }); b1.id='rstRestore'; bx.appendChild(b1);
+    var b0=mkBtn('Cancel','ghost',close); b0.style.marginTop='8px'; bx.appendChild(b0);
+  });
+}
+function rstMgrBack(g){
+  var a=A.filter(function(x){return x.id===g.mid;})[0]; if(!a)return;
+  fpSheet('Bring '+g.name+' back?',function(bx,close){
+    var busy=!a.off, t=el('div',null,busy?(rstTitle(a)+' is filled by '+a.name+' now. Remove '+a.name+' first, then bring '+g.name+' back.'):g.title+' '+g.name+' comes back with everything as it was on '+rstWhen(g.ts)+'.'); t.style.cssText='font-size:14px;margin-bottom:14px'; bx.appendChild(t);
+    if(!busy){var b1=mkBtn('Bring back','',function(){
+      try{S.chats[a.id]=JSON.parse(JSON.stringify(g.chat)); var r=rstCur(); r.team=r.team||{}; r.team[a.id]=g.name; rstSave();
+        var L=mgGone().filter(function(x){return x.ts!==g.ts;}); localStorage.setItem(mgKey(),JSON.stringify(L)); persistLocal();}
+      catch(e){toast('Could not bring it back.'); close(); return;}
+      close(); location.reload();
+    }); b1.id='rstMgrBack'; bx.appendChild(b1);}
+    var b0=mkBtn('Cancel','ghost',close); b0.style.marginTop='8px'; bx.appendChild(b0);
+  });
+}
 function openRestSheet(){
   fpSheet('Your restaurants',function(bx,close){
-    function row(name,sub,logo,active,fn){var b=el('button'); b.type='button'; b.style.cssText='display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0;background:'+(active?'var(--chip-on)':'var(--surface)')+';color:var(--ink);border-radius:16px;padding:12px 14px;margin-bottom:10px;font:inherit;min-height:56px'; var im=el('img'); im.src=logo; im.alt=''; im.style.cssText='height:34px;max-width:72px;object-fit:contain;flex:none'; b.appendChild(im); var tx=el('div'); tx.style.cssText='flex:1;min-width:0'; tx.appendChild(el('div',null,name)).style.fontWeight='700'; tx.appendChild(el('div',null,sub)).style.cssText='font-size:12.5px;color:var(--muted)'; b.appendChild(tx); if(active)b.appendChild(el('span',null,'\u2713')).style.cssText='font-size:20px;color:var(--tick)'; b.addEventListener('click',fn); bx.appendChild(b);}
+    function row(name,sub,logo,active,fn,rid){var wr=el('div'); wr.style.cssText='display:flex;align-items:stretch;gap:8px;margin-bottom:10px'; var b=el('button'); b.type='button'; b.style.cssText='display:flex;align-items:center;gap:12px;flex:1;min-width:0;text-align:left;border:0;background:'+(active?'var(--chip-on)':'var(--surface)')+';color:var(--ink);border-radius:16px;padding:12px 14px;font:inherit;min-height:56px'; var im=el('img'); im.src=logo; im.alt=''; im.style.cssText='height:34px;max-width:72px;object-fit:contain;flex:none'; b.appendChild(im); var tx=el('div'); tx.style.cssText='flex:1;min-width:0'; tx.appendChild(el('div',null,name)).style.fontWeight='700'; tx.appendChild(el('div',null,sub)).style.cssText='font-size:12.5px;color:var(--muted)'; b.appendChild(tx); if(active)b.appendChild(el('span',null,'\u2713')).style.cssText='font-size:20px;color:var(--tick)'; b.addEventListener('click',fn); wr.appendChild(b);
+      if(rid&&!VIEWONLY&&!CRO){var d=el('button',null,'Delete'); d.type='button'; d.setAttribute('data-del',rid); d.style.cssText='flex:none;border:0;background:var(--surface);color:#c0392b;border-radius:16px;padding:0 14px;font:inherit;font-weight:700;font-size:13px'; d.addEventListener('click',function(){close(); rstDelete(rid);}); wr.appendChild(d);}
+      bx.appendChild(wr);}
     row('Ling Ling','Atlantis The Royal, Dubai',LOGO_LL_CLR0,!RSTNEW,function(){if(RSTNEW)rstGo('main'); else close();});
-    RSTL.forEach(function(r){row(r.name,r.loc||'No location',r.logo||rstLetter(r.name),RSTNEW&&RSTID===r.id,function(){if(RSTNEW&&RSTID===r.id)close(); else rstGo(r.id);});});
+    RSTL.forEach(function(r){row(r.name,r.loc||'No location',r.logo||rstLetter(r.name),RSTNEW&&RSTID===r.id,function(){if(RSTNEW&&RSTID===r.id)close(); else rstGo(r.id);},r.id);});
     var ad=el('button',null,'+  New restaurant'); ad.type='button'; ad.id='rstAdd'; ad.style.cssText='display:block;width:100%;border:1.5px dashed var(--line);background:none;color:var(--focus);border-radius:16px;padding:14px;font:inherit;font-weight:700;text-align:left;min-height:52px';
     ad.addEventListener('click',function(){close(); rstForm();}); bx.appendChild(ad);
-    var nt=el('div',null,'Every restaurant has its own stock, books, tables, bookings and managers. Nothing is shared or copied.'); nt.style.cssText='font-size:12.5px;color:var(--muted);margin-top:10px'; bx.appendChild(nt);
+    var nt=el('div',null,'Every restaurant has its own stock, books, tables, bookings and managers. Nothing is shared or copied. A deleted restaurant is kept on this phone: Settings > Backup > Restaurant backups.'); nt.style.cssText='font-size:12.5px;color:var(--muted);margin-top:10px'; bx.appendChild(nt);
   });
 }
 function rstForm(){
@@ -5570,6 +5684,7 @@ function rstHire(){
       var st=el('span',null,a.off?'Hire':a.name); st.style.cssText='font-size:13px;font-weight:700;color:var(--focus)'; b.appendChild(st);
       b.addEventListener('click',function(){close(); rstHireOne(a);}); bx.appendChild(b);
     });
+    var gl=mgGone(); if(gl.length){var bt=el('button',null,'Removed managers ('+gl.length+')'); bt.type='button'; bt.id='rstGoneBtn'; bt.style.cssText='display:block;width:100%;border:1.5px dashed var(--line);background:none;color:var(--focus);border-radius:14px;padding:12px;font:inherit;font-weight:700;text-align:left;margin-top:6px'; bt.addEventListener('click',function(){close(); rstBackups();}); bx.appendChild(bt);}
   });
 }
 function rstHireOne(a){
@@ -5583,7 +5698,7 @@ function rstHireOne(a){
       var c=S.chats[a.id]; if(c&&c.msgs&&c.msgs.length===1&&c.msgs[0].from==='bot'){c.msgs[0].text='Hi, I am '+a.name+', your '+rstTitle(a).toLowerCase()+'. '+ROLES[a.id].mission+(stkUI(a)?' My stock list is empty. Send me a delivery, a list or a photo to start.':' Ask me about my job, or give me documents in my library.'); c.msgs[0].ts=Date.now();}
       save(); close(); renderList(); toast(n+' hired as '+rstTitle(a));
     }); sv.id='rstSave'; sv.style.marginTop='8px'; bx.appendChild(sv);
-    if(!a.off){var rm=mkBtn('Remove from the list','ghost',function(){var r=rstCur(); if(r&&r.team){delete r.team[a.id]; rstSave();} a.off=1; close(); renderList(); toast('Hidden. Its data is kept.');}); rm.style.marginTop='8px'; bx.appendChild(rm);}
+    if(!a.off){var rm=mkBtn('Remove manager','ghost',function(){close(); rstRemoveMgr(a);}); rm.id='rstRemove'; rm.style.cssText+=';margin-top:8px;color:#c0392b'; bx.appendChild(rm);}
   });
 }
 var LANG_T={ar:{'Today':'\u0627\u0644\u064a\u0648\u0645','Covers':'\u0627\u0644\u0636\u064a\u0648\u0641','Low stock':'\u0645\u062e\u0632\u0648\u0646 \u0645\u0646\u062e\u0641\u0636','86 list':'\u0642\u0627\u0626\u0645\u0629 86','Notes':'\u0645\u0644\u0627\u062d\u0638\u0627\u062a','Specials':'\u0627\u0644\u0639\u0631\u0648\u0636','Shift report':'\u062a\u0642\u0631\u064a\u0631 \u0627\u0644\u0648\u0631\u062f\u064a\u0629','Alerts':'\u0627\u0644\u062a\u0646\u0628\u064a\u0647\u0627\u062a','Nothing needs you right now.':'\u0644\u0627 \u0634\u064a\u0621 \u064a\u062d\u062a\u0627\u062c \u0625\u0644\u0649 \u0627\u0646\u062a\u0628\u0627\u0647\u0643 \u0627\u0644\u0622\u0646.','VIP arriving ':'\u0648\u0635\u0648\u0644 \u0636\u064a\u0641 \u0645\u0647\u0645 ','Allergy: ':'\u062d\u0633\u0627\u0633\u064a\u0629: ','86 \u00b7 ':'86 \u00b7 ','Low stock \u00b7 ':'\u0645\u062e\u0632\u0648\u0646 \u0645\u0646\u062e\u0641\u0636 \u00b7 ','left':'\u0645\u062a\u0628\u0642\u064d','guests':'\u0636\u064a\u0648\u0641','Shift notes':'\u0645\u0644\u0627\u062d\u0638\u0627\u062a \u0627\u0644\u0648\u0631\u062f\u064a\u0629','Leave note':'\u0623\u0636\u0641 \u0645\u0644\u0627\u062d\u0638\u0629','Leave a note for the next shift':'\u0627\u062a\u0631\u0643 \u0645\u0644\u0627\u062d\u0638\u0629 \u0644\u0644\u0648\u0631\u062f\u064a\u0629 \u0627\u0644\u062a\u0627\u0644\u064a\u0629',"Tonight's specials":'\u0639\u0631\u0648\u0636 \u0627\u0644\u0644\u064a\u0644\u0629','TONIGHT':'\u0627\u0644\u0644\u064a\u0644\u0629','My progress':'\u062a\u0642\u062f\u0645\u064a','day streak':'\u0623\u064a\u0627\u0645 \u0645\u062a\u062a\u0627\u0644\u064a\u0629','Next':'\u0627\u0644\u062a\u0627\u0644\u064a','Skip':'\u062a\u062e\u0637\u064a','Done':'\u062a\u0645','Take the tour':'\u062c\u0648\u0644\u0629 \u062a\u0639\u0631\u064a\u0641\u064a\u0629','Language':'\u0627\u0644\u0644\u063a\u0629'},
@@ -6531,7 +6646,7 @@ try{setTimeout(function(){snapNow('Opened the app');},6000); document.addEventLi
   document.addEventListener('click',function(e){if(Date.now()<swallow){e.stopPropagation(); e.preventDefault();}},true);
   document.addEventListener('contextmenu',function(e){if(e.target&&e.target.closest&&!e.target.closest('input,textarea,[contenteditable],.msgs,.msg')){if(Date.now()<swallow+600)e.preventDefault();}});
 })();
-var APPVER='Sidekick 180'; try{themeApply();}catch(e){}
+var APPVER='Sidekick 181'; try{themeApply();}catch(e){}
 var KEYNAME='dutybuddy.apikey', inClaude=false;
 function storedKey(){try{return localStorage.getItem(KEYNAME)||'';}catch(e){return '';}}
 function keyOn(){try{return localStorage.getItem('dutybuddy.keyoff')!=='1';}catch(e){return true;}}
