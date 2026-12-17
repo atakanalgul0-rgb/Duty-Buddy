@@ -932,7 +932,15 @@ try{
   window.addEventListener('pagehide',function(){try{localStorage.setItem(ELIVE,'0');}catch(e){}});
 }catch(e){}
 var VQ=(function(){try{var m=location.search.match(/[?&]v=([^&#]+)/);return m?m[1]:null;}catch(e){return null;}})(), VS=(function(){try{var m=location.search.match(/[?&]s=([A-Za-z0-9]{16,64})/);return m?m[1]:null;}catch(e){return null;}})(), VIEWONLY=!!(VQ||VS);
-var KEY=VIEWONLY?'dutybuddy.viewer':'dutybuddy.v2';
+/* ---------- more restaurants (Sidekick 180): every restaurant is its own database ---------- */
+var RSTK='dutybuddy.rest', RSTA='dutybuddy.restact', RSTL=[], RSTID='main', RSTNEW=false, RSTX='', RSTNAME='Ling Ling', RSTLINE='Ling Ling \u00b7 Atlantis The Royal';
+try{RSTL=JSON.parse(localStorage.getItem(RSTK)||'[]'); if(!Array.isArray(RSTL))RSTL=[];}catch(e){RSTL=[];}
+try{var rsa0=localStorage.getItem(RSTA)||'main'; if(!VIEWONLY&&rsa0!=='main'&&RSTL.some(function(x){return x.id===rsa0;})){RSTID=rsa0; RSTNEW=true; RSTX='.'+rsa0;}}catch(e){}
+function rstCur(){return RSTL.filter(function(x){return x.id===RSTID;})[0]||null;}
+function rstSave(){try{localStorage.setItem(RSTK,JSON.stringify(RSTL)); return true;}catch(e){try{toast('Could not save. The phone storage may be full.');}catch(x){} return false;}}
+function rstEsc(t){return String(t).replace(/[.*+?^${}()|[\]\\]/g,'\\$&');}
+if(RSTNEW){var rsc0=rstCur(); RSTNAME=(rsc0&&rsc0.name)||'Restaurant'; RSTLINE=RSTNAME+((rsc0&&rsc0.loc)?' \u00b7 '+rsc0.loc:'');}
+var KEY=VIEWONLY?'dutybuddy.viewer':(RSTNEW?'dutybuddy.r.'+RSTID:'dutybuddy.v2');
 
 /* DATA START */
 var A=[
@@ -953,9 +961,12 @@ var A=[
  {id:'karim',name:'Karim',role:'HR Manager',area:'the staff office',unit:'item',units:'items',low:3,pour:0,unread:0,seed:[]},
  {id:'admin',name:'General Manager',role:'Admin inbox',area:'the admin inbox',unit:'item',units:'items',low:3,pour:0,unread:0,admin:1,seed:[]}
 ];
+if(RSTNEW){var rtm0=(rstCur()&&rstCur().team)||{}; A.forEach(function(a){if(rtm0[a.id]){a.name=rtm0[a.id]; a.off=0;}else a.off=1; if(a.id==='admin')a.role='General Manager';});}
 function stkUI(a){return a.pour>0||!!a.stock;}
 var byId={}; A.forEach(function(a){byId[a.id]=a; a.low0=a.low;});
 var MENTION_SRC={sofia:'sofia|sofya|sommelier',marco:'marco|head chef|chef',james:'james|bar manager|bartender',elena:'elena|floor manager',omar:'omar|purchasing',lina:'lina|hostess|host',chloe:'chloe|service lead',victor:'victor|cashier',hana:'hana|reception manager|reception',leo:'leo|guest relations manager|guest relations',zara:'zara|event manager|events manager',karim:'karim|hr manager|hr',admin:'admin inbox|approvals inbox'};
+var MSRC0={}; Object.keys(MENTION_SRC).forEach(function(k){MSRC0[k]=MENTION_SRC[k];});
+if(RSTNEW){A.forEach(function(a){MENTION_SRC[a.id]=a.off?'(?!)x':MENTION_SRC[a.id]+'|'+rstEsc(a.name);});}
 var MENTION={}, MENTION_G={};
 A.forEach(function(a){MENTION[a.id]=new RegExp('\\b('+MENTION_SRC[a.id]+')\\b','i'); MENTION_G[a.id]=new RegExp('@?\\b('+MENTION_SRC[a.id]+')\\b','ig');});
 
@@ -1165,10 +1176,10 @@ function guessType(n){
 }
 function syncLow(){A.forEach(function(a){var c=S&&S.chats[a.id]; a.low=(c&&c.low)||a.low0;});}
 function freshChat(a,i){
-  var inv=a.seed.map(function(s){return {id:uid(),code:s[0],name:s[1],qty:s[2],open:0,pour:0,src:null,type:guessType(s[1]),glass:a.pour>0&&/^(W201|W301|W501)$/.test(s[0]),menu:true,size:750,price:'',gprice:''};});
+  var inv=(RSTNEW?[]:a.seed).map(function(s){return {id:uid(),code:s[0],name:s[1],qty:s[2],open:0,pour:0,src:null,type:guessType(s[1]),glass:a.pour>0&&/^(W201|W301|W501)$/.test(s[0]),menu:true,size:750,price:'',gprice:''};});
   var hi='Hi, I am '+a.name+', your '+a.role.toLowerCase()+'. '+ROLES[a.id].mission+(stkUI(a)?' I keep my own stock list for '+a.area+'.':'');
   var tail=!stkUI(a)?(a.seating?' Send me the reservation list and your tables and I plan the evening.':' Ask me about my job, or give me documents in my library.'):inv.length?' Example items are loaded so you can try me. Tap my name to add your wine list and stock.':' Tap my name to teach me a list, or paste one here.';
-  return {noMenu:!(a.pour>0),recipes:[],log:[],inv:inv,undo:[],unread:a.unread,pour:0,low:0,ml:{},pool:[],alias:{},pendingText:null,quiz:null,quizOff:null,instr:'',kb:[],feedback:[],notes:[],msgs:[{from:'bot',text:hi+tail,ts:Date.now()-(i*37+2)*60000}]};
+  return {noMenu:!(a.pour>0),recipes:[],log:[],inv:inv,undo:[],unread:RSTNEW?0:a.unread,pour:0,low:0,ml:{},pool:[],alias:{},pendingText:null,quiz:null,quizOff:null,instr:'',kb:[],feedback:[],notes:[],msgs:[{from:'bot',text:hi+tail,ts:Date.now()-(i*37+2)*60000}]};
 }
 function freshState(){
   var s={v:2,chats:{}}; A.forEach(function(a,i){s.chats[a.id]=freshChat(a,i);});
@@ -1215,7 +1226,7 @@ try{DEVICE=localStorage.getItem('dutybuddy.dev')||''; if(!DEVICE){DEVICE='d'+Mat
 function chatSig(oc){return JSON.stringify(oc,function(k,v){return (k==='rev'||k==='unread')?undefined:v;});}
 function sigInit(){var o=serial(); Object.keys(o.chats).forEach(function(id){SIG[id]=chatSig(o.chats[id]);}); try{chgSnapAll();}catch(e){}}
 /* ---------- Last changes: every change to stock names, codes, numbers and prices, kept in full ---------- */
-var CHGKEY='dutybuddy.chg2', CHGF=['name','sheet','code','qty','open','size','type','glass','menu','price','gprice','cost','gml'], CHGSNAP={}, CHGMS={}, CHGSRC='', CHGL=null, CHGON=false; setTimeout(function(){try{chgSnapAll();}catch(e){} CHGON=true;},4000);
+var CHGKEY='dutybuddy.chg2'+RSTX, CHGF=['name','sheet','code','qty','open','size','type','glass','menu','price','gprice','cost','gml'], CHGSNAP={}, CHGMS={}, CHGSRC='', CHGL=null, CHGON=false; setTimeout(function(){try{chgSnapAll();}catch(e){} CHGON=true;},4000);
 var CHGLAB={name:'Menu name',sheet:'Stock name',code:'Stock code',qty:'Bottles',open:'Open',size:'Size',type:'Type',glass:'Glass',menu:'On menu',price:'Price',gprice:'Glass price',cost:'Cost',gml:'Pour ml',bt:'Micros bottle',gl:'Micros glass',sid:'Linked to',mn:'Menu name','+':'Added','-':'Removed'};
 function chgLoad(){if(CHGL)return CHGL; try{CHGL=JSON.parse(localStorage.getItem(CHGKEY)||'null');}catch(e){} if(!CHGL||!Array.isArray(CHGL.e))CHGL={e:[],g:{}}; return CHGL;}
 function chgStore(){try{localStorage.setItem(CHGKEY,JSON.stringify(CHGL));}catch(e){try{logErr('Storage','Last changes could not be saved (phone storage full)','');}catch(x){}}}
@@ -1396,7 +1407,7 @@ function remoteStr(id){
   if(str.length>235000){oc.msgs=oc.msgs.slice(-3); str=JSON.stringify(oc);}
   return str;
 }
-function schedulePush(){if(!DBX||pushT||!SYNC_READY)return; if(!Object.keys(DIRTY).length)return; pushT=setTimeout(function(){pushT=null; pushDirty();},1500);}
+function schedulePush(){if(RSTNEW||!DBX||pushT||!SYNC_READY)return; if(!Object.keys(DIRTY).length)return; pushT=setTimeout(function(){pushT=null; pushDirty();},1500);}
 async function pushDirty(){
   if(!DBX||pushing)return; pushing=true;
   try{
@@ -1448,6 +1459,7 @@ function glassFix(c){
 var OFFNM={"200230210": "Taylor's, Fine Tawny Port, Douro, Portugal", "200361344": "Armand de Brignac, Brut Gold, Ace of Spades, Champagne, France (6000 ml)", "200082401": "Armand de Brignac, Brut Ros\u00e9, Ace of Spades, Champagne, France (3000 ml)", "200361348": "Armand de Brignac, Brut Ros\u00e9, Ace of Spades, Champagne, France (6000 ml)", "200111489": "Charles Taillet, Cuv\u00e9e Sainte-Anne, Champagne, France", "200118024": "Chavost, Assemblage, Brut Nature, Vall\u00e9e de la Marne, Champagne, France", "200112647": "L. Bernier, Latitude, Blanc de Blancs, Extra Brut, Champagne, France", "200112650": "L. Bernier, Ros\u00e9 de Saign\u00e9e, Premier Cru, Extra Brut, Champagne, France", "200117144": "Marguet, Shaman, Grand Cru, Ambonnay, Champagne, France", "200117143": "Marguet, Yuman, Champagne, France", "200114545": "Nowack, La Tuilerie, Extra Brut, Vall\u00e9e de la Marne, Champagne, France 2012", "200114539": "Nowack, Sans Ann\u00e9e, Champagne, France", "200111498": "Robert Moncuit, Les Grands Blancs, Blanc de Blancs, Grand Cru, Champagne, France", "200084220": "Louis Roederer, Brut, Cristal 2016 (6000 ml)", "200101187": "Mo\u00ebt & Chandon, Brut Ros\u00e9, Imp\u00e9rial (1500 ml)", "200119755": "Domaine Belleville, Chambolle-Musigny, Les Drazeys, Burgundy, France 2020", "200110361": "Domaine de Coyeux, Muscat de Beaumes-de-Venise, Rh\u00f4ne, France (375 ml)", "200110554": "Quady, Elysium, Black Muscat, California, USA (375 ml)", "200101089": "Emperatriz Eugenia, Oloroso, Solera Gran Reserva, Jerez, Spain (500 ml)", "200099828": "Mas Lavail, Expression, Maury Doux, Roussillon, France", "200104387": "Oremus, Tokaji, Hungary 2016 (500 ml)", "200096736": "Liquid Geography, Rosado, Ros\u00e9", "200350763": "M. Chapoutier, Marius, Ros\u00e9, Pays d'Oc, France", "200122435": "Baron Philippe de Rothschild, Escudo Rojo, Reserva, Pinot Noir, Chile", "200106457": "Catherine & Pierre Breton, Chinon, Les Beaux Monts, Loire, France", "200120412": "Castello di Montep\u00f2, Sassoalloro, Maremma Toscana, Tuscany, Italy 2021", "200111201": "Ch\u00e2teau de Pez, Saint-Est\u00e8phe, Bordeaux, France", "200112065": "Ch\u00e2teau La Mission Haut-Brion, Pessac-L\u00e9ognan, Bordeaux, France 2013", "200103135": "Ch\u00e2teau La Mission Haut-Brion, Pessac-L\u00e9ognan, Bordeaux, France 2012", "200361125": "Clos de los Siete, Uco Valley, Mendoza, Argentina", "200104630": "Clos La Madeleine, Saint-\u00c9milion Grand Cru, Bordeaux, France 2016", "200116684": "Comando G, Rozas 1\u00ba, Sierra de Gredos, Spain 2021", "200099778": "Cuv\u00e9e Juliette Louise, France", "200123935": "Domaine des Perdrix, Vosne-Roman\u00e9e, Burgundy, France 2020", "200099987": "Famille Perrin, Clos de Tourelles, Rh\u00f4ne, France 2019", "200125772": "Freemark Abbey, Cabernet Sauvignon, Napa Valley, California, USA", "200101246": "J.L. Chave S\u00e9lection, Offerus, Saint-Joseph, Rh\u00f4ne, France", "200104793": "Kracher, Reunion, Blaufr\u00e4nkisch, Burgenland, Austria", "200104083": "Ch\u00e2teau Cantemerle, Les All\u00e9es de Cantemerle, Haut-M\u00e9doc, Bordeaux, France 2015 (1500 ml)", "200099659": "Chandon de Briailles, Savigny-l\u00e8s-Beaune 1er Cru, Les Lavi\u00e8res, Burgundy, France", "200099985": "Mischief & Mayhem, Savigny-l\u00e8s-Beaune, Burgundy, France", "200100135": "Espor\u00e3o, P\u00e9, Tinto, Alentejo, Portugal", "200104435": "Prunotto, Secondine, Piedmont, Italy 2018", "200103048": "Ridge, Lytton Springs, Dry Creek Valley, Sonoma County, California, USA 2019", "200114594": "Blossom Hill, White Zinfandel, California, USA", "200101215": "AR.PE.PE., Rosso di Valtellina, Lombardy, Italy", "200120710": "Backhouse, Cabernet Sauvignon, California, USA", "200090026": "La Spinetta, Barolo, Vigneto Garretti, Piedmont, Italy", "200620273": "Jean-Claude Boisset, Bourgogne, Pinot Noir, Burgundy, France", "200120396": "Casanova di Neri, Brunello di Montalcino, White Label, Tuscany, Italy 2019", "200122056": "Castello di Albola, Chianti Classico, Tuscany, Italy", "200100137": "Chalkboard, Merlot, California, USA", "200084449": "Ch\u00e2teau Lass\u00e8gue, Saint-\u00c9milion Grand Cru, Bordeaux, France", "200112668": "DAOU, Cabernet Sauvignon, Paso Robles, California, USA", "200122436": "De Bortoli, Windy Peak, Pinot Noir, Yarra Valley, Australia", "200210836": "Erath, Pinot Noir, Willamette Valley, Oregon, USA", "200620857": "Golan Heights Winery, Gamla, Syrah, Golan Heights, Israel", "200101219": "Girard, Cabernet Sauvignon, Napa Valley, California, USA 2018", "200083305": "Luigi Bosca, La Linda, Malbec, Mendoza, Argentina", "200121151": "Boutinot, Le Fou, Pinot Noir, Pays d'Oc, France", "200120545": "Le Macchiole, Bolgheri Rosso, Tuscany, Italy 2022", "200103025": "Lieu Dit, Cabernet Franc, Santa Ynez Valley, California, USA 2021", "200088159": "Catena Zapata, Alta, Malbec, Mendoza, Argentina (1500 ml)", "200110422": "Kaiken, Ultra, Malbec, Mendoza, Argentina", "200097007": "Lapostolle, Cuv\u00e9e Alexandre, Merlot, Colchagua Valley, Chile", "200351240": "Kanonkop, Pinotage, Stellenbosch, South Africa", "200084454": "CVNE, Cune, Rioja Crianza, Spain", "200101224": "Smith-Madrone, Cabernet Sauvignon, Spring Mountain District, Napa Valley, California, USA", "200092420": "Terrazas de los Andes, Cabernet Sauvignon, Mendoza, Argentina", "200088162": "The Prisoner, Red Blend, Napa Valley, California, USA 2019 (1500 ml)", "200105251": "Villa Domiziano, Chianti, Tuscany, Italy", "200620860": "Yarden, Cabernet Sauvignon, Golan Heights, Israel", "200104484": "Rousseau, Santenay, Burgundy, France 2018", "200100150": "Kartveli Wines, Saperavi, Qvevri, Kakheti, Georgia 2017", "200099505": "Torres, Gran Coronas, Pened\u00e8s, Spain", "200112255": "Vara y Pulgar, Tintilla de Rota, C\u00e1diz, Andaluc\u00eda, Spain 2020", "200120033": "Domaine de Vernus, Morgon, Grands Cras, Beaujolais, France 2020", "200125098": "Vieux T\u00e9l\u00e9graphe, T\u00e9l\u00e9gramme, Ch\u00e2teauneuf-du-Pape, Rh\u00f4ne, France 2022", "200100667": "Takashimizu, Wacho, Daiginjo, Akita (720 ml)", "200098245": "Roger Goulart, Coral, Brut Ros\u00e9, Cava, Pened\u00e8s, Spain", "200111344": "French Bloom, Le Blanc, Non-Alcoholic Sparkling, France", "200119761": "Antinori, Cervaro della Sala, Umbria, Italy 2022", "200350864": "Bouchard P\u00e8re & Fils, Meursault, Les Clous, Burgundy, France 2021", "200098489": "Domaine Roux P\u00e8re & Fils, Bouzeron, Les Fias, Burgundy, France 2019", "200111197": "Chateau Ste. Michelle, Eroica, Riesling, Columbia Valley, Washington, USA", "200104577": "Ch\u00e2teau de Chantegrive, Graves, Bordeaux, France 2016", "200104461": "Zind-Humbrecht, Clos Windsbuhl, Alsace, France 2020", "200361142": "Cloudy Bay, Sauvignon Blanc, Marlborough, New Zealand", "200104642": "Yves Cuilleron, Condrieu, Les Chaillets, Rh\u00f4ne, France 2021", "2000706400": "Villard, JCV Charlie Villard, Ramato, Pinot Grigio, Casablanca Valley, Chile 2018", "200116459": "Jermann, Where Dreams Have No End, Friuli-Venezia Giulia, Italy", "200110363": "Ch\u00e2teau Musar, Jeune Blanc, Bekaa Valley, Lebanon", "200117924": "Louis Jadot, Chassagne-Montrachet 1er Cru, Grande Montagne, Burgundy, France 2020", "200120421": "Pierre-Yves Colin-Morey, Saint-Aubin 1er Cru, Hommage \u00e0 Marguerite, Burgundy, France 2020", "200098557": "Domaine du Bois Bruley, Muscadet S\u00e8vre et Maine Sur Lie, Loire, France", "200112061": "Addax, Chardonnay, USA 2021", "200099857": "Ch\u00e2teau La Louvi\u00e8re, Blanc, Pessac-L\u00e9ognan, Bordeaux, France 2014", "200112067": "Chablis, Burgundy, France 2021", "200111900": "Failla, Estate, Chardonnay, Sonoma Coast, California, USA", "200210971": "Feudi di San Gregorio, Greco di Tufo, Campania, Italy", "200117922": "Frescobaldi, Castello di Pomino, Pomino Bianco, Tuscany, Italy", "200121410": "Gabrielskloof, Sauvignon Blanc, Botrivier, South Africa", "200620853": "Golan Heights Winery, Gamla, Sauvignon Blanc, Golan Heights, Israel", "200110537": "Hugel, Gewurztraminer, Alsace, France", "200068116": "Penfolds, Koonunga Hill, Chardonnay, South Australia", "200101316": "Louis Latour, Viognier, Ard\u00e8che, France", "200104828": "Luigi Baudana, Dragon, Langhe Bianco, Piedmont, Italy 2021", "200098574": "Monte Rotondo, Gavi del Comune di Gavi, Piedmont, Italy", "200098519": "Clos Mogador, Nelin, Priorat, Catalonia, Spain 2018", "200097054": "Paco & Lola, Albari\u00f1o, R\u00edas Baixas, Galicia, Spain", "200092383": "Jermann, Pinot Grigio, Friuli-Venezia Giulia, Italy", "200098560": "Ch\u00e2teau de Tracy, Pouilly-Fum\u00e9, Loire, France", "200084649": "Dr. Loosen, Riesling QbA, Mosel, Germany", "200103448": "Veramonte, Ritual, Chardonnay, Supertuga Block, Casablanca Valley, Chile", "200082407": "Henri Bourgeois, Sancerre, Grande R\u00e9serve, Loire, France (1500 ml)", "200083046": "Santa Julia, Sauvignon Blanc, Mendoza, Argentina", "200092417": "Montes, Outer Limits, Sauvignon Blanc, Zapallar, Chile", "200112229": "Terras Gauda, O Rosal, Albari\u00f1o, R\u00edas Baixas, Spain 2020", "200097047": "Tyrrell's, Vat 1, Semillon, Hunter Valley, Australia", "200085174": "Contini, Tyrsos, Vermentino di Sardegna, Sardinia, Italy", "200119765": "Villa Antinori, Bianco, Tuscany, Italy", "200116270": "Domaine de la Vougeraie, Terres de Famille, Bourgogne Blanc, Burgundy, France 2019", "200120725": "William F\u00e8vre, Chablis Grand Cru, Les Clos, Burgundy, France 2021", "200120398": "Casanova di Neri, Brunello di Montalcino, White Label, Tuscany, Italy 2019", "200088116": "Penfolds, Koonunga Hill, Chardonnay, South Australia"};
 function offNamesApply(c){var n=0; if(!c||!Array.isArray(c.inv))return 0; c.inv.forEach(function(i){if(!i.menu&&!i.onm&&i.code&&OFFNM[i.code]){i.name=OFFNM[i.code]; i.onm=1; n++;}}); return n;}
 function ensureBase(){
+  if(RSTNEW)return;
   try{var c=S.chats.sofia; if(!c||typeof BASE==='undefined'||typeof WINELIST==='undefined')return;
     if(c.starterV!==3||(c.inv||[]).length<30||menuItems(c).length<20){
       baseApply('sofia'); glassFix(c); c.rev=Date.now(); save(); try{renderList();}catch(e){} toast('Sofia’s stock is set from your sheet: '+BASE.rows.length+' lines, '+c.inv.filter(function(i){return i.menu;}).length+' on the wine list.');
@@ -1461,6 +1473,7 @@ function ensureBase(){
 }
 function settle(){if(SETTLED)return; SETTLED=true; ensureBase();}
 async function syncStart(){
+  if(RSTNEW){SETTLED=true; syncMsg='Sync: this restaurant is stored on this phone only'; try{syncLabel();}catch(e){} return;}
   cloudLoad(); if(CS){cloudStart(); return;}
   if(isMain())settle();
   try{
@@ -1501,7 +1514,7 @@ async function backupSave(ids){
   var fname='Duty Buddy backup '+nm+stamp+'.json', blob=new Blob([JSON.stringify(o)],{type:'application/json'}), ok=null;
   try{var f=new File([blob],fname,{type:'application/json'}); if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:fname}); ok=true; toast('Choose Save to Files, then pick where to keep it.');}}catch(e){if(e&&e.name==='AbortError')return false;}
   if(ok===null)ok=await saveFile(fname,blob);
-  if(ok&&!ids){try{localStorage.setItem('dutybuddy.lastfile',String(Date.now()));}catch(e){}}
+  if(ok&&!ids){try{localStorage.setItem('dutybuddy.lastfile'+RSTX,String(Date.now()));}catch(e){}}
   return ok;
 }
 async function backupAll(){
@@ -1522,7 +1535,7 @@ async function backupAll(){
   var dt=new Date(), fname='Duty Buddy backup '+today()+' '+two(dt.getHours())+'-'+two(dt.getMinutes())+'.zip', blob=new Blob([zipStore(files)],{type:'application/zip'}), ok=null;
   try{var f=new File([blob],fname,{type:'application/zip'}); if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:fname}); ok=true; toast('Choose Save to Files, then pick where to keep it.');}}catch(e){if(e&&e.name==='AbortError')return false;}
   if(ok===null)ok=await saveFile(fname,blob);
-  if(ok){try{localStorage.setItem('dutybuddy.lastfile',String(Date.now()));}catch(e){}}
+  if(ok){try{localStorage.setItem('dutybuddy.lastfile'+RSTX,String(Date.now()));}catch(e){}}
   return ok;
 }
 async function restoreLibrary(z){
@@ -1576,7 +1589,7 @@ function confirm3(o,ok){
 }
 /* ---------- restore points kept on this phone ---------- */
 var SNAPLAST=0, SNAPSIG='', SNAPT=null;
-function snapDB(){return new Promise(function(res){try{var rq=indexedDB.open('dutybuddy.snaps',1); rq.onupgradeneeded=function(){rq.result.createObjectStore('s',{keyPath:'t'});}; rq.onsuccess=function(){res(rq.result);}; rq.onerror=function(){res(null);}; rq.onblocked=function(){res(null);};}catch(e){res(null);}});}
+function snapDB(){return new Promise(function(res){try{var rq=indexedDB.open('dutybuddy.snaps'+RSTX,1); rq.onupgradeneeded=function(){rq.result.createObjectStore('s',{keyPath:'t'});}; rq.onsuccess=function(){res(rq.result);}; rq.onerror=function(){res(null);}; rq.onblocked=function(){res(null);};}catch(e){res(null);}});}
 function snapRun(mode,fn){return snapDB().then(function(db){return new Promise(function(res){if(!db){res(null); return;} var tx,r; try{tx=db.transaction('s',mode); r=fn(tx.objectStore('s'));}catch(e){db.close(); res(null); return;} tx.oncomplete=function(){db.close(); res(r&&r.result!==undefined?r.result:true);}; tx.onerror=tx.onabort=function(){db.close(); res(null);};});});}
 function snapNow(label,force){
   if(VIEWONLY)return;
@@ -1624,7 +1637,7 @@ function openRestorePoints(id){
 }
 /* ----- folder backup: only changed files are written again ----- */
 function bkHash(t){var h=5381,i=t.length; while(i)h=(h*33)^t.charCodeAt(--i); return (h>>>0).toString(36)+'.'+t.length;}
-function bkMap(){try{return JSON.parse(localStorage.getItem('dutybuddy.bkh')||'{}');}catch(e){return {};}}
+function bkMap(){try{return JSON.parse(localStorage.getItem('dutybuddy.bkh'+RSTX)||'{}');}catch(e){return {};}}
 function bkIdb(){return new Promise(function(res,rej){var q=indexedDB.open('dutybuddy-bk',1); q.onupgradeneeded=function(){q.result.createObjectStore('h');}; q.onsuccess=function(){res(q.result);}; q.onerror=function(){rej(q.error);};});}
 async function bkGetDir(){try{var d=await bkIdb(); return await new Promise(function(r){var q=d.transaction('h').objectStore('h').get('dir'); q.onsuccess=function(){r(q.result||null);}; q.onerror=function(){r(null);};});}catch(e){return null;}}
 async function bkSetDir(h){try{var d=await bkIdb(); await new Promise(function(r){var t=d.transaction('h','readwrite'); t.objectStore('h').put(h,'dir'); t.oncomplete=r; t.onerror=r;});}catch(e){}}
@@ -1651,15 +1664,15 @@ async function bkRun(dir){
     if(dir){await bkWrite(dir,x.path,data); m[x.path]=x.hash; n++;}
     else files.push({x:x,name:x.path.replace(/\//g,' - '),data:data});
   }
-  if(dir){try{localStorage.setItem('dutybuddy.bkh',JSON.stringify(m)); localStorage.setItem('dutybuddy.bklast',String(Date.now()));}catch(e){} return n;}
+  if(dir){try{localStorage.setItem('dutybuddy.bkh'+RSTX,JSON.stringify(m)); localStorage.setItem('dutybuddy.bklast'+RSTX,String(Date.now()));}catch(e){} return n;}
   var fl=files.map(function(f){return new File([f.data],f.name,{type:f.data.type});});
   try{if(navigator.canShare&&navigator.canShare({files:fl})){await navigator.share({files:fl,title:'Duty Buddy backup'});}else{for(var j=0;j<files.length;j++)await saveFile(files[j].name,files[j].data);}}catch(e){if(e&&e.name==='AbortError')return -1;}
-  files.forEach(function(f){m[f.x.path]=f.x.hash;}); try{localStorage.setItem('dutybuddy.bkh',JSON.stringify(m)); localStorage.setItem('dutybuddy.bklast',String(Date.now()));}catch(e){} return files.length;
+  files.forEach(function(f){m[f.x.path]=f.x.hash;}); try{localStorage.setItem('dutybuddy.bkh'+RSTX,JSON.stringify(m)); localStorage.setItem('dutybuddy.bklast'+RSTX,String(Date.now()));}catch(e){} return files.length;
 }
 function bkCard(bx){
   var cd=el('div','card'); cd.appendChild(el('h3',null,'Backup folder (advanced, many files)'));
   cd.appendChild(el('p',null,'Saves your files into a folder on this phone. After the first time, only the files that changed are written again. Month reports go into Archive, one folder per year. Every book in the Library goes into the Library folder.'));
-  var last=0; try{last=+localStorage.getItem('dutybuddy.bklast')||0;}catch(e){}
+  var last=0; try{last=+localStorage.getItem('dutybuddy.bklast'+RSTX)||0;}catch(e){}
   var lt=el('p',null,last?'Last backup: '+fmtTime(last):'No folder backup yet'); lt.style.cssText='font-weight:600;font-size:14px'; cd.appendChild(lt);
   var list=el('div'), bt=el('div','btns'); cd.appendChild(list); cd.appendChild(bt);
   var canDir=typeof window.showDirectoryPicker==='function';
@@ -1674,7 +1687,7 @@ function bkCard(bx){
         if(!dir){try{dir=await window.showDirectoryPicker({mode:'readwrite'}); await bkSetDir(dir);}catch(e){return;}}}
       try{var n=await bkRun(dir); if(n>=0){toast(n+(n===1?' file':' files')+' saved.'); lt.textContent='Last backup: '+fmtTime(Date.now()); draw();}}catch(e){toast('Could not save: '+(e&&e.message||'error'));}
     }));
-    if(canDir)bt.appendChild(mkBtn('Choose another folder','ghost sm',async function(){try{var d=await window.showDirectoryPicker({mode:'readwrite'}); await bkSetDir(d); try{localStorage.removeItem('dutybuddy.bkh');}catch(e){} toast('Folder chosen. The next backup writes all files once.'); draw();}catch(e){}}));
+    if(canDir)bt.appendChild(mkBtn('Choose another folder','ghost sm',async function(){try{var d=await window.showDirectoryPicker({mode:'readwrite'}); await bkSetDir(d); try{localStorage.removeItem('dutybuddy.bkh'+RSTX);}catch(e){} toast('Folder chosen. The next backup writes all files once.'); draw();}catch(e){}}));
   }
   draw();
   if(!canDir)cd.appendChild(Object.assign(el('p',null,'This phone does not let an app write into a folder by itself. The changed files open in the share sheet: choose Save to Files, then your Duty Buddy folder. Files with the same name are replaced.'),{style:'font-size:12px;color:var(--muted)'}));
@@ -1684,7 +1697,7 @@ function openBackup(){
   var ov=$('printOv'); ov.textContent=''; document.body.classList.add('printing'); ov.hidden=false;
   var bar=el('div','pbar'); bar.appendChild(el('div',null,'Backup')).style.cssText='flex:1;font-weight:700;align-self:center'; bar.appendChild(mkBtn('Close','ghost',function(){ov.hidden=true; document.body.classList.remove('printing');})); ov.appendChild(bar);
   var bx=el('div','info'); bx.style.cssText='padding:12px 16px 30px;overflow:auto;flex:1;background:var(--page)'; ov.appendChild(bx);
-  var last=0; try{last=+localStorage.getItem('dutybuddy.lastfile')||0;}catch(e){}
+  var last=0; try{last=+localStorage.getItem('dutybuddy.lastfile'+RSTX)||0;}catch(e){}
   bkHealth(bx);
   var cX=el('div','card'); cX.appendChild(el('h3',null,'Export or import')); cX.appendChild(el('p',null,'Tap Export to choose how to save your data. Tap Import to bring it back.'));
   var bX=el('div','btns'); function bsOpt(bx,t,sub,fn){var b=el('button',null,t); b.type='button'; b.style.cssText='display:block;width:100%;text-align:left;padding:14px 12px;margin:6px 0;border:1px solid var(--line);border-radius:12px;background:none;font:inherit;font-weight:600;color:inherit'; if(sub){var s2=el('div',null,sub); s2.style.cssText='font-weight:400;font-size:12.5px;color:var(--muted);margin-top:2px'; b.appendChild(s2);} b.addEventListener('click',fn); bx.appendChild(b);}
@@ -1723,18 +1736,18 @@ function openBackup(){
   snapList().then(function(l){if(l&&l[0])st.textContent='Saved '+ago(l[0].t);});
 }
 
-function bkMark(){try{localStorage.setItem('dutybuddy.lastfile',String(Date.now()));}catch(e){}}
+function bkMark(){try{localStorage.setItem('dutybuddy.lastfile'+RSTX,String(Date.now()));}catch(e){}}
 /* no backup for 3 days: Sofia says so, at most once a day */
 function bkNag(){
   if(VIEWONLY)return;
   try{
     var c=S&&S.chats&&S.chats.sofia; if(!c)return;
     var has=Object.keys(S.chats).some(function(id){var x=S.chats[id]; return x&&((x.inv&&x.inv.length)||(x.msgs&&x.msgs.length>3));}); if(!has)return;
-    var now=Date.now(), last=+localStorage.getItem('dutybuddy.lastfile')||0, born=+localStorage.getItem('dutybuddy.bkborn')||0, shown=+localStorage.getItem('dutybuddy.bknag')||0;
-    if(!born){localStorage.setItem('dutybuddy.bkborn',String(now)); born=now;}
+    var now=Date.now(), last=+localStorage.getItem('dutybuddy.lastfile'+RSTX)||0, born=+localStorage.getItem('dutybuddy.bkborn'+RSTX)||0, shown=+localStorage.getItem('dutybuddy.bknag'+RSTX)||0;
+    if(!born){localStorage.setItem('dutybuddy.bkborn'+RSTX,String(now)); born=now;}
     var ref=last||born, days=Math.floor((now-ref)/864e5);
     if(days<1||now-shown<864e5)return;
-    localStorage.setItem('dutybuddy.bknag',String(now));
+    localStorage.setItem('dutybuddy.bknag'+RSTX,String(now));
     push('sofia',{from:'bot',text:(last?'No backup for '+days+' days.':'You have no backup yet.')+' Open Settings > Backup and tap \u201cCopy backup as text\u201d, then paste it into Notes. It takes a minute and protects your stock.'});
     save(); toast('Backup reminder: nothing saved for '+days+' days.');
   }catch(e){}
@@ -4004,7 +4017,7 @@ function rxPeriodText(spec){return spec.from===spec.to?dmyShort(spec.from)+' '+s
 function rxExcel(spec){
   var M=rxModel(spec), T=rxTable(spec,M);
   if(!M.rows.length){toast('Nothing recorded in this period, so there is nothing to download.'); return;}
-  var bytes=xlsxGrid(rxTitle(spec),[rxDeptName(spec)+' · '+rxPeriodText(spec)+' · Ling Ling · Atlantis The Royal','Made '+dmyShort(tdy())+' · the day runs until '+pad2(SVC_CUT)+':00'],T,rxTitle(spec).slice(0,28).replace(/[\\\/\?\*\[\]:]/g,''));
+  var bytes=xlsxGrid(rxTitle(spec),[rxDeptName(spec)+' · '+rxPeriodText(spec)+' · '+RSTLINE,'Made '+dmyShort(tdy())+' · the day runs until '+pad2(SVC_CUT)+':00'],T,rxTitle(spec).slice(0,28).replace(/[\\\/\?\*\[\]:]/g,''));
   saveFile(rxFile(spec,'xlsx'),new Blob([bytes],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
 }
 function rxPrint(spec){
@@ -4014,7 +4027,7 @@ function rxPrint(spec){
   var h='<table class="rx"><thead><tr>'+T.head.map(function(x,i){return '<th'+(i===1?' style="text-align:left"':'')+'>'+esc(x)+'</th>';}).join('')+'</tr></thead><tbody>';
   T.body.forEach(function(r){h+='<tr>'+r.map(function(x,i){return '<td class="'+(i<2?'t':'n')+'">'+esc(x)+'</td>';}).join('')+'</tr>';});
   h+='<tr class="ft">'+T.foot.map(function(x,i){return '<td class="'+(i<2?'t':'n')+'">'+esc(x)+'</td>';}).join('')+'</tr></tbody></table>';
-  var meta='<p class="m">'+esc(rxDeptName(spec))+' · '+esc(rxPeriodText(spec))+' · Ling Ling · Atlantis The Royal · Printed '+esc(dmyShort(tdy()))+'</p>';
+  var meta='<p class="m">'+esc(rxDeptName(spec))+' · '+esc(rxPeriodText(spec))+' · '+esc(RSTLINE)+' · Printed '+esc(dmyShort(tdy()))+'</p>';
   var old=document.getElementById('rxpg'); if(old)old.remove();
   var st=document.createElement('style'); st.id='rxpg'; st.textContent='@page{size:A4 landscape;margin:12mm 10mm 14mm 10mm;@bottom-right{content:"Page " counter(page) " of " counter(pages);font-size:8pt;color:#555}@bottom-left{content:"Ling Ling \\00b7 Atlantis The Royal";font-size:8pt;color:#555}}'; document.head.appendChild(st);
   window.addEventListener('afterprint',function(){var o=document.getElementById('rxpg'); if(o)o.remove();},{once:true});
@@ -4862,7 +4875,7 @@ function handleExport(a,c,text){
 /* ================= LIBRARY: documents Sofia learns from (kept on this device) ================= */
 var KBDB=null, KBMEM={};
 var KSTOP={}; ('the a an of and to in is are was were be for on at by with as it its this that these those from or not but if so do does did you your me my i we our us about tell what which who how when where why can could would should will shall has have had than then there their they them he she his her into out up down over under more most some any all also just very').split(' ').forEach(function(w){KSTOP[w]=1;});
-function idbOpen(){return new Promise(function(res){try{var rq=indexedDB.open('dutybuddy.kb',2); rq.onupgradeneeded=function(){var d=rq.result; if(!d.objectStoreNames.contains('docs'))d.createObjectStore('docs',{keyPath:'id'}); if(!d.objectStoreNames.contains('blobs'))d.createObjectStore('blobs',{keyPath:'id'}); if(!d.objectStoreNames.contains('pages'))d.createObjectStore('pages',{keyPath:'k'});}; rq.onsuccess=function(){res(rq.result);}; rq.onerror=function(){res(null);}; rq.onblocked=function(){res(null);};}catch(e){res(null);}});}
+function idbOpen(){return new Promise(function(res){try{var rq=indexedDB.open('dutybuddy.kb'+RSTX,2); rq.onupgradeneeded=function(){var d=rq.result; if(!d.objectStoreNames.contains('docs'))d.createObjectStore('docs',{keyPath:'id'}); if(!d.objectStoreNames.contains('blobs'))d.createObjectStore('blobs',{keyPath:'id'}); if(!d.objectStoreNames.contains('pages'))d.createObjectStore('pages',{keyPath:'k'});}; rq.onsuccess=function(){res(rq.result);}; rq.onerror=function(){res(null);}; rq.onblocked=function(){res(null);};}catch(e){res(null);}});}
 function idbDo(store,mode,fn){return new Promise(function(res,rej){if(!KBDB){res(null); return;} var tx=KBDB.transaction(store,mode), r=fn(tx.objectStore(store)); tx.oncomplete=function(){res(r&&r.result!==undefined?r.result:null);}; tx.onerror=tx.onabort=function(){rej(tx.error||new Error('idb'));};});}
 var CJKRX=/[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]+/g;
 function kbTok(t){var cj=String(t).match(CJKRX)||[], ex=[]; cj.forEach(function(r){if(r.length===1)ex.push(r); else for(var i=0;i<r.length-1;i++)ex.push(r.substr(i,2));}); return kbTok0(t).concat(ex);}
@@ -5508,18 +5521,70 @@ function renderRest(){
   var box=$('rest'); if(box){box.textContent=''; box.style.display='none';}
   var rb=$('restBtn'); if(rb&&!rb.__w){rb.__w=1; rb.addEventListener('click',openRestSheet);}
 }
+function rstLetter(n){var cv=document.createElement('canvas'); cv.width=cv.height=256; var g=cv.getContext('2d'); g.fillStyle='#0E4F4B'; g.beginPath(); g.arc(128,128,124,0,7); g.fill(); g.lineWidth=8; g.strokeStyle='#F2B23E'; g.beginPath(); g.arc(128,128,116,0,7); g.stroke(); g.fillStyle='#F2B23E'; g.font='700 130px Helvetica,Arial,sans-serif'; g.textAlign='center'; g.textBaseline='middle'; g.fillText((String(n||'?').trim().charAt(0)||'?').toUpperCase(),128,138); return cv.toDataURL('image/png');}
+function rstBlank(){var cv=document.createElement('canvas'); cv.width=cv.height=2; return cv.toDataURL('image/png');}
+function rstLogoRead(file,cb){var fr=new FileReader(); fr.onload=function(){var im=new Image(); im.onload=function(){var m=Math.max(im.width,im.height)||1, k=Math.min(1,360/m), w=Math.max(1,Math.round(im.width*k)), h=Math.max(1,Math.round(im.height*k)); var cv=document.createElement('canvas'); cv.width=w; cv.height=h; cv.getContext('2d').drawImage(im,0,0,w,h); cb(cv.toDataURL('image/png'));}; im.onerror=function(){cb(null);}; im.src=fr.result;}; fr.onerror=function(){cb(null);}; fr.readAsDataURL(file);}
+function rstGo(id){try{persistLocal();}catch(e){} try{localStorage.setItem(RSTA,id);}catch(e){} location.replace(location.pathname);}
+function rstTitle(a){return a.id==='admin'?'General Manager':a.role;}
 function openRestSheet(){
-  var ov=el('div'); ov.style.cssText='position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center';
-  var sh=el('div'); sh.style.cssText='width:100%;max-width:480px;background:var(--surface);color:var(--ink);border-radius:24px 24px 0 0;padding:10px 16px calc(22px + var(--sab))';
-  var gr=el('div'); gr.style.cssText='width:44px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 14px'; sh.appendChild(gr);
-  var h=el('div',null,'YOUR RESTAURANTS'); h.style.cssText='font-size:12.5px;font-weight:700;letter-spacing:.06em;color:var(--muted);margin:0 2px 10px'; sh.appendChild(h);
-  function done(){ov.remove();}
-  var cd=el('button'); cd.type='button'; cd.style.cssText='display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0;background:var(--chip-on);color:var(--ink);border-radius:16px;padding:12px 14px;margin-bottom:10px;font:inherit';
-  var im=el('img'); im.src=LOGO_LL_CLR; im.alt=''; im.style.cssText='height:34px;flex:none'; cd.appendChild(im);
-  var tx=el('div'); tx.style.cssText='flex:1;min-width:0'; tx.appendChild(el('div',null,'Ling Ling')).style.fontWeight='700'; tx.appendChild(el('div',null,'Atlantis The Royal, Dubai \u00b7 '+A.length+' assistants')).style.cssText='font-size:12.5px;color:var(--muted)'; cd.appendChild(tx); cd.appendChild(el('span',null,'\u2713')).style.cssText='font-size:20px;color:var(--tick)'; cd.addEventListener('click',done); sh.appendChild(cd);
-  var ad=el('button',null,'+  Add restaurant'); ad.type='button'; ad.style.cssText='display:block;width:100%;border:1.5px dashed var(--line);background:none;color:var(--focus);border-radius:16px;padding:14px;font:inherit;font-weight:700;text-align:left';
-  ad.addEventListener('click',function(){toast('Adding more restaurants will come later. For now Ling Ling is the only one.');}); sh.appendChild(ad);
-  ov.appendChild(sh); ov.addEventListener('click',function(e){if(e.target===ov)done();}); document.body.appendChild(ov);
+  fpSheet('Your restaurants',function(bx,close){
+    function row(name,sub,logo,active,fn){var b=el('button'); b.type='button'; b.style.cssText='display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0;background:'+(active?'var(--chip-on)':'var(--surface)')+';color:var(--ink);border-radius:16px;padding:12px 14px;margin-bottom:10px;font:inherit;min-height:56px'; var im=el('img'); im.src=logo; im.alt=''; im.style.cssText='height:34px;max-width:72px;object-fit:contain;flex:none'; b.appendChild(im); var tx=el('div'); tx.style.cssText='flex:1;min-width:0'; tx.appendChild(el('div',null,name)).style.fontWeight='700'; tx.appendChild(el('div',null,sub)).style.cssText='font-size:12.5px;color:var(--muted)'; b.appendChild(tx); if(active)b.appendChild(el('span',null,'\u2713')).style.cssText='font-size:20px;color:var(--tick)'; b.addEventListener('click',fn); bx.appendChild(b);}
+    row('Ling Ling','Atlantis The Royal, Dubai',LOGO_LL_CLR0,!RSTNEW,function(){if(RSTNEW)rstGo('main'); else close();});
+    RSTL.forEach(function(r){row(r.name,r.loc||'No location',r.logo||rstLetter(r.name),RSTNEW&&RSTID===r.id,function(){if(RSTNEW&&RSTID===r.id)close(); else rstGo(r.id);});});
+    var ad=el('button',null,'+  New restaurant'); ad.type='button'; ad.id='rstAdd'; ad.style.cssText='display:block;width:100%;border:1.5px dashed var(--line);background:none;color:var(--focus);border-radius:16px;padding:14px;font:inherit;font-weight:700;text-align:left;min-height:52px';
+    ad.addEventListener('click',function(){close(); rstForm();}); bx.appendChild(ad);
+    var nt=el('div',null,'Every restaurant has its own stock, books, tables, bookings and managers. Nothing is shared or copied.'); nt.style.cssText='font-size:12.5px;color:var(--muted);margin-top:10px'; bx.appendChild(nt);
+  });
+}
+function rstForm(){
+  if(VIEWONLY||CRO){toast('Your account is view only.'); return;}
+  fpSheet('New restaurant',function(bx,close){
+    var logo=null, pv=el('div'); pv.style.cssText='display:flex;flex-direction:column;align-items:center;gap:8px;margin:4px 0 12px';
+    var im=el('img'); im.alt='Logo'; im.style.cssText='height:84px;max-width:200px;object-fit:contain;display:none'; var lb=mkBtn('Add logo (PNG)','ghost',function(){fi.click();}); lb.id='rstLogoBtn';
+    var fi=el('input'); fi.type='file'; fi.accept='image/png,image/*'; fi.style.display='none'; fi.id='rstLogoFile';
+    fi.addEventListener('change',function(){var f=fi.files&&fi.files[0]; if(!f)return; rstLogoRead(f,function(d){if(!d){toast('Could not read that picture.'); return;} logo=d; im.src=d; im.style.display='block'; lb.textContent='Change logo';});});
+    pv.appendChild(im); pv.appendChild(lb); pv.appendChild(fi); bx.appendChild(pv);
+    function fld(lbl,ph,id){var l=el('label',null,lbl); l.style.cssText='display:block;font-size:13px;font-weight:600;margin:8px 0 4px'; l.setAttribute('for',id); var i=el('input'); i.id=id; i.placeholder=ph; i.style.cssText='width:100%;padding:12px;border-radius:12px;border:1px solid var(--line);font:inherit;box-sizing:border-box'; bx.appendChild(l); bx.appendChild(i); return i;}
+    var nm=fld('Restaurant name','Restaurant name','rstName'), lc=fld('Location','Hotel or city','rstLoc');
+    var go=mkBtn('Create restaurant','',function(){
+      var n=nm.value.trim(); if(!n){toast('Type the restaurant name first.'); nm.focus(); return;}
+      var id='r'+Date.now().toString(36); RSTL.push({id:id,name:n,loc:lc.value.trim(),logo:logo||'',team:{},ts:Date.now()});
+      if(!rstSave()){RSTL.pop(); return;} close(); rstGo(id);
+    }); go.id='rstCreate'; go.style.marginTop='14px'; bx.appendChild(go);
+    var nt=el('div',null,'A new, empty database is made. Nothing is copied from another restaurant.'); nt.style.cssText='font-size:12.5px;color:var(--muted);margin-top:8px'; bx.appendChild(nt);
+  });
+}
+function rstListExtra(ul){
+  if(!RSTNEW||VIEWONLY||CRO)return; var hired=A.filter(function(a){return !a.off;}).length;
+  var li=el('li'); li.style.cssText='list-style:none;padding:14px 16px';
+  if(!hired){var cd=el('div'); cd.style.cssText='background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:22px 16px;text-align:center'; var t=el('div',null,'No managers yet'); t.style.cssText='font-weight:700;font-size:17px;margin-bottom:6px'; var d=el('div',null,'Hire the managers this restaurant needs. You choose the title and type the name.'); d.style.cssText='font-size:13.5px;color:var(--muted);margin-bottom:14px'; cd.appendChild(t); cd.appendChild(d); var b=mkBtn('Hire managers','',rstHire); b.id='rstHireBtn'; cd.appendChild(b); li.appendChild(cd);}
+  else{var b2=mkBtn('+  Hire manager','ghost',rstHire); b2.id='rstHireBtn'; b2.style.width='100%'; li.appendChild(b2);}
+  ul.appendChild(li);
+}
+function rstHire(){
+  fpSheet('Hire managers',function(bx,close){
+    var nt=el('div',null,'Pick a title, then type the name. Tasks and rules are the same in every restaurant.'); nt.style.cssText='font-size:13px;color:var(--muted);margin-bottom:10px'; bx.appendChild(nt);
+    A.forEach(function(a){
+      var b=el('button'); b.type='button'; b.setAttribute('data-hire',a.id); b.style.cssText='display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:14px;padding:10px 14px;margin-bottom:8px;font:inherit;min-height:52px';
+      var tx=el('div'); tx.style.cssText='flex:1;min-width:0'; tx.appendChild(el('div',null,rstTitle(a))).style.fontWeight='700'; tx.appendChild(el('div',null,a.area)).style.cssText='font-size:12.5px;color:var(--muted)'; b.appendChild(tx);
+      var st=el('span',null,a.off?'Hire':a.name); st.style.cssText='font-size:13px;font-weight:700;color:var(--focus)'; b.appendChild(st);
+      b.addEventListener('click',function(){close(); rstHireOne(a);}); bx.appendChild(b);
+    });
+  });
+}
+function rstHireOne(a){
+  fpSheet(rstTitle(a),function(bx,close){
+    var l=el('label',null,'Name'); l.style.cssText='display:block;font-size:13px;font-weight:600;margin:4px 0'; l.setAttribute('for','rstHName'); var i=el('input'); i.id='rstHName'; i.placeholder='Type the manager\u2019s name'; i.value=a.off?'':a.name; i.style.cssText='width:100%;padding:12px;border-radius:12px;border:1px solid var(--line);font:inherit;box-sizing:border-box'; bx.appendChild(l); bx.appendChild(i);
+    var pn=el('div',null,'Profile pictures come later, for all managers at once.'); pn.style.cssText='font-size:12.5px;color:var(--muted);margin:8px 0'; bx.appendChild(pn);
+    var sv=mkBtn('Save manager','',function(){
+      var n=i.value.trim(); if(!n){toast('Type a name first.'); i.focus(); return;}
+      var r=rstCur(); if(!r)return; r.team=r.team||{}; r.team[a.id]=n; if(!rstSave())return;
+      var was=a.off; a.name=n; a.off=0; var rx='\\b('+rstEsc(n)+'|'+(MSRC0[a.id]||rstEsc(a.role))+')\\b'; try{MENTION_SRC[a.id]=rx.slice(3,-3); MENTION[a.id]=new RegExp(rx,'i'); MENTION_G[a.id]=new RegExp('@?'+rx,'ig');}catch(e){}
+      var c=S.chats[a.id]; if(c&&c.msgs&&c.msgs.length===1&&c.msgs[0].from==='bot'){c.msgs[0].text='Hi, I am '+a.name+', your '+rstTitle(a).toLowerCase()+'. '+ROLES[a.id].mission+(stkUI(a)?' My stock list is empty. Send me a delivery, a list or a photo to start.':' Ask me about my job, or give me documents in my library.'); c.msgs[0].ts=Date.now();}
+      save(); close(); renderList(); toast(n+' hired as '+rstTitle(a));
+    }); sv.id='rstSave'; sv.style.marginTop='8px'; bx.appendChild(sv);
+    if(!a.off){var rm=mkBtn('Remove from the list','ghost',function(){var r=rstCur(); if(r&&r.team){delete r.team[a.id]; rstSave();} a.off=1; close(); renderList(); toast('Hidden. Its data is kept.');}); rm.style.marginTop='8px'; bx.appendChild(rm);}
+  });
 }
 var LANG_T={ar:{'Today':'\u0627\u0644\u064a\u0648\u0645','Covers':'\u0627\u0644\u0636\u064a\u0648\u0641','Low stock':'\u0645\u062e\u0632\u0648\u0646 \u0645\u0646\u062e\u0641\u0636','86 list':'\u0642\u0627\u0626\u0645\u0629 86','Notes':'\u0645\u0644\u0627\u062d\u0638\u0627\u062a','Specials':'\u0627\u0644\u0639\u0631\u0648\u0636','Shift report':'\u062a\u0642\u0631\u064a\u0631 \u0627\u0644\u0648\u0631\u062f\u064a\u0629','Alerts':'\u0627\u0644\u062a\u0646\u0628\u064a\u0647\u0627\u062a','Nothing needs you right now.':'\u0644\u0627 \u0634\u064a\u0621 \u064a\u062d\u062a\u0627\u062c \u0625\u0644\u0649 \u0627\u0646\u062a\u0628\u0627\u0647\u0643 \u0627\u0644\u0622\u0646.','VIP arriving ':'\u0648\u0635\u0648\u0644 \u0636\u064a\u0641 \u0645\u0647\u0645 ','Allergy: ':'\u062d\u0633\u0627\u0633\u064a\u0629: ','86 \u00b7 ':'86 \u00b7 ','Low stock \u00b7 ':'\u0645\u062e\u0632\u0648\u0646 \u0645\u0646\u062e\u0641\u0636 \u00b7 ','left':'\u0645\u062a\u0628\u0642\u064d','guests':'\u0636\u064a\u0648\u0641','Shift notes':'\u0645\u0644\u0627\u062d\u0638\u0627\u062a \u0627\u0644\u0648\u0631\u062f\u064a\u0629','Leave note':'\u0623\u0636\u0641 \u0645\u0644\u0627\u062d\u0638\u0629','Leave a note for the next shift':'\u0627\u062a\u0631\u0643 \u0645\u0644\u0627\u062d\u0638\u0629 \u0644\u0644\u0648\u0631\u062f\u064a\u0629 \u0627\u0644\u062a\u0627\u0644\u064a\u0629',"Tonight's specials":'\u0639\u0631\u0648\u0636 \u0627\u0644\u0644\u064a\u0644\u0629','TONIGHT':'\u0627\u0644\u0644\u064a\u0644\u0629','My progress':'\u062a\u0642\u062f\u0645\u064a','day streak':'\u0623\u064a\u0627\u0645 \u0645\u062a\u062a\u0627\u0644\u064a\u0629','Next':'\u0627\u0644\u062a\u0627\u0644\u064a','Skip':'\u062a\u062e\u0637\u064a','Done':'\u062a\u0645','Take the tour':'\u062c\u0648\u0644\u0629 \u062a\u0639\u0631\u064a\u0641\u064a\u0629','Language':'\u0627\u0644\u0644\u063a\u0629'},
 tr:{'Today':'Bug\u00fcn','Covers':'Kapak','Low stock':'Stok azald\u0131','Below par':'Par alt\u0131','86 list':'86 listesi','Notes':'Notlar','Specials':'\u00d6neriler','Shift report':'Vardiya raporu','Alerts':'Uyar\u0131lar','Nothing needs you right now.':'\u015eu an sizi bekleyen bir \u015fey yok.','VIP arriving ':'VIP geliyor ','Allergy: ':'Alerji: ','86 \u00b7 ':'86 \u00b7 ','Low stock \u00b7 ':'Stok azald\u0131 \u00b7 ','left':'kald\u0131','guests':'ki\u015fi','Shift notes':'Vardiya notlar\u0131','Leave note':'Notu b\u0131rak','Leave a note for the next shift':'Sonraki vardiya i\u00e7in not b\u0131rak',"Tonight's specials":'Ak\u015fam\u0131n \u00f6nerileri','TONIGHT':'BU AK\u015eAM','My progress':'\u0130lerlemem','day streak':'g\u00fcnl\u00fck seri','Next':'\u0130leri','Skip':'Ge\u00e7','Done':'Tamam','Take the tour':'Turu ba\u015flat','Language':'Dil'}};
@@ -5605,7 +5670,7 @@ function renderList(){
     link.appendChild(id==='team'?teamAvatarEl(46):avatarEl(id,46));
     var body=el('div','row-body');
     var top=el('div','row-top'); var nm=el('div','nm',id==='team'?'Team meeting':a.name);
-    nm.appendChild(el('span','rl',id==='team'?'All '+A.length+' assistants':a.role));
+    nm.appendChild(el('span','rl',id==='team'?'All '+A.filter(function(x){return !x.off;}).length+' assistants':a.role));
     if(c.pin)nm.appendChild(el('span','pinm','\u{1F4CC}')); if(c.mute)nm.appendChild(el('span','pinm','\u{1F515}'));
     top.appendChild(nm); top.appendChild(el('div','tm'+(c.unread?' new':''),listTime(m.ts)));
     var bot=el('div','row-bot'); var pv=el('div','pv');
@@ -5617,6 +5682,7 @@ function renderList(){
     link.appendChild(body); li.appendChild(link); ul.appendChild(li); chatPress(link,id);
   });
   try{renderGS();}catch(e){}
+  try{rstListExtra(ul);}catch(e){}
 }
 
 /* ---- patch57: list filter, tabs, status dot ---- */
@@ -5684,6 +5750,8 @@ function smartSug(){
 }
 
 function lfOk(id,c,a){
+  if(a&&a.off)return false;
+  if(RSTNEW&&id==='team'&&!A.some(function(x){return !x.off;}))return false;
   if(id==='admin'&&(VIEWONLY||CRO))return false;
   if(LF.f==='unread'&&!(c&&c.unread))return false;
   if(LF.f==='stock'&&!(a&&stkUI(a)))return false;
@@ -5760,7 +5828,7 @@ setInterval(function(){try{dotSync();}catch(e){}},2500); /* the dot follows the 
 function showList(){cur=null; hideTyping(); setView('list'); renderList(); dotSync();}
 
 var PHDB=null;
-function phOpen(){return new Promise(function(res){if(PHDB){res(PHDB);return;} try{var rq=indexedDB.open('dutybuddy.photos',1); rq.onupgradeneeded=function(){rq.result.createObjectStore('p');}; rq.onsuccess=function(){PHDB=rq.result; res(PHDB);}; rq.onerror=function(){res(null);}; rq.onblocked=function(){res(null);};}catch(e){res(null);}});}
+function phOpen(){return new Promise(function(res){if(PHDB){res(PHDB);return;} try{var rq=indexedDB.open('dutybuddy.photos'+RSTX,1); rq.onupgradeneeded=function(){rq.result.createObjectStore('p');}; rq.onsuccess=function(){PHDB=rq.result; res(PHDB);}; rq.onerror=function(){res(null);}; rq.onblocked=function(){res(null);};}catch(e){res(null);}});}
 async function phPut(k,blob){try{var d=await phOpen(); if(!d)return; d.transaction('p','readwrite').objectStore('p').put(blob,k);}catch(e){}}
 async function phGet(k){try{var d=await phOpen(); if(!d)return null; return await new Promise(function(res){var r=d.transaction('p','readonly').objectStore('p').get(k); r.onsuccess=function(){res(r.result||null);}; r.onerror=function(){res(null);};});}catch(e){return null;}}
 async function phDel(k){try{var d=await phOpen(); if(!d)return; d.transaction('p','readwrite').objectStore('p').delete(k);}catch(e){}}
@@ -6463,7 +6531,7 @@ try{setTimeout(function(){snapNow('Opened the app');},6000); document.addEventLi
   document.addEventListener('click',function(e){if(Date.now()<swallow){e.stopPropagation(); e.preventDefault();}},true);
   document.addEventListener('contextmenu',function(e){if(e.target&&e.target.closest&&!e.target.closest('input,textarea,[contenteditable],.msgs,.msg')){if(Date.now()<swallow+600)e.preventDefault();}});
 })();
-var APPVER='Sidekick 179'; try{themeApply();}catch(e){}
+var APPVER='Sidekick 180'; try{themeApply();}catch(e){}
 var KEYNAME='dutybuddy.apikey', inClaude=false;
 function storedKey(){try{return localStorage.getItem(KEYNAME)||'';}catch(e){return '';}}
 function keyOn(){try{return localStorage.getItem('dutybuddy.keyoff')!=='1';}catch(e){return true;}}
@@ -11621,7 +11689,7 @@ window.addEventListener('hashchange',route);
 setTimeout(function(){try{todoPoke();}catch(e){}},2500); setInterval(function(){try{todoPoke();}catch(e){}},300000); document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')setTimeout(function(){try{todoPoke();}catch(e){}},800);});
 
 /* ================= EQUIPMENT (OS&E / FF&E): one list per department, kept on this device ================= */
-var EQKEY='dutybuddy.equip', EQ=null, EQCUR='', EQQ='', EQOPEN={};
+var EQKEY='dutybuddy.equip'+RSTX, EQ=null, EQCUR='', EQQ='', EQOPEN={};
 var EQIC={
  glass:'<path d="M8 3h8l-.5 6a3.5 3.5 0 0 1-7 0L8 3zM12 12.5V20M8.5 20h7"/>',
  pan:'<circle cx="9" cy="14" r="6"/><path d="M15 11l6-6"/>',
@@ -11977,12 +12045,12 @@ async function emPdf(e,o){
   var groups=[['f',CM_FCAT],['b',CM_BCAT]].filter(function(g){return !o.t||o.t===g[0];});
   groups.forEach(function(g){g[1].concat(Object.keys(e[g[0]]||{}).filter(function(k){return g[1].indexOf(k)<0;})).forEach(function(cat){var a=(e[g[0]]||{})[cat]||[]; if(!a.length)return;
     var sec=(cat+(CM_NOTE[cat]&&o.price?' · '+CM_NOTE[cat]:'')).toUpperCase();
-    function secHead(t){if(y+13+need0>256){np(false); C(('Ling Ling · '+emTitle(o)).toUpperCase(),23,'F1',8.2,'gold',2.8); y=34;} y+=6; var f='F3', sz=10, w=mw(t,f,sz,3.4)/K, xl=105-w/2; cur.ops.push(COL.gold+' RG 0.7 w '+(23*K).toFixed(2)+' '+(H-(y-1.2)*K).toFixed(2)+' m '+((xl-3)*K).toFixed(2)+' '+(H-(y-1.2)*K).toFixed(2)+' l S '+((xl+w+3)*K).toFixed(2)+' '+(H-(y-1.2)*K).toFixed(2)+' m '+(187*K).toFixed(2)+' '+(H-(y-1.2)*K).toFixed(2)+' l S'); T(t,xl,y,f,sz,'mag',3.4); y+=7;}
+    function secHead(t){if(y+13+need0>256){np(false); C((RSTNAME+' · '+emTitle(o)).toUpperCase(),23,'F1',8.2,'gold',2.8); y=34;} y+=6; var f='F3', sz=10, w=mw(t,f,sz,3.4)/K, xl=105-w/2; cur.ops.push(COL.gold+' RG 0.7 w '+(23*K).toFixed(2)+' '+(H-(y-1.2)*K).toFixed(2)+' m '+((xl-3)*K).toFixed(2)+' '+(H-(y-1.2)*K).toFixed(2)+' l S '+((xl+w+3)*K).toFixed(2)+' '+(H-(y-1.2)*K).toFixed(2)+' m '+(187*K).toFixed(2)+' '+(H-(y-1.2)*K).toFixed(2)+' l S'); T(t,xl,y,f,sz,'mag',3.4); y+=7;}
     var i0=a[0], need0=6+(i0.d?wrap(i0.d,'F1',9.2,150).length*4.4:0)+(alStr(i0)?3.8:0)+3;
     secHead(sec);
     a.forEach(function(i){
       var d=i.d?wrap(i.d,'F1',9.2,150):[], al=alStr(i), pr=o.price?cmPrice(i):'', un=i.u||'', need=6+d.length*4.4+(al?3.8:0)+(o.cost?4:0)+3;
-      if(y+need>256){np(false); C(('Ling Ling · '+emTitle(o)).toUpperCase(),23,'F1',8.2,'gold',2.8); y=34; secHead(sec+' (CONTINUED)');}
+      if(y+need>256){np(false); C((RSTNAME+' · '+emTitle(o)).toUpperCase(),23,'F1',8.2,'gold',2.8); y=34; secHead(sec+' (CONTINUED)');}
       var p1=[[i.n,'F2',12,'white',0.5]]; if(un)p1.push(['  '+un,'F1',8.6,'grey',0]); if(pr)p1.push(['   '+pr,'F1',12,'gold',0.3]);
       var tw=0; p1.forEach(function(p){tw+=mw(p[0],p[1],p[2],p[4])/K;}); var x=105-tw/2; p1.forEach(function(p){T(p[0],x,y,p[1],p[2],p[3],p[4]); x+=mw(p[0],p[1],p[2],p[4])/K;}); y+=4.8;
       d.forEach(function(l){C(l,y,'F1',9.2,'grey',0); y+=4.3;});
@@ -12260,7 +12328,7 @@ function cmExport(){
   [['f','Food',CM_FCAT],['b','Beverage',CM_BCAT]].forEach(function(g){g[2].forEach(function(cat){cmItemsOf(m,g[0],cat).forEach(function(i){body.push([g[1],cat,i.n,i.d,i.a,i.cost,i.price]);});});});
   var T={head:['Type','Category','Dish','Description','Allergens','Cost (AED)','Menu price (AED)'],body:body,foot:[],widths:[12,18,36,48,18,12,16],
     notes:['How to use: change rows or fill in Cost, then in the app open Chef menu and tap Import Excel. Type is Food or Beverage. Items are matched by Type + Category + Dish; matching rows are updated, new rows are added and nothing is deleted by an import.']};
-  var bytes=xlsxGrid('Chef menu · Ling Ling',[],T,'Chef menu');
+  var bytes=xlsxGrid('Chef menu · '+RSTNAME,[],T,'Chef menu');
   return saveFile('Chef_menu_'+tdy()+'.xlsx',new Blob([bytes],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
 }
 function cmImport(){
@@ -12431,7 +12499,7 @@ function emDoc(e,o0){
   P.forEach(function(p,ix){
     h+='<div class="pg"><div class="fr">';
     if(p.first){h+='<div class="lg"><img src="'+EVM_LL+'" alt="Ling Ling"><img class="at" src="'+EVM_AT+'" alt="Atlantis The Royal"></div><div class="ti">'+emTitle(o)+'</div>'+(dt?'<div class="sb">'+esc(dt)+'</div>':'')+(gl?'<div class="sb2">'+esc(gl)+'</div>':'');}
-    else h+='<div class="mn">Ling Ling · '+emTitle(o)+(cost?' · with cost':'')+'</div>';
+    else h+='<div class="mn">'+esc(RSTNAME)+' · '+emTitle(o)+(cost?' · with cost':'')+'</div>';
     h+='<div style="margin-top:'+(p.first?'4':'0')+'mm">';
     p.body.forEach(function(x){
       if(x.sec){h+='<div class="sec">'+esc(x.sec)+'</div>'; return;}
@@ -13044,7 +13112,7 @@ function cmRecipeFlow(rs,fname){
 async function cmExportRecipes(){
   await loadLib(XLSXL); var X=window.XLSX, wb=X.utils.book_new(), m=cmGet(), dishes=m.items.filter(function(i){return i.t==='f'&&(i.ing||[]).length;}), sum=[['Type','Category','Dish','Cost (AED)','Menu price (AED)','Food cost %','Margin (AED)']], used={};
   if(!dishes.length)dishes=[{n:'Sample dish',cat:'Hot',price:'',ing:[{n:'(ingredient name or code)',code:'',q:0.1,u:'kg',y:1}],cost:''}];
-  dishes.forEach(function(d){var rows=[[d.n],['RECIPE COST SHEET · Ling Ling'],[],['Category',d.cat],['Portions',1],['Menu price (AED)',d.price===''||d.price==null?'':d.price],[],['Ingredient','Purchasing code','Qty per portion','Unit','Yield %','Price (app fills)','Cost per portion (app fills)']];
+  dishes.forEach(function(d){var rows=[[d.n],['RECIPE COST SHEET · '+RSTNAME],[],['Category',d.cat],['Portions',1],['Menu price (AED)',d.price===''||d.price==null?'':d.price],[],['Ingredient','Purchasing code','Qty per portion','Unit','Yield %','Price (app fills)','Cost per portion (app fills)']];
     var tot=0; d.ing.forEach(function(g){var it=g.id||g.code?pbLink(g):null, v=it?pbCost(it,g.q,g.u,g.y):null; if(v!=null)tot+=v; rows.push([g.n,g.code||(it&&it.code)||'',g.q,g.u||'',g.y?Math.round(g.y*100)+'%':'',it?it.cost:'not found',v==null?'':r2(v)]);});
     rows.push([]); rows.push(['Total cost per portion (AED)',r2(tot)]); rows.push(['Yellow = you type. Price and cost are filled by the app on export and ignored on import.']);
     var ws=X.utils.aoa_to_sheet(rows); ws['!cols']=[{wch:34},{wch:18},{wch:15},{wch:8},{wch:9},{wch:16},{wch:26}]; var nm=String(d.n).replace(/[\\\/?*\[\]:]/g,' ').slice(0,28)||'Dish', base=nm, k=2; while(used[nm.toLowerCase()]){nm=base.slice(0,26)+' '+k++;} used[nm.toLowerCase()]=1; X.utils.book_append_sheet(wb,ws,nm);
@@ -15719,14 +15787,15 @@ async function cloudSignUp(email,pw,name){
   return false;
 }
 function cloudOut(){CS=null; CP=null; cloudStore(); if(CPOLL){clearInterval(CPOLL); CPOLL=null;} cMsg=''; syncMsg='Sync: signed out'; syncLabel();}
-function cloudSoon(){if(!CS||VIEWONLY||CT)return; CT=setTimeout(function(){CT=null; cloudSync(false);},2500);}
+function cloudSoon(){if(!CS||VIEWONLY||RSTNEW||CT)return; CT=setTimeout(function(){CT=null; cloudSync(false);},2500);}
 async function cloudStart(fromLogin){
+  if(RSTNEW)return;
   try{await cloudSync(false,true);}catch(e){}
   settle();
   if(!CPOLL){CPOLL=setInterval(function(){if(document.visibilityState==='visible')cloudSync(false);},15000); document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&CS)cloudSync(false);});}
 }
 async function cloudSync(manual,first){
-  if(!CS||CBUSY||VIEWONLY)return; CBUSY=true;
+  if(!CS||CBUSY||VIEWONLY||RSTNEW)return; CBUSY=true;
   try{
     var pr=await cApi('GET','profiles?select=approved,role,full_name,can_edit&id=eq.'+CS.u); var cro0=CRO; CP=(pr&&pr[0])||null; CRO=!!(CP&&CP.approved&&CP.role!=='owner'&&!CP.can_edit); if(cro0!==CRO){try{renderList();}catch(e){}}
     if(!CP||!CP.approved){cMsg='Waiting for the owner to approve you. Nothing is shared yet.'; syncMsg='Sync: waiting for approval'; syncLabel(); return;}
@@ -15746,7 +15815,7 @@ async function cloudSync(manual,first){
     for(var i=0;i<push.length;i++){var id=push[i], c=S.chats[id]; if(!c)continue; if(!c.rev)c.rev=Date.now();
       await cApi('POST','chats?on_conflict=assistant_id',[{assistant_id:id,data:{json:remoteStr(id)},rev:c.rev,updated_by:CS.u,updated_at:new Date().toISOString()}],{Prefer:'resolution=merge-duplicates,return=minimal'}); delete DIRTY[id]; up++;}
     if(up)persistLocal(); try{localStorage.setItem('dutybuddy.cloudsync','1');}catch(e){}
-    try{localStorage.setItem('dutybuddy.bkcloud',String(Date.now()));}catch(e){} cMsg='Cloud: up to date, '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}); syncMsg=cMsg.replace('Cloud','Sync'); syncLabel();
+    try{localStorage.setItem('dutybuddy.bkcloud'+RSTX,String(Date.now()));}catch(e){} cMsg='Cloud: up to date, '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}); syncMsg=cMsg.replace('Cloud','Sync'); syncLabel();
     if(down&&!first)toast('Updated from the cloud ('+down+').');
     if(manual)toast(down||up?('Cloud: '+down+' received, '+up+' sent.'):'Cloud: everything is up to date.');
   }catch(e){cMsg='Cloud problem: '+((e&&e.message)||'error')+(navigator.onLine===false?' (offline)':''); syncMsg=cMsg.replace('Cloud','Sync'); syncLabel(); if(e&&e.status===401&&CS){CS.e=0; cloudStore();} if(manual)toast(cMsg);}
@@ -15890,7 +15959,7 @@ function mgrSheet(){
   var gr=el('div'); gr.style.cssText='width:44px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 12px'; sh.appendChild(gr);
   var h=el('div',null,'SWITCH MANAGER'); h.style.cssText='font-size:12.5px;font-weight:700;letter-spacing:.06em;color:var(--muted);margin:0 6px 8px'; sh.appendChild(h);
   var curBtn=null;
-  A.forEach(function(a){var b=el('button'); b.type='button'; b.setAttribute('data-id',a.id); b.appendChild(avatarEl(a.id,36)); var d=el('div'); d.appendChild(el('b',null,a.name)); d.appendChild(el('small',null,a.role)); b.appendChild(d); var un=(S.chats[a.id]&&S.chats[a.id].unread)||0; if(un)b.appendChild(el('span','mgb',String(un)));
+  A.forEach(function(a){if(a.off)return; var b=el('button'); b.type='button'; b.setAttribute('data-id',a.id); b.appendChild(avatarEl(a.id,36)); var d=el('div'); d.appendChild(el('b',null,a.name)); d.appendChild(el('small',null,a.role)); b.appendChild(d); var un=(S.chats[a.id]&&S.chats[a.id].unread)||0; if(un)b.appendChild(el('span','mgb',String(un)));
     if(a.id===cur){curBtn=b; b.classList.add('on');}
     b.addEventListener('click',function(){dropGo(sh,b,false,true); setTimeout(function(){ov.remove(); if(a.id!==cur)location.hash=a.id;},300);}); sh.appendChild(b);});
   ov.appendChild(sh); ov.addEventListener('click',function(e){if(e.target===ov)ov.remove();}); document.body.appendChild(ov);
@@ -16039,8 +16108,8 @@ function reqBubble(m){
 
 /* ---------- Automatic verified backups: phone every hour, folder file, cloud (rule 17) ---------- */
 function bkHash2(t){var h=5381,i; for(i=0;i<t.length;i++)h=((h<<5)+h+t.charCodeAt(i))|0; return h;}
-function bkSt(){try{return JSON.parse(localStorage.getItem('dutybuddy.bkstat')||'{}')||{};}catch(e){return {};}}
-function bkStSet(o){var s=bkSt(); Object.keys(o).forEach(function(k){s[k]=o[k];}); try{localStorage.setItem('dutybuddy.bkstat',JSON.stringify(s));}catch(e){}}
+function bkSt(){try{return JSON.parse(localStorage.getItem('dutybuddy.bkstat'+RSTX)||'{}')||{};}catch(e){return {};}}
+function bkStSet(o){var s=bkSt(); Object.keys(o).forEach(function(k){s[k]=o[k];}); try{localStorage.setItem('dutybuddy.bkstat'+RSTX,JSON.stringify(s));}catch(e){}}
 var BKBUSY=false;
 function bkFail(why){
   var s=bkSt(), now=Date.now(); toast('Backup problem. Your last good backup is untouched.');
@@ -16058,7 +16127,7 @@ async function bkAuto(manual){
     var okP=!!(back&&back.d&&back.d.length===txt.length&&bkHash2(back.d)===h);
     var ph={t:now,ok:okP,good:okP?now:((st.phone&&st.phone.good)||0),n:txt.length};
     var dir=null, okD=null;
-    try{dir=await bkGetDir();}catch(e){dir=null;}
+    if(!RSTNEW){try{dir=await bkGetDir();}catch(e){dir=null;}}
     if(dir){
       try{
         var pm=await dir.queryPermission({mode:'readwrite'});
@@ -16092,7 +16161,7 @@ function bkHealth(bx){
     row(1,'On this phone',ph?(ph.ok?'Checked '+fmtTime(ph.t)+'. Kept: last 60 + one per day for 2 weeks.':'Last try '+fmtTime(ph.t)+' did not match. Last good: '+(ph.good?fmtTime(ph.good):'none')):'No automatic backup yet.',ph?ph.ok:null);
     var ds=dd?dd.state:'none';
     row(2,'File in your folder',ds==='ok'?'Duty Buddy backup latest.json, checked '+fmtTime(dd.t):ds==='perm'?'The folder needs permission again. Tap Choose folder.':ds==='fail'?'The last file did not match. Last good: '+(dd.good?fmtTime(dd.good):'none'):(canDir?'No folder chosen yet. Choose Downloads or any folder.':'This phone cannot write files by itself. Use Save backup file below once a day.'),ds==='ok'?true:(ds==='perm'||ds==='fail')?false:null);
-    var cl=0; try{cl=+localStorage.getItem('dutybuddy.bkcloud')||0;}catch(e){}
+    var cl=0; try{cl=+localStorage.getItem('dutybuddy.bkcloud'+RSTX)||0;}catch(e){}
     row(3,'Cloud copy',CS?(cl?'Synced '+fmtTime(cl)+(Date.now()-cl>2*36e5?'. Older than 2 hours, check your internet.':''):'Waiting for the first sync.'):'Not signed in to the cloud (Settings, Cloud account).',CS?(cl?Date.now()-cl<=2*36e5:null):null);
   }
   draw();
@@ -16404,7 +16473,7 @@ function rpLayout(P){
   function newPage(title,sub,cont){var o=[]; out.push(o);
     o.push({t:'im',i:0,x:23,y:17,h:11}); o.push({t:'im',i:1,x:187,y:17,h:12,al:'r'});
     o.push({t:'tx',x:105,y:50,s:title.toUpperCase(),f:'F1',sz:25,col:'white',al:'c',cs:6.2}); o.push({t:'tx',x:105,y:59,s:(cont?sub+' (continued)':sub).toUpperCase(),f:'F1',sz:10,col:'gold',al:'c',cs:2});
-    o.push({t:'tx',x:23,y:289,s:'Ling Ling · Daily Report · '+DATE+' · updated '+STAMP,f:'F4',sz:6.5,col:'dim',al:'l'}); return o;}
+    o.push({t:'tx',x:23,y:289,s:RSTNAME+' · Daily Report · '+DATE+' · updated '+STAMP,f:'F4',sz:6.5,col:'dim',al:'l'}); return o;}
   P.forEach(function(pg){
     var o=newPage(pg.title,pg.sub,false), y=70, LIM=278;
     function need(h,hdr){if(y+h>LIM){o=newPage(pg.title,pg.sub,true); y=70; return true;} return false;}
@@ -16506,7 +16575,9 @@ function pzAttach(svg,key,o){
   document.addEventListener('pointerup',function(){md=null;});
   apply();
 }
-S=load(); function mxRun(){try{if(!VIEWONLY&&S&&S.chats.sofia&&mxFix26(S.chats.sofia)){save();}}catch(e){}} mxRun(); setInterval(mxRun,4000); sigInit(); syncLow(); route(); if(VIEWONLY)viewBoot(); try{rsvCheck();}catch(e){} modTimers();
+var LOGO_LL_CLR0=LOGO_LL_CLR;
+if(RSTNEW){var rlg=(rstCur()&&rstCur().logo)||rstLetter(RSTNAME), rbl=rstBlank(); LOGO_LL=rlg; LOGO_LL_CLR=rlg; EVM_LL=rlg; LOGO_AT=rbl; EVM_AT=rbl; try{var ssb=document.querySelector('#dbSplash .sub'); if(ssb)ssb.textContent=RSTLINE; var rbn=$('restBtn'); if(rbn)rbn.setAttribute('aria-label','Choose restaurant: '+RSTNAME); document.title=RSTNAME+' \u00b7 Duty Buddy';}catch(e){}}
+S=load(); function mxRun(){try{if(!VIEWONLY&&!RSTNEW&&S&&S.chats.sofia&&mxFix26(S.chats.sofia)){save();}}catch(e){}} mxRun(); setInterval(mxRun,4000); sigInit(); syncLow(); route(); if(VIEWONLY)viewBoot(); try{rsvCheck();}catch(e){} modTimers();
 if(!VIEWONLY)syncStart();
 A.forEach(function(x){kbLoad(x.id).then(function(){kbResumeAll(x.id); kbBarUpdate(); if((libId===x.id||libId==='lib')&&!$('libView').hidden)renderLib(libId);});});
 kbLoad('lib').then(function(){kbResumeAll('lib'); kbBarUpdate(); if(libId==='lib'&&!$('libView').hidden)renderLib('lib');});
