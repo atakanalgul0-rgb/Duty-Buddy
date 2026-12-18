@@ -932,7 +932,7 @@ try{
   window.addEventListener('pagehide',function(){try{localStorage.setItem(ELIVE,'0');}catch(e){}});
 }catch(e){}
 var VQ=(function(){try{var m=location.search.match(/[?&]v=([^&#]+)/);return m?m[1]:null;}catch(e){return null;}})(), VS=(function(){try{var m=location.search.match(/[?&]s=([A-Za-z0-9]{16,64})/);return m?m[1]:null;}catch(e){return null;}})(), VIEWONLY=!!(VQ||VS);
-/* ---------- more restaurants (Sidekick 184): every restaurant is its own database ---------- */
+/* ---------- more restaurants (Sidekick 185): every restaurant is its own database ---------- */
 var RSTDEL=false, RSTK='dutybuddy.rest', RSTA='dutybuddy.restact', RSTL=[], RSTID='main', RSTNEW=false, RSTX='', RSTNAME='Ling Ling', RSTLINE='Ling Ling \u00b7 Atlantis The Royal';
 try{RSTL=JSON.parse(localStorage.getItem(RSTK)||'[]'); if(!Array.isArray(RSTL))RSTL=[];}catch(e){RSTL=[];}
 try{var rsa0=localStorage.getItem(RSTA)||'main'; if(!VIEWONLY&&rsa0!=='main'&&RSTL.some(function(x){return x.id===rsa0;})){RSTID=rsa0; RSTNEW=true; RSTX='.'+rsa0;}}catch(e){}
@@ -5195,9 +5195,9 @@ async function kbDetail(o,d){
   try{
     var sample=null; try{sample=await getSample();}catch(e){}
     var lim=null; if(sample){try{lim=await sample.limits();}catch(e){}}
-    if(!sample||!lim||!lim.images){d.detNote='Detailed check needs Online mode (Settings, Online, paste your Google key).'; kbBarUpdate(); return;}
+    if(!sample||!lim||!lim.images){d.detNote='Detailed check needs Online mode (Settings, Online, paste your AI key).'; kbBarUpdate(); return;}
     d.detNote='';
-    var todo=d.pgs.filter(function(x){return !x.det&&!x.nodet;}).sort(function(a,b){return a.p-b.p;}), n=0, fails=0, free=!(inClaude||/^sk-ant-/i.test(apiKey())); CAPSTAT[d.id]={n:0,total:todo.length,label:'checking pages'};
+    var todo=d.pgs.filter(function(x){return !x.det&&!x.nodet;}).sort(function(a,b){return a.p-b.p;}), n=0, fails=0, free=!(inClaude||/^sk-/i.test(apiKey())); CAPSTAT[d.id]={n:0,total:todo.length,label:'checking pages'};
     for(var i=0;i<todo.length;i++){
       if(!KBMEM[o]||KBMEM[o].docs.indexOf(d)<0)return;
       if(d.capPause)break;
@@ -5225,12 +5225,12 @@ async function kbDetail(o,d){
       if(n&&n%5===0){await kbPut(d); kbBuild(o);}
     }
     await kbPut(d); kbBuild(o);
-    if(n)toast('Checked '+n+' pages of '+d.name+' with Google AI.');
+    if(n)toast('Checked '+n+' pages of '+d.name+' with '+provName()+'.');
   }finally{CAPRUN[d.id]=0; delete CAPSTAT[d.id]; kbBarUpdate(); try{kbRefreshLib(o);}catch(e){}}
 }
 var CAPNEXT=0;
 async function capGate(){
-  var gap=inClaude?0:(/^sk-ant-/i.test(apiKey())?600:6500); if(!gap)return;
+  var gap=inClaude?0:(/^sk-/i.test(apiKey())?600:6500); if(!gap)return;
   var now=Date.now(), at=Math.max(now,CAPNEXT); CAPNEXT=at+gap; if(at>now)await new Promise(function(r){setTimeout(r,at-now);});
 }
 function capSleep(d,ms,msg){
@@ -5972,7 +5972,7 @@ function netOnline(){return activeAI()[0].indexOf('Online')===0;}
 var DOT={shown:null,anim:null,raf:0};
 function dotPaint(on){var s=$('dotSlot'); if(!s)return; s.firstChild.className=on?'dd-on':'dd-off'; s.setAttribute('aria-label',on?'Online':'Offline'); s.firstChild.style.visibility='visible';}
 function dotSync(){
-  var real=netOnline();
+  var real=netOnline(); try{provPaint();}catch(e){}
   if(DOT.anim&&DOT.t0&&Date.now()-DOT.t0>6000){DOT.anim=null; ['dCur','dMov','dRing'].forEach(function(i){var e=$(i); if(e)e.style.display='none';}); DOT.shown=real; dotPaint(real); return;} /* an animation that never finished must not freeze the dot */
   if(DOT.shown===null){DOT.shown=real; dotPaint(real); return;}
   if(DOT.anim||real===DOT.shown)return;
@@ -6721,7 +6721,7 @@ try{setTimeout(function(){snapNow('Opened the app');},6000); document.addEventLi
   document.addEventListener('click',function(e){if(Date.now()<swallow){e.stopPropagation(); e.preventDefault();}},true);
   document.addEventListener('contextmenu',function(e){if(e.target&&e.target.closest&&!e.target.closest('input,textarea,[contenteditable],.msgs,.msg')){if(Date.now()<swallow+600)e.preventDefault();}});
 })();
-var APPVER='Sidekick 184'; try{themeApply();}catch(e){}
+var APPVER='Sidekick 185'; try{themeApply();}catch(e){}
 var KEYNAME='dutybuddy.apikey'+RSTX, inClaude=false;
 function storedKey(){try{return localStorage.getItem(KEYNAME)||'';}catch(e){return '';}}
 function keyOn(){try{return localStorage.getItem('dutybuddy.keyoff'+RSTX)!=='1';}catch(e){return true;}}
@@ -6742,6 +6742,36 @@ function makeApiSample(key){
     }catch(e){var er=new Error('network'); er.code=(e&&e.name==='AbortError')?'cancelled':'upstream_error'; throw er;}
     if(!res.ok){var e2=new Error('api '+res.status); e2.code=(res.status===401||res.status===403)?'not_granted':res.status===429?'rate_limited':'upstream_error'; throw e2;}
     var j=await res.json(); return {text:(j.content||[]).filter(function(b){return b.type==='text';}).map(function(b){return b.text;}).join(''),truncated:j.stop_reason==='max_tokens'};
+  };
+  fn.limits=async function(){return {images:{maxCount:5},modelTiers:['quick','default','complex']};};
+  return fn;
+}
+
+function keyKind(k){k=String(k||'').trim(); if(!k)return 'none'; if(/^sk-ant-/i.test(k))return 'claude'; if(/^sk-[A-Za-z0-9_\-]{16,}/.test(k))return 'openai'; if(/^(AIza|AQ\.)/.test(k))return 'google'; return 'unknown';}
+var AIPROV={
+  google:{name:'Google Gemini',sh:'Gemini',l:'G',bg:'#4a7be0',tint:'#e4ecfd',ink:'#2f55b8',hint:'Free keys come from Google AI Studio (aistudio.google.com). Google may use what you send with a free key, so do not send anything confidential.',img:true},
+  claude:{name:'Claude',sh:'Claude',l:'C',bg:'#d9733f',tint:'#fbe9de',ink:'#a2481f',hint:'Keys come from the Claude Console (console.anthropic.com). Usage is paid.',img:true},
+  openai:{name:'OpenAI',sh:'OpenAI',l:'O',bg:'#1a9a6c',tint:'#dff3ea',ink:'#0b6a49',hint:'Keys come from platform.openai.com. Usage is paid.',img:true},
+  unknown:{name:'Not known',sh:'Not known',l:'!',bg:'#d9473d',tint:'#fde4e1',ink:'#b3261e',hint:'This does not look like a Google, Claude or OpenAI key. Check that you copied all of it.',img:false},
+  none:{name:'No key',sh:'No key',l:'?',bg:'#b9b5ad',tint:'#eceae6',ink:'#5f6b68',hint:'Works with Google Gemini, Claude and OpenAI keys.',img:false}
+};
+function provChip(kind,small){var P=AIPROV[kind]||AIPROV.none, c=el('span'); c.className='provchip'; c.style.cssText='display:inline-flex;align-items:center;gap:'+(small?4:6)+'px;border-radius:999px;background:'+(small?'transparent':P.tint)+';color:'+P.ink+';font-weight:700;font-size:'+(small?'10.5px':'12.5px')+';padding:'+(small?'0':'3px 10px 3px 3px')+';white-space:nowrap'; var d=el('span',null,P.l); var z=small?13:22; d.style.cssText='width:'+z+'px;height:'+z+'px;border-radius:50%;background:'+P.bg+';color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:'+(small?8:12)+'px;font-weight:800'; c.appendChild(d); c.appendChild(document.createTextNode(small?P.sh:P.name)); return c;}
+function provName(){var k=keyKind(storedKey()); return (AIPROV[k]&&k!=='none'&&k!=='unknown')?AIPROV[k].name:'AI';}
+function provPaint(){var sl=$('dotSlot'); if(!sl||!sl.parentElement)return; var old=document.getElementById('dotProv'), k=keyKind(apiKey()); if(inClaude||k==='none'||k==='unknown'){if(old)old.remove(); return;} if(old&&old.getAttribute('data-k')===k)return; if(old)old.remove(); var w=el('span'); w.id='dotProv'; w.setAttribute('data-k',k); w.style.cssText='margin-left:6px;vertical-align:middle;display:inline-flex'; w.appendChild(provChip(k,true)); sl.parentElement.appendChild(w);}
+function makeOpenAISample(key){
+  var MODELS={quick:'gpt-4o-mini','default':'gpt-4o-mini',complex:'gpt-4o'};
+  function b64(blob){return new Promise(function(res,rej){var r=new FileReader(); r.onload=function(){res(String(r.result));}; r.onerror=rej; r.readAsDataURL(blob);});}
+  var fn=async function(input,opts){
+    opts=opts||{}; var msgs=typeof input==='string'?[{role:'user',content:input}]:input.map(function(m){return {role:m.role,content:m.content};});
+    if(opts.images&&opts.images.length){
+      var parts=[]; for(var i=0;i<opts.images.length;i++){parts.push({type:'image_url',image_url:{url:await b64(opts.images[i])}});}
+      var last=msgs[msgs.length-1]; parts.push({type:'text',text:String(last.content)}); msgs=msgs.slice(0,-1).concat([{role:'user',content:parts}]);
+    }
+    var res;
+    try{res=await fetch('https://api.openai.com/v1/chat/completions',{method:'POST',signal:opts.signal,headers:{'content-type':'application/json','authorization':'Bearer '+key},body:JSON.stringify({model:MODELS[opts.modelTier||'default']||MODELS['default'],max_tokens:4096,messages:msgs})});}
+    catch(e){var er=new Error('network'); er.code=(e&&e.name==='AbortError')?'cancelled':'upstream_error'; throw er;}
+    if(!res.ok){var e2=new Error('api '+res.status); e2.code=(res.status===401||res.status===403)?'not_granted':res.status===429?'rate_limited':'upstream_error'; throw e2;}
+    var j=await res.json(), ch=(j.choices&&j.choices[0])||{}; return {text:(ch.message&&ch.message.content)||'',truncated:ch.finish_reason==='length'};
   };
   fn.limits=async function(){return {images:{maxCount:5},modelTiers:['quick','default','complex']};};
   return fn;
@@ -6800,8 +6830,7 @@ function makeGeminiSample(key){
 }
 var LASTAIERR='';
 function makeSampleFor(k){
-  if(/^sk-ant-/i.test(k)){var fe=async function(){var e=new Error('Only a Google key works here'); e.code='not_granted'; throw e;}; fe.limits=async function(){return {images:false,modelTiers:[]};}; return fe;}
-  var inner=makeGeminiSample(k);
+  var kind=keyKind(k), inner=kind==='claude'?makeApiSample(k):kind==='openai'?makeOpenAISample(k):makeGeminiSample(k);
   var fn=async function(i,o){try{return await inner(i,o);}catch(e){LASTAIERR=(e&&e.code!=='cancelled'&&e.message)||''; throw e;}};
   fn.limits=inner.limits; return fn;
 }
@@ -7142,7 +7171,7 @@ function sendPhoto(file,note){
 var INVPROMPT='You read a photo of a restaurant document. Decide what it is. The first line is exactly one of:\nTYPE: delivery (a supplier invoice or delivery note: stock coming in)\nTYPE: sales (a sales or items-sold report: stock going out)\nTYPE: unknown\nTYPE: label (a photo of a wine bottle or a wine label, with no quantities; write nothing else)\nTYPE: other (not about drinks)\nThen, if the top of a sales report names the outlet (Ling, Ling Bar or Ling Ultra Lounge), one line OUTLET: with that name. Then, only if printed, one line PO: with the purchase order, picklist or invoice number (digits as printed, for example PO: 01386199), and one line DATE: with the document date as YYYY-MM-DD. Dates on these documents are month/day/year, so 10/30/2026 is DATE: 2026-10-30. Skip a line that is not printed.\nThen one line per wine, champagne, sake, spirit or other drink item, exactly like this: code|name|qty\nOn a pick list the Item column reads “code - description”: the code is the number before the dash. The quantity is the number picked next to the unit (EACH 6 gives 6, BOTTLES2 gives 2, BOTTLES 12 gives 12). Ignore handwritten notes such as W-37, circles, signatures and stamps.\n- code: the item code if one is printed, otherwise leave it empty.\n- name: copy the description exactly as printed. Do not correct, translate or shorten it.\n- qty: the quantity delivered or sold, in bottles or units, digits only (a decimal point is allowed). If you cannot read it, write ?.\nOn a Micros point-of-sale sales report each row is: an 8-digit item number, an abbreviated name that ends in GL (glass) or BT (bottle), a unit price such as 155.00AED, and then the quantity sold, which is the first whole number after the price and can be negative. Use that quantity, never the price. Put the 8-digit number in code, keep GL or BT at the end of name, and ignore Report Group, Subtotal and Total rows. Set TYPE: sales.\nSkip food, totals, taxes, dates and headers. Write nothing else.';
 async function readInvoice(file,note){
   var sample=null; try{sample=await getSample();}catch(e){sample=null;}
-  if(!sample)return {err:'Reading pictures needs Online mode. Open Settings, tap Online and paste your Google key. Until then, type or paste the text.'};
+  if(!sample)return {err:'Reading pictures needs Online mode. Open Settings, tap Online and paste your AI key. Until then, type or paste the text.'};
   var lim=null; try{lim=await sample.limits();}catch(e){lim=null;}
   if(!lim||!lim.images)return {err:ERR.images_unavailable||'Pictures cannot be read in this view.'};
   var blob=await toJpeg(file), o={cache:false,images:[blob],effort:'high',note:String(note||'').slice(0,300)}; if((lim.modelTiers||[]).indexOf('complex')>-1)o.modelTier='complex';
@@ -7202,7 +7231,7 @@ function invMerge(passes,partial){
 }
 async function imgSetup(file){
   var sample=null; try{sample=await getSample();}catch(e){sample=null;}
-  if(!sample)return {err:'Reading pictures needs Online mode. Open Settings, tap Online and paste your Google key. Until then, type or paste the text.'};
+  if(!sample)return {err:'Reading pictures needs Online mode. Open Settings, tap Online and paste your AI key. Until then, type or paste the text.'};
   var lim=null; try{lim=await sample.limits();}catch(e){lim=null;}
   if(!lim||!lim.images)return {err:ERR.images_unavailable||'Pictures cannot be read in this view.'};
   var blob=await toJpeg(file), o={cache:false,images:[blob],effort:'high'}; if((lim.modelTiers||[]).indexOf('complex')>-1)o.modelTier='complex';
@@ -7979,7 +8008,7 @@ function stockPrompt(wine){
   var t='These are photos or scans of a restaurant inventory counting sheet (month-end stock count), one image per page, in order. Pages can be rotated or photographed at an angle: turn them in your head and read them anyway.\nThe table has printed columns such as Last Updated Date&Time, Business Unit, Item, Item Description, UOM, Count and Total Count. The Count column is filled in BY HAND. Read only three things per row:\n(1) code = the number in the Item column (about 9 digits). Not the Business Unit number, which is the same on every row.\n(2) name = the Item Description exactly as printed, in capitals as printed, including prefixes such as RW, WW, SPK, DW, SAKE and size text such as 750ML/EA or 75CL/BT. Never use the | character inside a field.\n(3) count = the handwritten Count, copied EXACTLY as written. Sums stay as sums: write 35+3+6 as 35+3+6, never as 44. Write a decimal point as a dot (12.4, 2.8). Do not add up, do not round, do not fix anything. If a number is crossed out or scribbled over, read the clear number next to it. If the Count box is empty or holds only words (for example "transferred to Carbone"), leave the count empty. If the Count box is empty but the Total Count column has a handwritten number, use that.\nIgnore everything else: dates, Business Unit, UOM, stars, signatures, notes, page numbers, empty rows, and the printed title.\nReply with ONLY lines in this exact format, no commentary, no markdown:\ncode|name|year|count\nThe first line must be exactly: code|name|year|count\nRules:\n- One row of the table per line, in the order printed. Keep every row, also non-wine items such as tequila.\n- year: the 4-digit vintage if one appears in the description, otherwise empty. Leave the year inside the name as printed too.\n- If a handwritten digit is hard to read, give your best reading; never invent a row and never skip a row.';
   return wine?t:t.replace(/inventory counting sheet/g,'stock list');
 }
-var ERR={not_granted:'Reading was not allowed. You can still paste lines or choose a CSV or Excel file.',sampling_disabled:'Google AI is not available for this key, so pictures cannot be read here.',images_unavailable:'This view cannot send pictures to Google. In the phone app the iPhone reads them offline.',image_rejected:'Google could not use one of the pictures. Try a clearer JPEG.',rate_limited:'Too many requests. Wait a moment, then tap Read again.',session_expired:'Please sign in to Claude again, then try once more.',refused:'Claude declined to read this picture. Try a clearer photo.',upstream_error:'The connection to Claude dropped. Tap Read again.',invalid_json:'The answer was not in the expected shape. Tap Read again.',empty_completion:'Claude returned nothing for this picture. Try a clearer photo.',prompt_too_large:'Too much to read at once. Use fewer pages.'};
+var ERR={not_granted:'Reading was not allowed. You can still paste lines or choose a CSV or Excel file.',sampling_disabled:'AI is not available for this key, so pictures cannot be read here.',images_unavailable:'This view cannot send pictures to Google. In the phone app the iPhone reads them offline.',image_rejected:'Google could not use one of the pictures. Try a clearer JPEG.',rate_limited:'Too many requests. Wait a moment, then tap Read again.',session_expired:'Please sign in to Claude again, then try once more.',refused:'Claude declined to read this picture. Try a clearer photo.',upstream_error:'The connection to Claude dropped. Tap Read again.',invalid_json:'The answer was not in the expected shape. Tap Read again.',empty_completion:'Claude returned nothing for this picture. Try a clearer photo.',prompt_too_large:'Too much to read at once. Use fewer pages.'};
 Object.defineProperty(ERR,'upstream_error',{get:function(){return 'The online service did not answer'+(LASTAIERR?' ('+LASTAIERR+')':'')+'. Wait a minute and tap Read again.';}});
 var RAWX=/\.(dng|cr2|cr3|nef|arw|raf|orf|rw2|raw|pef|srw)$/i;
 function loadLib(url){
@@ -8416,7 +8445,7 @@ async function renderLib(id,msg){
     var bb=el('div','btns'); bb.style.marginTop='6px';
     if(cs&&!d.capPause)bb.appendChild(mkBtn('Pause','sm',function(){d.capPause=1; kbPut(d); kbBarUpdate(); renderLib(id,'Paused. Tap Continue to resume.');}));
     else if(d.status==='done'&&d.capPause&&(capLeft||(d.detail&&(d.pgs||[]).some(function(x){return !x.det&&!x.nodet;}))))bb.appendChild(mkBtn('Continue','sm',function(){d.capPause=0; kbPut(d); if(d.detail)kbDetail(own,d); else kbCaption(own,d); renderLib(id,'Continuing.');}));
-    if(d.status==='done'&&(d.pgs||[]).some(function(x){return !x.det&&!x.nodet;})&&!CAPSTAT[d.id])bb.appendChild(mkBtn('Check pages with Google AI','sm',function(){d.detail=1; kbPut(d); kbDetail(own,d); renderLib(id,'Checking pages of '+d.name+' with Claude. You can leave this page.');}));
+    if(d.status==='done'&&(d.pgs||[]).some(function(x){return !x.det&&!x.nodet;})&&!CAPSTAT[d.id])bb.appendChild(mkBtn('Check pages with AI','sm',function(){d.detail=1; kbPut(d); kbDetail(own,d); renderLib(id,'Checking pages of '+d.name+' with Claude. You can leave this page.');}));
     if(d.status==='error')bb.appendChild(mkBtn('Try again','sm',function(){d.status='reading'; d.err=''; kbRun(own,d); renderLib(id,'Trying again.');}));
     bb.appendChild(mkBtn('Save a copy','ghost sm',async function(){var bl=await kbBlob(d.id); if(!bl){toast('The original file is not stored here.'); return;} saveFile(d.name,bl);}));
     var rm=mkBtn('Remove','ghost sm',async function(){
@@ -9649,7 +9678,7 @@ function planPanel(pc,c,R,id,again){
     var fi=el('input'); fi.type='file'; fi.accept='image/*'; fi.hidden=true; pc.appendChild(fi);
     var bb=el('div','btns'); bb.appendChild(mkBtn('Choose photo','',function(){fi.click();})); bb.appendChild(mkBtn('Close','ghost',function(){rvS.panel=''; rvS.pf=null; again();})); pc.appendChild(bb);
     fi.addEventListener('change',async function(){var f=fi.files&&fi.files[0]; fi.value=''; if(!f)return; rvS.pf={stage:'reading'}; seatBusy=true; renderSeating(id); wlGet(); var res;
-      try{var sample=await getSample(); if(!sample)throw {message:'Plan reading needs your Google key. Add it in Settings, then try again.'};
+      try{var sample=await getSample(); if(!sample)throw {message:'Plan reading needs your AI key. Add it in Settings, then try again.'};
         var lim=await sample.limits(); if(!lim||!lim.images)throw {message:ERR.images_unavailable};
         var blob=await toJpeg(f), dm=await imgDims(blob), o={cache:false,images:[blob],effort:'high'}; if((lim.modelTiers||[]).indexOf('complex')>-1)o.modelTier='complex';
         var r=await sample(PLANPROMPT,o), d=planParse(r.text,dm.w,dm.h);
@@ -11624,7 +11653,7 @@ function activeAI(){
   if(aiOff&&Date.now()-AIOFFT>180000)aiOff=false; /* a pause never lasts: try again after 3 minutes */
   if(inClaude)return ['Online','on'];
   if(!smartOn||aiOff)return ['Simple answers (AI is paused)','off'];
-  if(apiKey()&&(!off||!localOn()||NETFAIL<2))return ['Online (Google)','on'];
+  if(apiKey()&&(!off||!localOn()||NETFAIL<2))return ['Online ('+provName()+')','on'];
   if(localOn())return [off?'Offline (on this phone)':'Offline (on this phone). Online has no key or is off','on'];
   return ['Simple answers, no AI','off'];
 }
@@ -11632,20 +11661,20 @@ function activeAI(){
 function aiWhy(){
   if(inClaude)return 'Online (Claude).';
   if(!smartOn)return 'AI answers are switched off (Settings > AI answers).';
-  if(aiOff)return 'Paused because Google refused the last smart reply'+(AINOTE?' ('+AINOTE+')':'')+'. It tries again by itself after 3 minutes, or tap Check now.';
-  if(!storedKey())return 'No Google key is saved on this phone.';
-  if(!keyOn())return 'The Google key is saved but turned off (Settings > Online key > Turn on).';
-  return 'Online (Google): the key is saved and on.';
+  if(aiOff)return 'Paused because '+provName()+' refused the last smart reply'+(AINOTE?' ('+AINOTE+')':'')+'. It tries again by itself after 3 minutes, or tap Check now.';
+  if(!storedKey())return 'No AI key is saved on this phone.';
+  if(!keyOn())return 'The '+provName()+' key is saved but turned off (Settings > Online key > Turn on).';
+  return 'Online ('+provName()+'): the key is saved and on.';
 }
 function dotSheet(){
   fpSheet(netOnline()?'AI is online':'AI is not online',function(bx,close){
     var t=el('div',null,aiWhy()); t.style.cssText='font-size:14px;line-height:1.45;margin:4px 0 10px'; bx.appendChild(t);
     var out=el('div'); out.style.cssText='font-size:13px;color:var(--muted);margin:0 0 8px;min-height:18px'; bx.appendChild(out);
     var b=mkBtn('Check now','',async function(){
-      var k=storedKey(); if(!k){out.textContent='Paste your Google key first (Settings > Online key).'; return;}
-      b.disabled=true; out.textContent='Asking Google... this can take up to a minute when Google is busy.';
+      var k=storedKey(); if(!k){out.textContent='Paste your AI key first (Settings > Online key).'; return;}
+      b.disabled=true; out.textContent='Asking '+provName()+'... this can take up to a minute when the service is busy.';
       try{await makeSampleFor(k)('Reply with the single word: ready'); setKeyOn(true); aiRevive(); GEMLIST=null; out.textContent='It works. The dot is green now.'; t.textContent=aiWhy(); dotSync();}
-      catch(e){out.textContent='Google said: '+String((e&&e.message)||e).slice(0,160);}
+      catch(e){out.textContent=provName()+' said: '+String((e&&e.message)||e).slice(0,160);}
       b.disabled=false;});
     bx.appendChild(b);
   });
@@ -11676,7 +11705,7 @@ function sBtns(list,body){var d=el('div','sbtns'); list.forEach(function(x){d.ap
 function renderSettings(){var pg=$('setPg'), sb=pg?pg.querySelector('.sbody'):null, k=sb?sb.scrollTop:0, nm=(SETVIEW&&SETVIEW.name)||'list'; if(renderSettings.lv!==nm){k=0; renderSettings.lv=nm;} renderSettings0(); sb=pg?pg.querySelector('.sbody'):null; if(sb&&k)sb.scrollTop=k;}
 function renderSettings0(){
   var pg=$('setPg'); if(!pg)return; SETSIG=setSig(); pg.textContent='';
-  var v=SETVIEW||{name:'list'}, title={list:'Settings',currency:'Currency',problems:'Last problems',changes:'Last changes',transfers:'Transfers',cloud:'Cloud',online:'Online (Google key)',smart:'Smart replies',local:'Offline (on this phone)',device:'This device',about:'About and privacy'}[v.name]||'Settings';
+  var v=SETVIEW||{name:'list'}, title={list:'Settings',currency:'Currency',problems:'Last problems',changes:'Last changes',transfers:'Transfers',cloud:'Cloud',online:'Online (AI key)',smart:'Smart replies',local:'Offline (on this phone)',device:'This device',about:'About and privacy'}[v.name]||'Settings';
   var bar=el('div','sbar'), bk=el('button'); bk.innerHTML='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5 8 12l7 7"/></svg>'; bk.type='button'; bk.setAttribute('aria-label','Back');
   bk.addEventListener('click',function(){if(v.name==='list')closeSettings(); else{SETVIEW={name:'list'}; renderSettings();}});
   bar.appendChild(bk); bar.appendChild(el('div',null,title)); pg.appendChild(bar);
@@ -11687,7 +11716,7 @@ function renderSettings0(){
     if(false&&!inClaude&&!storedKey()){var h=el('div','shero'); h.appendChild(el('div','sd','NEEDS ATTENTION')).style.cssText='font-weight:700;letter-spacing:.06em;font-size:12px'; h.appendChild(el('div',null,'Online mode has no key')).style.cssText='font-size:17px;font-weight:700;margin-top:4px'; h.appendChild(el('div','sd','Photos of invoices and smart answers need the key. Paste it once, it stays on this phone.')); var hb=el('div','sbtns'); hb.style.margin='10px 0 0'; hb.appendChild(mkBtn('Paste key','',function(){keySheet();})); h.appendChild(hb); body.appendChild(h);}
     else if(false&&!inClaude&&storedKey()&&!keyOn()){var h2=el('div','shero'); h2.appendChild(el('div',null,'Online mode is off')).style.cssText='font-size:17px;font-weight:700'; h2.appendChild(el('div','sd','Your key is saved. Turn it on to read photos and get smart answers.')); var hb2=el('div','sbtns'); hb2.style.margin='10px 0 0'; hb2.appendChild(mkBtn('Turn on','',function(){setKeyOn(true); smartLabel(); renderSettings();})); h2.appendChild(hb2); body.appendChild(h2);}
     sGrp('AI',[
-      sRow('\u2726','g','Online','Google key. Best answers, reads photos. Needs internet',os,function(){SETVIEW={name:'online'}; renderSettings();}),
+      sRow('\u2726','g','Online','AI key (Google, Claude or OpenAI). Best answers, reads photos. Needs internet',os,function(){SETVIEW={name:'online'}; renderSettings();}),
       sRow('\u25A3','p','Offline','Small AI on this phone. No internet, simpler answers',localOn()?['On','on']:['Off','mid'],function(){SETVIEW={name:'local'}; renderSettings();})],body);
     sGrp('Region',[
       sRow('\u00A4','g','Currency','Shown next to prices. No exchange rate is applied',[eqCur(),'on'],function(){SETVIEW={name:'currency'}; renderSettings();}),
@@ -11827,17 +11856,20 @@ function keySheet(toLocal){
   var ov=el('div'); ov.style.cssText='position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center';
   var sh=el('div'); sh.style.cssText='width:100%;max-width:480px;max-height:88%;overflow:auto;background:var(--surface);color:var(--ink);border-radius:18px 18px 0 0;padding:14px 14px calc(16px + var(--sab))';
   function done(){ov.remove(); smartLabel();}
-  sh.appendChild(el('h3',null,'Online (Google key)')).style.cssText='margin:2px 0 6px;font-size:17px'; var vv=el('p',null,'App version: '+(typeof APPVER!=='undefined'&&APPVER!=='__'+'VER__'?APPVER:'web')); vv.style.cssText='margin:0 0 8px;font-size:12px;color:var(--muted)'; sh.appendChild(vv);
-  [ 'Paste a Google Gemini key (starts with AIza or AQ., free from Google AI Studio, aistudio.google.com). You paste it once. With it, answers are natural and photos of lists and invoices can be read.',
-    'Google may use what you send with a free key, so do not send anything confidential. The key stays only on this phone. Remove it any time.'].forEach(function(t){var p=el('p',null,t); p.style.cssText='margin:0 0 8px;font-size:14px;color:var(--muted)'; sh.appendChild(p);});
-  var ki=el('input'); ki.type='password'; ki.placeholder='Google key (AIza… or AQ.…)'; ki.autocomplete='off'; ki.value=storedKey(); ki.setAttribute('aria-label','Google API key'); ki.style.cssText='width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit;background:var(--soft);color:inherit;min-height:44px'; sh.appendChild(ki);
+  sh.appendChild(el('h3',null,'Online (AI key)')).style.cssText='margin:2px 0 6px;font-size:17px'; var vv=el('p',null,'App version: '+(typeof APPVER!=='undefined'&&APPVER!=='__'+'VER__'?APPVER:'web')); vv.style.cssText='margin:0 0 8px;font-size:12px;color:var(--muted)'; sh.appendChild(vv);
+  [ 'Paste a Google Gemini, Claude or OpenAI key. The app knows which one it is. You paste it once. With it, answers are natural and photos of lists and invoices can be read.',
+    'The key stays only on this phone. Remove it any time. Each restaurant keeps its own key.'].forEach(function(t){var p=el('p',null,t); p.style.cssText='margin:0 0 8px;font-size:14px;color:var(--muted)'; sh.appendChild(p);});
+  var ki=el('input'); ki.type='password'; ki.placeholder='Paste your AI key'; ki.autocomplete='off'; ki.value=storedKey(); ki.setAttribute('aria-label','AI key'); ki.id='aiKeyInput'; ki.style.cssText='width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit;background:var(--soft);color:inherit;min-height:44px'; var kr=el('div'); kr.style.cssText='display:flex;align-items:center;gap:8px'; ki.style.flex='1'; ki.style.width='auto'; var cw=el('span'); cw.id='aiKeyChip'; kr.appendChild(ki); kr.appendChild(cw); sh.appendChild(kr);
+  var hn=el('p',null,''); hn.id='aiKeyHint'; hn.style.cssText='margin:6px 0 0;font-size:12.5px;color:var(--muted)'; sh.appendChild(hn);
+  function chipNow(){var kd=keyKind(ki.value.trim().replace(/\s+/g,'')); cw.textContent=''; cw.appendChild(provChip(kd,false)); hn.textContent=AIPROV[kd].hint;} ki.addEventListener('input',chipNow); chipNow();
   var msg=el('p',null,''); msg.style.cssText='margin:8px 0;font-size:13.5px'; sh.appendChild(msg);
   var b=el('div','btns');
   b.appendChild(mkBtn('Save and test','',async function(){
     var k=ki.value.trim().replace(/\s+/g,''); if(!k){msg.textContent='Paste the key first.'; return;}
-    msg.textContent='Testing…'; try{var r=await makeSampleFor(k)('Reply with the single word: ready'); localStorage.setItem(KEYNAME,k); setKeyOn(true); aiRevive(); GEMLIST=null; msg.textContent='It works. Online is on and the key stays on this phone. You will not paste it again.'; try{renderSettings();}catch(x){} }catch(e){msg.textContent=e&&e.code==='not_granted'?'The key was refused ('+(e.message||'')+'). Make a new key in Google AI Studio and paste it again.':(navigator.onLine===false?'No internet right now.':'Could not reach the service ('+(e&&e.message||'error')+'). Check the internet and the key.');}
+    if(keyKind(k)==='unknown'){msg.textContent=AIPROV.unknown.hint; return;}
+    msg.textContent='Testing '+AIPROV[keyKind(k)].name+'…'; try{var r=await makeSampleFor(k)('Reply with the single word: ready'); localStorage.setItem(KEYNAME,k); setKeyOn(true); aiRevive(); GEMLIST=null; msg.textContent='It works ('+AIPROV[keyKind(k)].name+'). Online is on and the key stays on this phone. You will not paste it again.'; try{provPaint();}catch(x){} try{renderSettings();}catch(x){} }catch(e){msg.textContent=e&&e.code==='not_granted'?'The key was refused ('+(e.message||'')+'). Make a new key at the service and paste it again.':(navigator.onLine===false?'No internet right now.':'Could not reach the service ('+(e&&e.message||'error')+'). Check the internet and the key.');}
   }));
-  b.appendChild(mkBtn('Remove key','ghost sm',function(){try{localStorage.removeItem(KEYNAME);}catch(e){} ki.value=''; samplePromise=null; msg.textContent='Removed. Without a key the app uses Offline or simple answers.';}));
+  b.appendChild(mkBtn('Remove key','ghost sm',function(){try{localStorage.removeItem(KEYNAME);}catch(e){} ki.value=''; samplePromise=null; try{chipNow(); provPaint();}catch(x){} msg.textContent='Removed. Without a key the app uses Offline or simple answers.';}));
   b.appendChild(mkBtn('Close','ghost sm',done)); sh.appendChild(b);
   (function(){
     var hr=el('div'); hr.style.cssText='border-top:1px solid var(--line);margin:14px 0 8px'; sh.appendChild(hr);
@@ -13183,7 +13215,7 @@ function lgMatch(g,raw){var k=foldS(raw).replace(/[^a-z0-9]+/g,' ').trim(); var 
 var LGPROMPT='This is a photo of a hotel form called DAILY F&B LINEN IN AND OUT. It has a printed list of items down the left and handwritten entries in the columns COLOR, B/F, DROP, PICK UP, VARIANCE. Read it.\nAnswer ONLY in this exact format, nothing else:\nDATE: yyyy-mm-dd (the handwritten date, written day/month/year)\nTIME: HH:MM in 24 hour format (the handwritten time)\nOUTLET: the handwritten ID NO next to OUTLET SIG, digits only (empty if none)\nThen one line for EVERY row that has any handwriting, in this format:\nITEM | COLOR OR NOTE | B/F | DROP | PICK UP | VARIANCE\nUse the printed item name exactly as printed. Leave a field empty when nothing is written. Write a handwritten note such as "new logo" in the note field. If you are not sure about a number or word, put ? after it. Skip rows with no handwriting. Handwriting can sit between two printed rows: choose the row it is closest to and add ? to the numbers. Numbers only in the number fields.';
 async function lgRead(c,file){
   var g=lgS(c), sample=null; try{sample=await getSample();}catch(e){sample=null;}
-  if(!sample)return {err:'Reading the sheet needs Online mode. Open Settings, tap Online and paste your Google key. Until then, use Enter by hand.'};
+  if(!sample)return {err:'Reading the sheet needs Online mode. Open Settings, tap Online and paste your AI key. Until then, use Enter by hand.'};
   var lim=null; try{lim=await sample.limits();}catch(e){lim=null;}
   if(!lim||!lim.images)return {err:ERR.images_unavailable||'Pictures cannot be read in this view. Use Enter by hand.'};
   var blob=await toJpeg(file), o={cache:false,images:[blob],effort:'high'}; if((lim.modelTiers||[]).indexOf('complex')>-1)o.modelTier='complex';
