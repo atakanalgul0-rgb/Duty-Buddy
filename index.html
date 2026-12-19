@@ -932,7 +932,7 @@ try{
   window.addEventListener('pagehide',function(){try{localStorage.setItem(ELIVE,'0');}catch(e){}});
 }catch(e){}
 var VQ=(function(){try{var m=location.search.match(/[?&]v=([^&#]+)/);return m?m[1]:null;}catch(e){return null;}})(), VS=(function(){try{var m=location.search.match(/[?&]s=([A-Za-z0-9]{16,64})/);return m?m[1]:null;}catch(e){return null;}})(), VIEWONLY=!!(VQ||VS);
-/* ---------- more restaurants (Sidekick 185): every restaurant is its own database ---------- */
+/* ---------- more restaurants (Sidekick 186): every restaurant is its own database ---------- */
 var RSTDEL=false, RSTK='dutybuddy.rest', RSTA='dutybuddy.restact', RSTL=[], RSTID='main', RSTNEW=false, RSTX='', RSTNAME='Ling Ling', RSTLINE='Ling Ling \u00b7 Atlantis The Royal';
 try{RSTL=JSON.parse(localStorage.getItem(RSTK)||'[]'); if(!Array.isArray(RSTL))RSTL=[];}catch(e){RSTL=[];}
 try{var rsa0=localStorage.getItem(RSTA)||'main'; if(!VIEWONLY&&rsa0!=='main'&&RSTL.some(function(x){return x.id===rsa0;})){RSTID=rsa0; RSTNEW=true; RSTX='.'+rsa0;}}catch(e){}
@@ -6721,7 +6721,7 @@ try{setTimeout(function(){snapNow('Opened the app');},6000); document.addEventLi
   document.addEventListener('click',function(e){if(Date.now()<swallow){e.stopPropagation(); e.preventDefault();}},true);
   document.addEventListener('contextmenu',function(e){if(e.target&&e.target.closest&&!e.target.closest('input,textarea,[contenteditable],.msgs,.msg')){if(Date.now()<swallow+600)e.preventDefault();}});
 })();
-var APPVER='Sidekick 185'; try{themeApply();}catch(e){}
+var APPVER='Sidekick 186'; try{themeApply();}catch(e){}
 var KEYNAME='dutybuddy.apikey'+RSTX, inClaude=false;
 function storedKey(){try{return localStorage.getItem(KEYNAME)||'';}catch(e){return '';}}
 function keyOn(){try{return localStorage.getItem('dutybuddy.keyoff'+RSTX)!=='1';}catch(e){return true;}}
@@ -14972,6 +14972,15 @@ function celFindBox(c,r,box){
   var showing=draw(); inp.addEventListener('input',function(){celFindQ=inp.value; renderMod(); var ni=document.querySelector('input[aria-label="Find a wine in all places"]'); if(ni){ni.focus(); try{ni.setSelectionRange(ni.value.length,ni.value.length);}catch(e){}}});
   return showing;
 }
+/* Sidekick 186: up / down arrows next to a wine. Moves the wine one place on its shelf. Never changes stock or counted numbers. */
+function celArrows(i,n,mv){
+  var w=el('span'); w.style.cssText='display:flex;flex-direction:column;gap:2px;flex:none';
+  [['▲',-1,'Move up'],['▼',1,'Move down']].forEach(function(p){var j=i+p[1], ok=j>=0&&j<n;
+    var b=el('button',null,p[0]); b.type='button'; b.setAttribute('aria-label',p[2]); b.setAttribute('data-wmv',p[1]>0?'down':'up'); b.disabled=!ok;
+    b.style.cssText='width:34px;height:22px;border-radius:8px;border:1px solid #cfd8d3;background:'+(ok?'#f3f7f5':'transparent')+';color:'+(ok?'#0b6b5c':'#c4ccc8')+';font-size:11px;line-height:1;padding:0;cursor:'+(ok?'pointer':'default');
+    b.addEventListener('pointerdown',function(e){e.stopPropagation();}); b.addEventListener('click',function(e){e.stopPropagation(); if(ok)mv(p[1]);}); w.appendChild(b);});
+  return w;
+}
 function celDrag(rowEl,o){
   rowEl.addEventListener('pointerdown',function(e){
     if(e.button>0)return; var sx=e.clientX, sy=e.clientY, on=false, gh=null, tm=null, hit=null;
@@ -15246,8 +15255,9 @@ function celShelf(c,r,u,sh,box){
   if(sh.nw){nav(); return;}
   var cd=el('div','card'); cd.appendChild(el('h3',null,'Shelf '+(si+1)+(sh.tag?' · '+sh.tag:'')));
   if(!sh.w.length)cd.appendChild(el('p',null,'No wines on this shelf yet. Add the wines you see on it.'));
-  sh.w.forEach(function(x){
+  sh.w.forEach(function(x,wi){
     var q=celQ(x), v=r.cnt.cq[x.id], row=el('div','wr'); row.style.alignItems='center';
+    if(!cnRO())row.appendChild(celArrows(wi,sh.w.length,function(d){var t=sh.w[wi]; sh.w[wi]=sh.w[wi+d]; sh.w[wi+d]=t; save(); renderMod();}));
     var nm=el('div'); nm.style.flex='1'; var wn=el('button',null,x.n); wn.type='button'; wn.setAttribute('aria-label','Details of '+x.n); wn.style.cssText='background:none;border:0;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer;text-decoration:underline dotted #9aa5a0;text-underline-offset:3px'; wn.addEventListener('click',function(ev){ev.stopPropagation(); celBubble(c,r,x,wn,function(){renderMod();});}); nm.appendChild(wn); if(!x.wid){nm.appendChild(Object.assign(el('small',null,'typed by hand · not linked'),{style:'display:block;color:#7a4f06'}));} var sub=el('small',null,q==null?'new on this shelf':'system '+q); sub.style.cssText='display:block;color:'+((v!=null&&q!=null&&v!==q)?'#b7791f':'var(--muted)')+';font-weight:'+((v!=null&&q!=null&&v!==q)?'700':'400'); if(v!=null&&q!=null&&v!==q)sub.textContent='system '+q+' · counted '+v; nm.appendChild(sub); (function(){var de=celDeltaEl(c,r,celItem(c,x)); if(de){var wr0=el('div'); wr0.appendChild(de); nm.appendChild(wr0);}})(); row.appendChild(nm);
     var st=el('div'); st.style.cssText='display:flex;align-items:center;gap:5px';
     function setv(n){n=Math.max(0,Math.min(999,n)); var old=(v!=null?v:(q!=null?q:0)), it0=celItem(c,x), cf=celShFree(u,r,sh,x), wf=Infinity, mx=cf;
@@ -15494,13 +15504,21 @@ function cnHome(c,r,box){
   box.appendChild(Object.assign(el('div',null,'Open a location, type the number next to each wine. This page only checks the count against the stock list. It never changes stock.'),{style:'font-size:12px;color:var(--muted);margin:10px 4px'}));
   cnFabHome(c,r);
 }
+/* Sidekick 186: move a wine up or down inside its shelf group in a count list. The shelf order (sh.w) is the truth, mcSync rebuilds the list from it. */
+function cnMove(mu,l,x,d){
+  var G=l.filter(function(y){return (y.s||0)===(x.s||0);}), gi=G.indexOf(x), gj=gi+d; if(gi<0||gj<0||gj>=G.length)return;
+  var y=G[gj], sh=x.s?mu.src[x.s-1]:null, ns=sh?sh.w.length:0;
+  if(sh&&gi<ns&&gj<ns){var t=sh.w[gi]; sh.w[gi]=sh.w[gj]; sh.w[gj]=t; mcSync(mu,l);}
+  else{var a=l.indexOf(x), b=l.indexOf(y); l[a]=y; l[b]=x;}
+  save();
+}
 function cnUnit(c,r,key,box){
   cnShelves(r); var mc=mcStore(r), mu=mcUnits(r).filter(function(u){return u.key===key;})[0]; if(!mu)return cnHome(c,r,box);
   var l=mc.lists[key], ro=cnRO(), A=null, inputs=[];
   var top=el('div','card'); top.appendChild(Object.assign(el('b',null,mu.name),{style:'font-size:18px;display:block'})); if(mu.sub)top.appendChild(Object.assign(el('small',null,mu.sub),{style:'color:var(--muted);display:block'}));
   var pt=el('div'); pt.style.cssText='font-size:12px;font-weight:700;color:#55657f;margin:6px 0 4px'; top.appendChild(pt); var bw=el('div'); top.appendChild(bw); box.appendChild(top);
   function prog(){var p=mcProg(l); pt.textContent=p.d+' of '+p.n+' counted'; bw.textContent=''; bw.appendChild(cnBar(p.n?p.d/p.n*100:0,6));}
-  var hint=Object.assign(el('div',null,'Tap a wine for its details. Swipe left to remove it from this list. Type the number you count.'),{style:'font-size:12px;color:var(--muted);margin:8px 4px 0'}); box.appendChild(hint);
+  var hint=Object.assign(el('div',null,'Tap a wine for its details. Use the arrows to move a wine up or down. Swipe left to remove it from this list. Type the number you count.'),{style:'font-size:12px;color:var(--muted);margin:8px 4px 0'}); box.appendChild(hint);
   var list=el('div'); list.style.marginTop='6px'; box.appendChild(list);
   cnFabHome(c,r);
   var bk=mkBtn('‹ All locations','ghost',function(){modGo('counting');}); bk.style.cssText='width:100%;margin-top:12px'; box.appendChild(bk);
@@ -15511,6 +15529,7 @@ function cnUnit(c,r,key,box){
     var it=mcItem(c,x), wrap=el('div'); wrap.style.cssText='position:relative;margin:0 0 7px;border-radius:14px;overflow:hidden';
     var rm=el('button',null,'Remove'); rm.type='button'; rm.style.cssText='position:absolute;right:0;top:0;bottom:0;width:84px;border:0;background:#d6453a;color:#fff;font:inherit;font-weight:700;cursor:pointer'; rm.addEventListener('click',function(){mmAsk('Remove '+(it?it.name:x.n)+' from this list?','Remove','Keep',function(){l.splice(l.indexOf(x),1); save(); draw();});}); if(!ro)wrap.appendChild(rm);
     var row=el('div','card'); row.style.cssText='position:relative;display:flex;align-items:center;gap:10px;padding:8px 10px;margin:0;touch-action:pan-y;transition:transform .18s ease,background .2s';
+    if(!ro){var G=l.filter(function(y){return (y.s||0)===(x.s||0);}); row.appendChild(celArrows(G.indexOf(x),G.length,function(d){cnMove(mu,l,x,d); draw();}));}
     var nm=el('div'); nm.style.cssText='flex:1;min-width:0;cursor:pointer'; nm.appendChild(Object.assign(el('b',null,it?it.name:x.n),{style:'display:block;font-size:14px;line-height:1.25'})); nm.appendChild(Object.assign(el('small',null,it?(it.code?'Code '+it.code:'No stock code'):'Not linked to stock'),{style:'color:var(--muted);font-size:11.5px'})); nm.addEventListener('click',function(){cnWine(c,it,x,x.q);}); row.appendChild(nm);
     var inp=el('input'); inp.type='text'; inp.inputMode='decimal'; inp.placeholder='—'; inp.readOnly=ro; inp.value=x.q==null?'':String(x.q); inp.setAttribute('aria-label','Counted number for '+(it?it.name:x.n)); inp.style.cssText='width:68px;height:42px;border:1.5px solid;border-radius:11px;text-align:center;font:inherit;font-size:18px;font-weight:800;flex:none';
     inp.addEventListener('input',function(){var v=inp.value.replace(',','.').trim(); if(v==='')x.q=null; else {var n=parseFloat(v); x.q=isNaN(n)||n<0?null:n;} repaint(); prog(); later();});
