@@ -746,7 +746,7 @@ textarea:not(#text){min-height:44px!important;height:auto;resize:none!important;
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
       Prototype · stays in this browser. A photo goes online only in Online mode
     </div>
-    <div id="todayCard"></div>
+    <div id="todayCard" hidden style="display:none"></div>
     <div id="gsRes"></div>
     <ul id="chatList" class="chat-list"></ul>
     </div>
@@ -5808,7 +5808,8 @@ function todayData(){
 }
 var TDY_SEEN=false;
 function renderToday(){
-  var box=$('todayCard'); if(!box)return; box.textContent=''; var D;
+  var box=$('todayCard'); if(!box)return; box.textContent=''; box.style.display='none'; return; /* Sidekick 188: the Today box is no longer shown (rule 47); the code below is kept for later */
+  var D;
   try{D=todayData();}catch(e){return;}
   var w=el('div','tdy'), tt=el('div','tt'); w.dir=langNow()==='ar'?'rtl':'ltr'; tt.appendChild(el('span',null,T('Today')));
   var al=alertsList(), bb=el('button',null,'\u{1F514}'); bb.type='button'; bb.setAttribute('aria-label','Alerts: '+al.length); if(al.length)bb.appendChild(el('i',null,String(al.length))); bb.addEventListener('click',alertSheet); tt.appendChild(bb);
@@ -6721,7 +6722,7 @@ try{setTimeout(function(){snapNow('Opened the app');},6000); document.addEventLi
   document.addEventListener('click',function(e){if(Date.now()<swallow){e.stopPropagation(); e.preventDefault();}},true);
   document.addEventListener('contextmenu',function(e){if(e.target&&e.target.closest&&!e.target.closest('input,textarea,[contenteditable],.msgs,.msg')){if(Date.now()<swallow+600)e.preventDefault();}});
 })();
-var APPVER='Sidekick 186'; try{themeApply();}catch(e){}
+var APPVER='Sidekick 188'; try{themeApply();}catch(e){}
 var KEYNAME='dutybuddy.apikey'+RSTX, inClaude=false;
 function storedKey(){try{return localStorage.getItem(KEYNAME)||'';}catch(e){return '';}}
 function keyOn(){try{return localStorage.getItem('dutybuddy.keyoff'+RSTX)!=='1';}catch(e){return true;}}
@@ -11597,7 +11598,7 @@ $('micBtn').addEventListener('click',function(){
 });
 /* back = the screen you came from; the fixed parent is used only when nothing came before */
 var HS=[location.hash||''];
-window.addEventListener('hashchange',function(){var h=location.hash||''; if(HS.length>1&&HS[HS.length-2]===h){HS.pop(); NAVBACK=true; setTimeout(function(){NAVBACK=false;},600);} else if(HS[HS.length-1]!==h){HS.push(h); if(HS.length>60)HS.shift();}});
+window.addEventListener('hashchange',function(){var h=location.hash||'', ix=HS.lastIndexOf(h); /* a page already on the way here (one step or several) means we are going back: keep the place on it (rule 46) */ if(HS.length>1&&ix>=0&&ix<HS.length-1){HS.length=ix+1; NAVBACK=true; setTimeout(function(){NAVBACK=false;},600);} else if(HS[HS.length-1]!==h){HS.push(h); if(HS.length>60)HS.shift();}});
 function parentHash(h){
   h=(h||'').replace(/^#/,''); if(!h)return null; if(h==='team'||h==='lib-lib'||(!/-/.test(h)))return '';
   var m=h.match(/^([a-z]+)-([a-z]+)(?:-([a-z0-9]+))?$/); if(!m)return '';
@@ -11720,7 +11721,8 @@ function renderSettings0(){
       sRow('\u25A3','p','Offline','Small AI on this phone. No internet, simpler answers',localOn()?['On','on']:['Off','mid'],function(){SETVIEW={name:'local'}; renderSettings();})],body);
     sGrp('Region',[
       sRow('\u00A4','g','Currency','Shown next to prices. No exchange rate is applied',[eqCur(),'on'],function(){SETVIEW={name:'currency'}; renderSettings();}),
-      sRow('\u00A4','gy','Language','English for now. More languages later',['English','mid'],function(){toast('More languages will come later.');})],body);
+      sRow('\u00A4','gy','Language','English for now. More languages later',['English','mid'],function(){toast('More languages will come later.');}),
+      sRow('\u25D1','g','Dark mode','Tap to change the look',[(function(){var m=themeMode(); return m==='system'?'Follow phone':m==='auto'?'Auto':m==='dark'?'Dark':'Light';})(),'mid'],function(){themeCycle(); renderSettings();})],body);
     sGrp('Help',[sRow('\u21C5','g','Transfers','Wine and date. Tap one to open its paper',[String((S.chats.omar&&S.chats.omar.tr&&S.chats.omar.tr.list||[]).length),'mid'],function(){SETVIEW={name:'transfers'}; renderSettings();}),
       sRow('\u21BB','g','Last changes','Minus, plus, waste, prices, new wines. Pick a day',null,function(){SETVIEW={name:'changes'}; renderSettings();}),sRow('\u26A0','o','Last problems','What went wrong in the app, and when',ERRS.length?[String(ERRS.length),'off']:['None','on'],function(){SETVIEW={name:'problems'}; renderSettings();})],body);
     sGrp('Cloud',[sRow('\u21C5','b','Cloud account',CS?(CP&&CP.approved?'Signed in. Shared with the team':(CP?'Waiting for the owner to approve you':'Signed in')):'Sign in to share data with the team',CS?(CP&&CP.approved?['On','on']:['Wait','mid']):['Off','mid'],function(){SETVIEW={name:'cloud'}; renderSettings(); if(CS)cloudSync(true);})],body);
@@ -13618,7 +13620,7 @@ function progSheet(){
     var g=el('div'); g.style.cssText='display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px'; D.badges.forEach(function(b,i){var d=el('div'); d.style.cssText='padding:10px;border-radius:14px;background:var(--soft);text-align:center;font-size:13px;font-weight:700;'+(b[2]?'animation:mmpop .45s '+(.4+i*.12)+'s cubic-bezier(.3,1.6,.5,1) both':'filter:grayscale(1);opacity:.45'); var ic=el('div',null,b[0]); ic.style.fontSize='28px'; d.appendChild(ic); d.appendChild(document.createTextNode(b[1])); g.appendChild(d);}); bx.appendChild(g);
   });
 }
-var TOURSTEPS=[['#todayCard','Today','Covers, low stock and the 86 list at a glance. Bell for alerts, moon for service mode.'],['.lsearch','Search','Type 2 letters to find wines, guests, bookings and staff.'],['#chatList','Chats','Press and hold a chat to pin or mute it. Swipe stock rows to sell.'],['#tabBar','Menu','Reports, equipment, library and settings are here.']];
+var TOURSTEPS=[['.lsearch','Search','Type 2 letters to find wines, guests, bookings and staff.'],['#chatList','Chats','Press and hold a chat to pin or mute it. Swipe stock rows to sell.'],['#tabBar','Menu','Reports, equipment, library and settings are here.']];
 var TOURTX={ar:['\u0627\u0644\u0636\u064a\u0648\u0641 \u0648\u0627\u0644\u0645\u062e\u0632\u0648\u0646 \u0648\u0642\u0627\u0626\u0645\u0629 86 \u0641\u064a \u0646\u0638\u0631\u0629 \u0648\u0627\u062d\u062f\u0629.','\u0627\u0643\u062a\u0628 \u062d\u0631\u0641\u064a\u0646 \u0644\u0644\u0628\u062d\u062b \u0639\u0646 \u0627\u0644\u0646\u0628\u064a\u0630 \u0648\u0627\u0644\u0636\u064a\u0648\u0641 \u0648\u0627\u0644\u062d\u062c\u0648\u0632\u0627\u062a.','\u0627\u0636\u063a\u0637 \u0645\u0637\u0648\u0644\u0627\u064b \u0639\u0644\u0649 \u0645\u062d\u0627\u062f\u062b\u0629 \u0644\u062a\u062b\u0628\u064a\u062a\u0647\u0627 \u0623\u0648 \u0643\u062a\u0645\u0647\u0627.','\u0627\u0644\u062a\u0642\u0627\u0631\u064a\u0631 \u0648\u0627\u0644\u0645\u0639\u062f\u0627\u062a \u0648\u0627\u0644\u0625\u0639\u062f\u0627\u062f\u0627\u062a \u0647\u0646\u0627.'],tr:['Kapak, d\u00fc\u015f\u00fck stok ve 86 listesi tek bak\u0131\u015fta.','\u015earap, misafir, rezervasyon ve personel i\u00e7in 2 harf yaz.','Sohbeti uzun bas: sabitle veya sustur.','Raporlar, ekipman ve ayarlar burada.']};
 function tourStart(force){
   try{if(!force&&localStorage.getItem('dutybuddy.tour')==='1')return;}catch(e){}
@@ -13637,7 +13639,7 @@ function tourStart(force){
   sc.addEventListener('touchmove',function(e){if(y0==null)return; dy=e.touches[0].clientY-y0; if(dy<=0){return;} if(!ind){ind=el('div'); ind.style.cssText='position:sticky;top:0;height:0;overflow:visible;z-index:5;text-align:center'; var sp=el('div'); sp.style.cssText='width:30px;height:30px;margin:6px auto;border:4px solid #cfe6df;border-top-color:#0b6b5c;border-radius:50%;background:var(--surface)'; ind.appendChild(sp); sc.insertBefore(ind,sc.firstChild);} var k=Math.min(1,dy/90); ind.firstChild.style.opacity=k; ind.firstChild.style.transform='translateY('+(Math.min(dy,90)*.5)+'px) rotate('+(dy*4)+'deg)';},{passive:true});
   sc.addEventListener('touchend',function(){if(y0==null)return; var go=dy>80; y0=null; if(ind){var i2=ind; ind=null; if(go){i2.firstChild.style.animation='spin .8s linear infinite'; } else {i2.remove();} if(go){todaySkeleton(); Promise.resolve(refreshData()).then(function(){}).catch(function(){}).then(function(){setTimeout(function(){i2.remove(); renderList();},700);});}}});
 })();
-function todaySkeleton(){var b=$('todayCard'); if(!b)return; b.textContent=''; var w=el('div','tdy'); for(var i=0;i<4;i++){var d=el('div','skl'); d.style.cssText='height:'+(i?'38px':'60px')+';margin:'+(i?'8px 0 0':'0')+';border-radius:12px'; w.appendChild(d);} b.appendChild(w);}
+function todaySkeleton(){var b=$('todayCard'); if(!b)return; b.textContent=''; return; var w=el('div','tdy'); for(var i=0;i<4;i++){var d=el('div','skl'); d.style.cssText='height:'+(i?'38px':'60px')+';margin:'+(i?'8px 0 0':'0')+';border-radius:12px'; w.appendChild(d);} b.appendChild(w);}
 /* ---- Sidekick 109: tasting radar, count mode, margin gauge, smart paste, pre-shift story ---- */
 function wnList(){return ((S.chats.sofia&&S.chats.sofia.inv)||[]).filter(function(i){return i&&i.name;}).sort(function(a,b){return a.name.localeCompare(b.name);});}
 function wnFind(id){return wnList().filter(function(i){return i.id===id;})[0]||null;}
