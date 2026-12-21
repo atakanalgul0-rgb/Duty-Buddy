@@ -12,7 +12,7 @@ with sync_playwright() as p:
     pg.evaluate("()=>window.__T.aiSet(true,Date.now(),'gemini 403')"); pg.wait_for_timeout(6000)
     assert cls()=='dd-off', cls()
     pg.click('#dotSlot'); pg.wait_for_timeout(300)
-    t=pg.inner_text('body'); assert 'AI is not online' in t and 'Paused because Google refused' in t and 'gemini 403' in t and 'Check now' in t, t[-400:]
+    t=pg.inner_text('body'); assert 'AI is not online' in t and 'Paused because Google Gemini refused' in t and 'gemini 403' in t and 'Check now' in t, t[-400:]
     pg.evaluate("()=>{document.querySelector('.mmov').remove()}")
     # the pause ends by itself after 3 minutes
     pg.evaluate("()=>window.__T.aiSet(true,Date.now()-181000,'x')"); pg.wait_for_timeout(6000)
@@ -20,6 +20,6 @@ with sync_playwright() as p:
     # no key: red and says so
     pg.evaluate("()=>{localStorage.removeItem('dutybuddy.apikey'); localStorage.setItem('dutybuddy.local','0')}"); pg.wait_for_timeout(6000)
     assert cls()=='dd-off', cls()
-    pg.click('#dotSlot'); pg.wait_for_timeout(300); assert 'No Google key is saved' in pg.inner_text('body')
+    pg.click('#dotSlot'); pg.wait_for_timeout(300); assert 'No AI key is saved' in pg.inner_text('body')
     assert not errs, errs
     print('ai-dot OK'); b.close()

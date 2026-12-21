@@ -21,5 +21,20 @@ with sync_playwright() as p:
         pg.evaluate("()=>{location.hash='sofia-info'}"); pg.wait_for_timeout(500)
         pg.evaluate("()=>history.back()"); pg.wait_for_timeout(700)
         y3=pg.evaluate("(i)=>document.getElementById(i).scrollTop",i); assert abs(y3-1500)<40,(h,y3)
+    # RULE 46: jumping back over several pages (e.g. 'back to cellar' from a shelf page) keeps the place too
+    pg.evaluate("()=>{location.hash=''}"); pg.wait_for_timeout(500)
+    pg.evaluate("()=>{location.hash='sofia-cellar'}"); pg.wait_for_timeout(700)
+    pg.evaluate("()=>{const e=document.getElementById('modPg'); e.style.scrollBehavior='auto'; e.scrollTop=1500}"); pg.wait_for_timeout(300)
+    ya=pg.evaluate("()=>document.getElementById('modPg').scrollTop"); assert ya>800, ya
+    for h in ('sofia-cellar-s8','sofia-cellar-s8s1'):
+        pg.evaluate("(h)=>{location.hash=h}",h); pg.wait_for_timeout(500)
+    pg.evaluate("()=>{location.hash='sofia-cellar'}"); pg.wait_for_timeout(900)
+    yb=pg.evaluate("()=>document.getElementById('modPg').scrollTop"); assert abs(yb-ya)<40,('ancestor jump',ya,yb)
+    # a real tap on a tile, then the round Back button
+    pg.evaluate("()=>{const d=[...document.querySelectorAll('#modPg button')].filter(x=>(x.getAttribute('aria-label')||'').indexOf('Swisscave 8')===0)[0]; d.scrollIntoView({block:'center'});}"); pg.wait_for_timeout(300)
+    yc=pg.evaluate("()=>document.getElementById('modPg').scrollTop")
+    pg.evaluate("()=>{[...document.querySelectorAll('#modPg button')].filter(x=>(x.getAttribute('aria-label')||'').indexOf('Swisscave 8')===0)[0].click()}"); pg.wait_for_timeout(600)
+    pg.evaluate("()=>document.getElementById('modBack').click()"); pg.wait_for_timeout(900)
+    yd=pg.evaluate("()=>document.getElementById('modPg').scrollTop"); assert abs(yd-yc)<40,('tile tap',yc,yd)
     assert not errs, errs
     print('scroll-back OK',y,y2); b.close()
