@@ -1005,7 +1005,7 @@ try{ERRS=JSON.parse(localStorage.getItem(ELKEY)||'[]'); if(!Array.isArray(ERRS))
 function logErr(src,msg,where){
   try{
     msg=String(msg||'unknown').replace(/\s+/g,' ').slice(0,300); var last=ERRS[ERRS.length-1];
-    if(last&&last.src===src&&last.msg===msg){last.n=(last.n||1)+1; last.t=Date.now();}
+    if(last&&last.src===src&&last.msg===msg){last.n=(last.n||1)+1; last.t=Date.now(); if(where)last.at=String(where).slice(0,120);}
     else ERRS.push({t:Date.now(),src:src,msg:msg,at:where?String(where).slice(0,120):'',n:1});
     if(ERRS.length>30)ERRS=ERRS.slice(-30);
     localStorage.setItem(ELKEY,JSON.stringify(ERRS));
@@ -1014,8 +1014,9 @@ function logErr(src,msg,where){
 window.addEventListener('error',function(ev){var m=ev&&ev.message; if(/ResizeObserver loop/i.test(m||''))return; logErr('Error',m||(ev&&ev.error&&ev.error.message),(ev&&ev.filename?String(ev.filename).split('/').pop():'')+(ev&&ev.lineno?':'+ev.lineno:''));});
 window.addEventListener('unhandledrejection',function(ev){var r=ev&&ev.reason; logErr('Promise',(r&&r.message)||String(r||'rejected'),'');});
 try{
-  if(localStorage.getItem(ELIVE)==='1')logErr('App','The app closed unexpectedly last time (a crash, or it ran out of memory)','');
+  if(localStorage.getItem(ELIVE)==='1')logErr('App','The app closed unexpectedly last time (a crash, or it ran out of memory)',(function(){try{var h=JSON.parse(localStorage.getItem(ELIVE+'.last')||'null'); if(!h)return ''; var d=new Date(h.t), p=function(n){return (n<10?'0':'')+n;}; return 'page: '+(h.h||'chat list')+', open for '+Math.max(0,Math.round((h.t-h.s)/6e4))+' min, last sign '+p(d.getHours())+':'+p(d.getMinutes())+(h.m?', memory '+h.m+' MB':'');}catch(e){return '';}})());
   localStorage.setItem(ELIVE,'1');
+  var ELS=Date.now(), elBeat=function(){try{if(document.visibilityState!=='hidden')localStorage.setItem(ELIVE+'.last',JSON.stringify({t:Date.now(),s:ELS,h:(location.hash||'').replace('#','').slice(0,40),m:performance.memory?Math.round(performance.memory.usedJSHeapSize/1048576):0}));}catch(e){}}; elBeat(); setInterval(elBeat,15000); window.addEventListener('hashchange',elBeat);
   document.addEventListener('visibilitychange',function(){try{localStorage.setItem(ELIVE,document.visibilityState==='hidden'?'0':'1');}catch(e){}});
   window.addEventListener('pagehide',function(){try{localStorage.setItem(ELIVE,'0');}catch(e){}});
 }catch(e){}
@@ -1306,8 +1307,8 @@ function serial(){
     var o={v:2,chats:{}};
     Object.keys(S.chats).forEach(function(id){
       var c=S.chats[id];
-      o.chats[id]={rev:c.rev||0,noMenu:c.noMenu,recipes:c.recipes||[],log:c.log||[],rsv:c.rsv||null,staff:c.staff||[],events:c.events||[],guests:c.guests||[],sales:c.sales||[],rep:c.rep||[],waste:c.waste||[],costs:c.costs||[],chkCfg:c.chkCfg||null,chkDay:c.chkDay||{},todo:c.todo||[],rem:c.rem||[],evmenus:c.evmenus||[],cx:c.cx||[],fp:c.fp||{days:{},cur:''},cellar:c.cellar||null,stk:c.stk||null,rota:c.rota||null,laundry:c.laundry||null,puPend:c.puPend||null,evDraft:c.evDraft||null,menuSnap:c.menuSnap||null,cmenu:c.cmenu||null,asked:c.asked||{},starterV:c.starterV||0,glassFix:c.glassFix||0,inv:c.inv,undo:c.undo,unread:c.unread,pour:c.pour,low:c.low,ml:c.ml,pool:c.pool,alias:c.alias,micros:c.micros||{},mm:c.mm||null,pendingText:c.pendingText,base:c.base||null,sheets:c.sheets||[],sheetUse:c.sheetUse||null,countPend:c.countPend||null,quiz:c.quiz,quizOff:c.quizOff,instr:c.instr,kb:c.kb,costList:c.costList||null,tr:c.tr||null,lg:c.lg||null,lgDraft:c.lgDraft||null,costRep:c.costRep||null,costHist:c.costHist||[],costBook:c.costBook||null,extCost:c.extCost||null,pick:c.pick||null,chosen:c.chosen||null,costPend:c.costPend||null,filePend:c.filePend||null,extra:c.extra||[],feedback:c.feedback,notes:c.notes,msgs:c.msgs.slice(-300).map(function(m){
-        var x={from:m.from,text:m.text||'',ts:m.ts}; if(m.who)x.who=m.who; if(m.ai)x.ai=1; if(m.dl)x.dl=m.dl; if(m.sug)x.sug=m.sug; if(m.lnk)x.lnk=m.lnk; if(m.wrep)x.wrep=m.wrep; if(m.prep)x.prep=m.prep; if(m.crep)x.crep=m.crep; if(m.rows)x.rows=m.rows; if(m.pg)x.pg=m.pg; if(m.react)x.react=m.react; if(m.fwd)x.fwd=m.fwd; if(m.edit)x.edit=m.edit; if(m.chg)x.chg=m.chg; if(m.opts)x.opts=m.opts; if(m.more)x.more=1; if(m.chosen)x.chosen=m.chosen; if(m.rc)x.rc=m.rc; if(m.plan)x.plan=m.plan; if(m.cf)x.cf=m.cf; if(m.seat)x.seat=m.seat; if(m.sales)x.sales=m.sales; if(m.rem)x.rem=m.rem; if(m.mc)x.mc=m.mc; if(m.img||m.photo)x.photo=true; if(m.pid)x.pid=m.pid; if(m.wl)x.wl=m.wl; if(m.rp)x.rp=m.rp; if(m.rl)x.rl=1; if(m.rpt)x.rpt=1; return x;})};
+      o.chats[id]={rev:c.rev||0,noMenu:c.noMenu,recipes:c.recipes||[],log:c.log||[],rsv:c.rsv||null,staff:c.staff||[],events:c.events||[],guests:c.guests||[],sales:c.sales||[],rep:c.rep||[],waste:c.waste||[],costs:c.costs||[],chkCfg:c.chkCfg||null,chkDay:c.chkDay||{},todo:c.todo||[],rem:c.rem||[],evmenus:c.evmenus||[],cx:c.cx||[],fp:c.fp||{days:{},cur:''},cellar:c.cellar||null,stk:c.stk||null,rota:c.rota||null,laundry:c.laundry||null,puPend:c.puPend||null,evDraft:c.evDraft||null,menuSnap:c.menuSnap||null,cmenu:c.cmenu||null,asked:c.asked||{},starterV:c.starterV||0,glassFix:c.glassFix||0,inv:c.inv,undo:c.undo,unread:c.unread,pour:c.pour,low:c.low,ml:c.ml,pool:c.pool,alias:c.alias,micros:c.micros||{},mm:c.mm||null,pendingText:c.pendingText,base:c.base||null,sheets:c.sheets||[],sheetUse:c.sheetUse||null,countPend:c.countPend||null,quiz:c.quiz,quizOff:c.quizOff,instr:c.instr,kb:c.kb,costList:c.costList||null,tr:c.tr||null,lg:c.lg||null,lgDraft:c.lgDraft||null,costRep:c.costRep||null,costHist:c.costHist||[],costBook:c.costBook||null,extCost:c.extCost||null,pick:c.pick||null,chosen:c.chosen||null,costPend:c.costPend||null,filePend:c.filePend||null,extra:c.extra||[],orders:c.orders||[],lstSeen:c.lstSeen||null,parSeen:c.parSeen||null,list4:c.list4||'',bar12:c.bar12||'',stkDay:c.stkDay||'',pin:c.pin||0,mute:!!c.mute,feedback:c.feedback,notes:c.notes,msgs:c.msgs.slice(-300).map(function(m){
+        var x={from:m.from,text:m.text||'',ts:m.ts}; if(m.who)x.who=m.who; if(m.ai)x.ai=1; if(m.dl)x.dl=m.dl; if(m.sug)x.sug=m.sug; if(m.lnk)x.lnk=m.lnk; if(m.wrep)x.wrep=m.wrep; if(m.prep)x.prep=m.prep; if(m.crep)x.crep=m.crep; if(m.rows)x.rows=m.rows; if(m.pg)x.pg=m.pg; if(m.react)x.react=m.react; if(m.fwd)x.fwd=m.fwd; if(m.edit)x.edit=m.edit; if(m.chg)x.chg=m.chg; if(m.opts)x.opts=m.opts; if(m.more)x.more=1; if(m.chosen)x.chosen=m.chosen; if(m.rc)x.rc=m.rc; if(m.plan)x.plan=m.plan; if(m.cf)x.cf=m.cf; if(m.seat)x.seat=m.seat; if(m.sales)x.sales=m.sales; if(m.rem)x.rem=m.rem; if(m.mc)x.mc=m.mc; if(m.img||m.photo)x.photo=true; if(m.pid)x.pid=m.pid; if(m.wl)x.wl=m.wl; if(m.rp)x.rp=m.rp; if(m.rl)x.rl=1; if(m.rpt)x.rpt=1; if(m.trf)x.trf=m.trf; if(m.ws)x.ws=m.ws; if(m.bchk)x.bchk=m.bchk; if(m.top)x.top=m.top; if(m.l85&&Date.now()-(m.ts||0)<2*864e5)x.l85=m.l85; return x;})};
     });
     return o;
 }
@@ -1610,8 +1611,8 @@ async function backupSave(ids){
 }
 async function backupAll(){
   var o=serial(); Object.keys(o.chats).forEach(function(id){o.chats[id].undo=[];}); o.app='dutybuddy'; o.saved=Date.now(); try{o.chg=chgLoad();}catch(e){}
-  var files=[{name:'backup.json',data:u8(JSON.stringify(o))}], nb=0;
-  try{
+  var files=[{name:'backup.json',data:u8(JSON.stringify(o))}], nb=0, viaLink=NOFILE&&!window.DutyShell&&!navigator.canShare;
+  if(!viaLink)try{
     if(!KBDB)KBDB=await idbOpen();
     var docs=(await idbDo('docs','readonly',function(st){return st.getAll();}))||[];
     if(docs.length){
@@ -1625,6 +1626,7 @@ async function backupAll(){
   }catch(e){}
   var dt=new Date(), fname='Duty Buddy backup '+today()+' '+two(dt.getHours())+'-'+two(dt.getMinutes())+'.zip', blob=new Blob([zipStore(files)],{type:'application/zip'}), ok=null;
   try{var f=new File([blob],fname,{type:'application/zip'}); if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:fname}); ok=true; toast('Choose Save to Files, then pick where to keep it.');}}catch(e){if(e&&e.name==='AbortError')return false;}
+  if(ok===null&&viaLink){try{await fileSheet(fname,blob,{note:'All assistants, stock, counts, reports and chats are inside. The Library books are not: keep those files yourself.',done:bkMark});}catch(e){toast('Could not prepare the backup. Use Copy backup as text.');} return false;}
   if(ok===null)ok=await saveFile(fname,blob);
   if(ok){try{localStorage.setItem('dutybuddy.lastfile'+RSTX,String(Date.now()));}catch(e){}}
   return ok;
@@ -1786,8 +1788,8 @@ function bkCard(bx){
 }
 function openBackup(){
   var ov=$('printOv'); ov.textContent=''; document.body.classList.add('printing'); ov.hidden=false;
-  var bar=el('div','pbar'); bar.appendChild(el('div',null,'Backup')).style.cssText='flex:1;font-weight:700;align-self:center'; bar.appendChild(mkBtn('Close','ghost',function(){ov.hidden=true; document.body.classList.remove('printing');})); ov.appendChild(bar);
-  var bx=el('div','info'); bx.style.cssText='padding:12px 16px 30px;overflow:auto;flex:1;background:var(--page)'; ov.appendChild(bx);
+  var bar=el('div','pbar'); bar.appendChild(el('div',null,'Backup')).style.cssText='flex:1;font-weight:700;align-self:center'; bar.appendChild(mkBtn('Close','ghost',prClose)); ov.appendChild(bar);
+  var bx=el('div','info'); bx.style.cssText='padding:12px 16px 30px;overflow:auto;flex:1;background:var(--page)'; ov.appendChild(bx); bx.addEventListener('scroll',function(){if(bx.isConnected&&!ov.hidden)BKSCR=bx.scrollTop;},{passive:true}); PRBACK=null;
   var last=0; try{last=+localStorage.getItem('dutybuddy.lastfile'+RSTX)||0;}catch(e){}
   bkHealth(bx);
   var cX=el('div','card'); cX.appendChild(el('h3',null,'Export or import')); cX.appendChild(el('p',null,'Tap Export to choose how to save your data. Tap Import to bring it back.'));
@@ -1795,25 +1797,25 @@ function openBackup(){
   function closeBk(){ov.hidden=true; document.body.classList.remove('printing');}
   bX.appendChild(mkBtn('Export','',function(){fpSheet('Export',function(bx,close){
     bsOpt(bx,'Backup file (ZIP)','Everything in one file. Your phone asks where to keep it.',function(){close(); backupAll().then(function(ok){if(ok)bkMark();});});
-    bsOpt(bx,'Copy backup as text','Always works. Paste it into Notes or a message to yourself.',function(){close(); closeBk(); openXfer();});
+    bsOpt(bx,'Copy backup as text','Always works. Paste it into Notes or a message to yourself.',function(){close(); openXfer(true);});
     bsOpt(bx,'Stock list, Excel','Sofia\u2019s stock as a .xlsx file',function(){close(); exportStock('sofia','xlsx');});
     bsOpt(bx,'Stock list, CSV','Sofia\u2019s stock as a .csv file',function(){close(); exportStock('sofia','csv');});
     bsOpt(bx,'Stock list, PDF','Sofia\u2019s stock as a .pdf file',function(){close(); exportStock('sofia','pdf');});
   });}));
   bX.appendChild(mkBtn('Import','ghost',function(){fpSheet('Import',function(bx,close){
     bsOpt(bx,'Backup file (ZIP)','Choose the ZIP you saved before.',function(){close(); fi0.click();});
-    bsOpt(bx,'Paste backup text','Paste the text you copied before.',function(){close(); closeBk(); openXfer();});
+    bsOpt(bx,'Paste backup text','Paste the text you copied before.',function(){close(); openXfer(true);});
     bsOpt(bx,'Restore point','Go back to an earlier moment on this phone.',function(){close(); openRestorePoints(null);});
   });}));
   var fi0=el('input'); fi0.type='file'; fi0.hidden=true; fi0.addEventListener('change',function(){var f=fi0.files&&fi0.files[0]; fi0.value=''; if(f)restoreFromFile(f,null,closeBk);}); cX.appendChild(bX); cX.appendChild(fi0); bx.appendChild(cX);
   var cR=el('div','card'); cR.appendChild(el('h3',null,'Restaurant backups')); cR.appendChild(el('p',null,'Deleted restaurants and removed managers are kept here. Tap to bring one back as it was.'));
-  var nR=rarcList().length+mgGone().length; var bR=el('div','btns'); var rb0=mkBtn('Restaurant backups'+(nR?' ('+nR+')':''),'ghost',function(){closeBk(); rstBackups();}); rb0.id='rstBkBtn'; bR.appendChild(rb0); cR.appendChild(bR); bx.appendChild(cR);
+  var nR=rarcList().length+mgGone().length; var bR=el('div','btns'); var rb0=mkBtn('Restaurant backups'+(nR?' ('+nR+')':''),'ghost',function(){rstBackups();}); rb0.id='rstBkBtn'; bR.appendChild(rb0); cR.appendChild(bR); bx.appendChild(cR);
   var c0=el('div','card');  c0.appendChild(el('h3',null,'Saved on this phone'));
   c0.appendChild(el('p',null,'Every message and every action is saved on this phone by itself, also Undo. If you delete the app, this is gone, so save a backup file too.'));
   var st=el('p',null,'Saved just now'); st.style.cssText='font-weight:700;color:var(--ok,#1a7f4b);margin:0'; c0.appendChild(st); bx.appendChild(c0);
   var cT=el('div','card'); cT.appendChild(el('h3',null,'Copy backup as text (always works)'));
   cT.appendChild(el('p',null,'Tap the button, then Copy, and paste the text into Notes or a message to yourself. Do this before you delete or reinstall the app. To bring everything back, use Paste data here, in the same screen.'));
-  var bT=el('div','btns'); bT.appendChild(mkBtn('Copy backup as text','',function(){ov.hidden=true; document.body.classList.remove('printing'); openXfer();})); cT.appendChild(bT); bx.appendChild(cT);
+  var bT=el('div','btns'); bT.appendChild(mkBtn('Copy backup as text','',function(){openXfer(true);})); cT.appendChild(bT); bx.appendChild(cT);
   var c1=el('div','card'); c1.appendChild(el('h3',null,'Backup file (one ZIP)'));
   c1.appendChild(el('p',null,'Saves everything in ONE file: all assistants, stock, stock sheets, reports, notes, chats and the Library books. Your phone asks where to keep it; for example Files, Duty Buddy. On some phones the file does not appear; if you cannot find it in Files, use the text copy above instead.'));
   var lt=el('p',null,last?'Last file: '+fmtTime(last):'No file saved yet'); lt.style.cssText='font-weight:600;font-size:14px'; c1.appendChild(lt);
@@ -1825,7 +1827,8 @@ function openBackup(){
   var c3=el('div','card'); c3.appendChild(el('h3',null,'Go back in time'));
   c3.appendChild(el('p',null,'If you made a mistake, go back to an earlier moment. The phone keeps your last 60 actions, plus one moment for each of the last 2 weeks. They disappear if you delete the app.'));
   var b3=el('div','btns'); b3.appendChild(mkBtn('Restore points','ghost',function(){openRestorePoints(null);})); c3.appendChild(b3); bx.appendChild(c3);
-  bkCard(bx);
+  if(!NOFILE)bkCard(bx);
+  if(BKSCR){var y0=BKSCR; [0,120].forEach(function(t){setTimeout(function(){if(bx.isConnected&&bx.scrollTop<y0-4)bx.scrollTop=y0;},t);});}
   snapList().then(function(l){if(l&&l[0])st.textContent='Saved '+ago(l[0].t);});
 }
 
@@ -1871,9 +1874,9 @@ function applyPacked(o){
   try{if(o.chg&&Array.isArray(o.chg.e)){var CL=chgLoad(), rid=Object.keys(o.chats); CL.e=CL.e.filter(function(e){return rid.indexOf(e[1])<0;}).concat(o.chg.e.filter(function(e){return rid.indexOf(e[1])>=0;})).sort(function(x,y){return x[0]-y[0];}); Object.keys(o.chg.g||{}).forEach(function(k){CL.g[k]=o.chg.g[k];}); chgStore(); chgSnapAll();}}catch(e){}
   persistLocal(); sigInit(); syncLow(); renderList(); schedulePush(); return n;
 }
-function openXfer(){
-  var ov=$('printOv'); ov.textContent=''; document.body.classList.add('printing'); ov.hidden=false;
-  var bar=el('div','pbar'); bar.appendChild(el('div',null,'Copy or paste as text')).style.cssText='flex:1;font-weight:700;align-self:center'; bar.appendChild(mkBtn('Close','ghost',function(){ov.hidden=true; document.body.classList.remove('printing');})); ov.appendChild(bar);
+function openXfer(fromBk){
+  var ov=$('printOv'); ov.textContent=''; PRBACK=fromBk===true?openBackup:null; document.body.classList.add('printing'); ov.hidden=false;
+  var bar=el('div','pbar'); bar.appendChild(el('div',null,'Copy or paste as text')).style.cssText='flex:1;font-weight:700;align-self:center'; bar.appendChild(mkBtn('Close','ghost',prClose)); ov.appendChild(bar);
   var bx=el('div','info'); bx.style.cssText='padding:12px 16px 30px;overflow:auto;flex:1;background:var(--page)'; ov.appendChild(bx);
   var c1=el('div','card'); c1.style.cssText+=';margin-top:0'; c1.appendChild(el('h3',null,'Copy my data')); c1.appendChild(el('p',null,'Tap Copy. Then send the text to yourself, for example in WhatsApp (“message yourself”) or Notes.'));
   var ta=el('textarea','ta'); ta.readOnly=true; ta.setAttribute('aria-label','Your data'); ta.style.cssText='min-height:90px;font-size:12px;font-family:monospace'; ta.value='Preparing …'; c1.appendChild(ta);
@@ -1885,7 +1888,7 @@ function openXfer(){
   var c2=el('div','card'); c2.appendChild(el('h3',null,'Paste data here')); c2.appendChild(el('p',null,'Paste the text here and tap Load. It replaces what this device holds for the assistants listed in the text.'));
   var pa=el('textarea','ta'); pa.setAttribute('aria-label','Paste data'); pa.placeholder='Paste here'; pa.style.cssText='min-height:90px;font-size:12px;font-family:monospace'; c2.appendChild(pa); var pinfo=el('p',null,''); pinfo.style.cssText='font-size:13px;white-space:pre-wrap'; c2.appendChild(pinfo); var chk=async function(){if(!pa.value.trim()){pinfo.textContent=''; return;} try{var o=await unpackData(pa.value); pinfo.textContent='This text contains:\n'+sumChats(o.chats);}catch(e){pinfo.textContent='This text is not complete. Copy it again from the start to the end.';}}; pa.addEventListener('input',chk); pa.addEventListener('change',chk);
   var b2=el('div','btns'); b2.appendChild(mkBtn('Paste from clipboard','ghost sm',function(){if(navigator.clipboard&&navigator.clipboard.readText)navigator.clipboard.readText().then(function(t){pa.value=t; chk();},function(){toast('Press and hold the box, then tap Paste.');}); else toast('Press and hold the box, then tap Paste.');}));
-  b2.appendChild(mkBtn('Load','',async function(){try{var o=await unpackData(pa.value); var n=applyPacked(o); toast(n?'Loaded '+n+' assistants.':'Nothing was loaded.'); if(n){ov.hidden=true; document.body.classList.remove('printing'); location.hash='';}}catch(e){toast('That text is not Duty Buddy data. Copy it again completely.');}})); c2.appendChild(b2); bx.appendChild(c2);
+  b2.appendChild(mkBtn('Load','',async function(){try{var o=await unpackData(pa.value); var n=applyPacked(o); toast(n?'Loaded '+n+' assistants.':'Nothing was loaded.'); if(n){PRBACK=null; closeSettings(); ov.hidden=true; document.body.classList.remove('printing'); location.hash='';}}catch(e){toast('That text is not Duty Buddy data. Copy it again completely.');}})); c2.appendChild(b2); bx.appendChild(c2);
 }
 async function syncSendAll(){
   if(!DBX){toast('Sync is not available in this view.'); return;}
@@ -5745,7 +5748,7 @@ function baseXlsxBlob(){
 var SCRV={}, SCRH='', SCRID={list:'listScroll',info:'info',wines:'wines',off:'off',stock:'stockPg',lib:'libPg',recipes:'recipesPg',seating:'seatingPg',reports:'reportsPg',glass:'glassPg'};
 function scrEl(v){var i=SCRID[v]; return i?document.getElementById(i):null;}
 function scrSave(prev){try{var e=scrEl(prev); if(e&&!e.closest('[hidden]'))SCRV[prev+'|'+SCRH]=e.scrollTop;}catch(x){}}
-function scrRestore(v){try{var k=v+'|'+(location.hash||''), y=SCRV[k]; if(!NAVBACK||y==null)return; [0,80,250].forEach(function(t){setTimeout(function(){var e=scrEl(v); if(e&&e.scrollTop<y-4)e.scrollTop=y;},t);});}catch(x){}}
+function scrRestore(v){try{var k=v+'|'+(location.hash||''), y=SCRV[k], nb=NAVBACK, h0=location.hash; if(y==null)return; [0,80,250].forEach(function(t){setTimeout(function(){var e=scrEl(v); if(location.hash!==h0||!e)return; /* opened again later (not back): only when nothing else scrolled the page */ if(nb?e.scrollTop<y-4:e.scrollTop<4)e.scrollTop=y;},t);});}catch(x){}}
 function setView(v){var pv=$('app').dataset.v; if(pv&&pv!==v){scrSave(pv); try{fabSet(null);}catch(e){}} SCRH=location.hash||''; $('app').dataset.v=v; $('listView').hidden=v!=='list'; $('chatView').hidden=v!=='chat'; $('infoView').hidden=v!=='info'; $('glassView').hidden=v!=='glass'; $('wineView').hidden=v!=='wines'; $('offView').hidden=v!=='off'; $('stockView').hidden=v!=='stock'; $('libView').hidden=v!=='lib'; $('recipesView').hidden=v!=='recipes'; $('seatingView').hidden=v!=='seating'; $('reportsView').hidden=v!=='reports'; $('modView').hidden=v!=='mod'; if(v!=='mod')scrRestore(v);}
 /* the toast lives on the page itself, not inside #app, so it shows above sheets and overlays */
 try{var tEl0=document.getElementById('toast'); if(tEl0&&tEl0.parentNode!==document.body)document.body.appendChild(tEl0);}catch(e){}
@@ -6968,7 +6971,7 @@ try{setTimeout(function(){snapNow('Opened the app');},6000); document.addEventLi
   document.addEventListener('click',function(e){if(Date.now()<swallow){e.stopPropagation(); e.preventDefault();}},true);
   document.addEventListener('contextmenu',function(e){if(e.target&&e.target.closest&&!e.target.closest('input,textarea,[contenteditable],.msgs,.msg')){if(Date.now()<swallow+600)e.preventDefault();}});
 })();
-var APPVER='Sidekick 193'; try{themeApply();}catch(e){}
+var APPVER='Sidekick 194'; try{themeApply();}catch(e){}
 var KEYNAME='dutybuddy.apikey'+RSTX, inClaude=false;
 function storedKey(){try{return localStorage.getItem(KEYNAME)||'';}catch(e){return '';}}
 function keyOn(){try{return localStorage.getItem('dutybuddy.keyoff'+RSTX)!=='1';}catch(e){return true;}}
@@ -7346,15 +7349,19 @@ async function fileLink(name,u){
   return new URL('get.html',location.href.split('#')[0].split('?')[0]).href+'#z='+z+'&c='+crc32(u).toString(16)+'&n='+encodeURIComponent(name)+'&d='+b64u(d).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 }
 function copyNow(t){var ta=document.createElement('textarea'), ok=false; ta.value=t; ta.setAttribute('readonly',''); ta.style.cssText='position:fixed;left:0;top:0;width:1px;height:1px;opacity:0'; document.body.appendChild(ta); ta.focus(); ta.select(); try{ta.setSelectionRange(0,t.length); ok=document.execCommand('copy');}catch(e){} ta.remove(); return ok;}
-async function fileSheet(name,data){
+async function fileSheet(name,data,o){
+  o=o||{};
   var u=await toU8(data), link=await fileLink(name,u), sheets=LASTSHEETS&&Date.now()-LASTSHEETS.t<8000&&/\.xlsx$/i.test(name)?LASTSHEETS.sheets:null;
-  if(link.length>400000){toast('This file is too big for this phone app. Open Duty Buddy on a computer with the same cloud account and export it there.'); return false;}
+  if(link.length>6000000){toast('This file is too big for this phone app. Open Duty Buddy on a computer with the same cloud account and export it there.'); return false;}
   var ov=el('div','mmov'), bx=el('div','mmbox'); bx.id='fileSheet'; bx.setAttribute('role','dialog'); bx.setAttribute('aria-modal','true'); bx.style.cssText+=';max-height:86vh;overflow:auto;width:100%;max-width:480px';
   var h=el('h4',null,name); h.style.cssText='margin-top:0;overflow-wrap:anywhere'; bx.appendChild(h);
   bx.appendChild(Object.assign(el('div',null,'The file is ready. This app cannot save files on the phone by itself, so your browser does it:'),{style:'font-size:14px;margin:6px 0 8px'}));
-  var ol=el('ol'); ol.style.cssText='margin:0 0 12px;padding-left:20px;font-size:14px;line-height:1.6'; ['Tap Copy link.','Open the browser on your phone and paste it in the address bar.','Tap Download.'].forEach(function(t){ol.appendChild(el('li',null,t));}); bx.appendChild(ol);
-  var cb=mkBtn('Copy link','',function(){if(copyNow(link)){toast('Link copied. Paste it in your browser.'); return;} if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(link).then(function(){toast('Link copied. Paste it in your browser.');},function(){textSheet('Link',link,'Select the text and copy it by hand.');}); else textSheet('Link',link,'Select the text and copy it by hand.');}); cb.style.width='100%'; cb._link=link; bx.appendChild(cb);
-  bx.appendChild(Object.assign(el('div',null,'You can also send the link to yourself and open it on a computer. The whole file is inside the link, so share it only with people who may see it.'),{style:'font-size:12.5px;color:var(--muted);margin:10px 0'}));
+  var ol=el('ol'); ol.style.cssText='margin:0 0 12px;padding-left:20px;font-size:14px;line-height:1.6'; var big=link.length>30000, page=link.split('#')[0]; (big?['Tap Copy page address. Open the browser on your phone and paste it in the address bar.','Come back here and tap Copy file code.','Go to the browser again, paste the code in the box, tap Open file, then Download.']:['Tap Copy link.','Open the browser on your phone and paste it in the address bar.','Tap Download.']).forEach(function(t){ol.appendChild(el('li',null,t));}); bx.appendChild(ol);
+  function cpB(l,txt,say,cls,mark){var b=mkBtn(l,cls,function(){function yes(){toast(say); if(mark&&o.done)o.done();} if(copyNow(txt)){yes(); return;} if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(yes,function(){textSheet(l,txt,'Select the text and copy it by hand.');}); else textSheet(l,txt,'Select the text and copy it by hand.');}); b.style.cssText+=';width:100%;margin-bottom:8px'; b._link=txt; bx.appendChild(b);}
+  if(o.note)bx.appendChild(Object.assign(el('div',null,o.note),{style:'font-size:13px;color:var(--muted);margin:0 0 12px'}));
+  if(big){cpB('1. Copy page address',page,'Address copied. Paste it in your browser.','',false); cpB('2. Copy file code',link,'File code copied. Paste it in the box on that page.','',true);}
+  else cpB('Copy link',link,'Link copied. Paste it in your browser.','',true);
+  bx.appendChild(Object.assign(el('div',null,'You can also send '+(big?'the code':'the link')+' to yourself and open it on a computer. The whole file is inside, so share it only with people who may see it.'),{style:'font-size:12.5px;color:var(--muted);margin:10px 0'}));
   var row=el('div','btns'); if(sheets)row.appendChild(mkBtn('Copy as text','ghost',function(){textSheet(name.replace(/\.xlsx$/i,'.csv'),sheetsCsv(sheets),'Copy it and paste it into Notes, a message or an Excel sheet.');}));
   row.appendChild(mkBtn('Close','ghost',function(){ov.remove();})); bx.appendChild(row); ov.appendChild(bx); document.body.appendChild(ov); return true;
 }
@@ -10169,7 +10176,7 @@ function fabFromTiles(tl){
   pri.forEach(function(n){tl.forEach(function(t){if(t.label===n&&out.length<5&&!out.some(function(o){return o.l===n;}))out.push({l:n,i:t.icon,f:t.fn});});});
   return out;
 }
-function renderMod(){var m=modCtx; if(!m.kind)return; var box=$('modPg'), keep=box.scrollTop, mk=m.id+'|'+m.kind+'|'+(m.sub||''); if(renderMod.last!==mk){if(renderMod.last)MODSCR[renderMod.last]=box.scrollTop; keep=(m.kind==='match'&&!m.sub&&MMSCR!=null)?MMSCR:(NAVBACK&&MODSCR[mk]!=null?MODSCR[mk]:0); if(m.kind==='match'&&!m.sub)MMSCR=null;} NAVBACK=false; renderMod.last=mk; box.textContent=''; $('modTitle').textContent=MODS[m.kind].title; fabSet(null); MODS[m.kind].render(m.id,m.sub,box); box.scrollTop=keep;}
+function renderMod(){var m=modCtx; if(!m.kind)return; var box=$('modPg'), keep=box.scrollTop, mk=m.id+'|'+m.kind+'|'+(m.sub||''); if(renderMod.last!==mk){if(renderMod.last)MODSCR[renderMod.last]=box.scrollTop; keep=(m.kind==='match'&&!m.sub&&MMSCR!=null)?MMSCR:(MODSCR[mk]!=null?MODSCR[mk]:0); if(m.kind==='match'&&!m.sub)MMSCR=null;} NAVBACK=false; renderMod.last=mk; box.textContent=''; $('modTitle').textContent=MODS[m.kind].title; fabSet(null); MODS[m.kind].render(m.id,m.sub,box); box.scrollTop=keep;}
 function modGo(kind,sub){location.hash=modCtx.id+'-'+kind+(sub?'-'+sub:'');}
 function dnavEl(prevFn,label,nextFn){
   var nav=el('div','dnav'), pv=el('button',null,'\u2039'), nx=el('button',null,'\u203a'); pv.type=nx.type='button'; pv.setAttribute('aria-label','Earlier'); nx.setAttribute('aria-label','Later');
@@ -10447,6 +10454,7 @@ function docPdf(title,body){
   var u=new Uint8Array(out.length); for(a=0;a<out.length;a++)u[a]=out.charCodeAt(a)&255; return u;
 }
 function printDoc(title,body,name){
+  PRBACK=null;
   if(body.indexOf('table class="rx"')<0){var o0=document.getElementById('rxpg'); if(o0)o0.remove();}
   var html='<!doctype html><html><head><meta charset="utf-8"><title>'+esc(title)+'</title><style>'+PRINT_CSS+'</style></head><body><div class="hd"><img src="'+LOGO_LL+'" alt="Ling Ling"><div style="text-align:center"><h1>'+esc(title)+'</h1><div class="m">'+(title?dmyShort(tdy()):'')+'</div></div><img src="'+LOGO_AT+'" alt="Atlantis"></div>'+body+'</body></html>';
   var ov=$('printOv'); ov.textContent=''; var bar=el('div','pbar'); var pdf=null; try{pdf=docPdf(title,body);}catch(eP){} if(pdf)bar.appendChild(mkBtn('Save PDF','',function(){saveFile((name||'report')+'.pdf',new Blob([pdf],{type:'application/pdf'}));})); if(!NOFILE||!pdf)bar.appendChild(mkBtn(pdf?'Print':'Print / PDF',pdf?'ghost':'',function(){try{window.print();}catch(e){toast('Printing is not available here. Use Download and open the file.');}})); if(!pdf)bar.appendChild(mkBtn('Download','ghost',function(){saveFile((name||'report')+'.html',html);})); bar.appendChild(mkBtn('Close','ghost',function(){ov.hidden=true; document.body.classList.remove('printing');}));
@@ -11908,12 +11916,15 @@ function parentHash(h){
 var KEEPOV=Array.prototype.slice.call(document.body.children);
 function openOverlays(){
   var L=Array.prototype.slice.call(document.body.children).filter(function(n){return KEEPOV.indexOf(n)<0&&n.style&&n.style.position==='fixed';});
-  var po=document.getElementById('printOv'); if(po&&!po.hidden)L.push(po); return L;
+  var po=document.getElementById('printOv'); if(po&&!po.hidden)L.push(po); var z=function(n){return parseInt(getComputedStyle(n).zIndex,10)||0;}; return L.map(function(n,i){return [z(n),i,n];}).sort(function(x,y){return x[0]-y[0]||x[1]-y[1];}).map(function(x){return x[2];}); /* the one on top is closed first */
 }
 function closeTopOverlay(){
   var L=openOverlays(); if(!L.length)return false; var o=L[L.length-1];
-  if(o.id==='printOv'){o.hidden=true; document.body.classList.remove('printing');} else o.remove(); return true;
+  if(o.id==='printOv')prClose(); else o.remove(); return true;
 }
+/* closing a full page goes back to the page it was opened from (rule 54) */
+var PRBACK=null, BKSCR=0;
+function prClose(){var ov=$('printOv'), f=PRBACK; PRBACK=null; ov.hidden=true; document.body.classList.remove('printing'); if(f)f();}
 function closeAllOverlays(){while(closeTopOverlay()){}}
 function backGo(def){
   if(closeTopOverlay())return;
@@ -11998,7 +12009,7 @@ function sRow(ic,cls,title,desc,st,fn){
 function sGrp(title,rows,body){body.appendChild(el('div','ssec',title)); var g=el('div','sgrp'); rows.forEach(function(r){g.appendChild(r);}); body.appendChild(g);}
 function sCard(title,paras,body){var c=el('div','scard'); c.appendChild(el('h3',null,title)); paras.forEach(function(t){c.appendChild(el('p',null,t));}); body.appendChild(c);}
 function sBtns(list,body){var d=el('div','sbtns'); list.forEach(function(x){d.appendChild(mkBtn(x[0],x[2]||'',x[1]));}); body.appendChild(d);}
-function renderSettings(){var pg=$('setPg'), sb=pg?pg.querySelector('.sbody'):null, k=sb?sb.scrollTop:0, nm=(SETVIEW&&SETVIEW.name)||'list'; if(renderSettings.lv!==nm){k=0; renderSettings.lv=nm;} renderSettings0(); sb=pg?pg.querySelector('.sbody'):null; if(sb&&k)sb.scrollTop=k;}
+function renderSettings(){var pg=$('setPg'), sb=pg?pg.querySelector('.sbody'):null, k=sb?sb.scrollTop:0, nm=(SETVIEW&&SETVIEW.name)||'list'; if(renderSettings.lv!==nm){if(renderSettings.lv==='list')renderSettings.y=k; k=nm==='list'?(renderSettings.y||0):0; renderSettings.lv=nm;} renderSettings0(); sb=pg?pg.querySelector('.sbody'):null; if(sb&&k)sb.scrollTop=k;}
 function renderSettings0(){
   var pg=$('setPg'); if(!pg)return; SETSIG=setSig(); pg.textContent='';
   var v=SETVIEW||{name:'list'}, title={list:'Settings',currency:'Currency',problems:'Last problems',changes:'Last changes',transfers:'Transfers',cloud:'Cloud',online:'Online (AI key)',smart:'Smart replies',local:'Offline (on this phone)',device:'This device',about:'About and privacy'}[v.name]||'Settings';
@@ -12025,8 +12036,8 @@ function renderSettings0(){
       sRow('\u27F3','o','Refresh data','Reload stock lists and chats from the other device',null,function(){closeSettings(); refreshData();})],body);
     sGrp('This device',[
       sRow('\u260E','gy','Role',isMain()?'Main computer':'Phone',null,function(){SETVIEW={name:'device'}; renderSettings();}),
-      sRow('\u21C4','g','Backup','Save a file, restore it, or go back in time',null,function(){closeSettings(); openBackup();}),
-      sRow('\u2398','gy','Copy or paste as text','Move your data to another device as text',null,function(){closeSettings(); openXfer();}),
+      sRow('\u21C4','g','Backup','Save a file, restore it, or go back in time',null,function(){openBackup();}),
+      sRow('\u2398','gy','Copy or paste as text','Move your data to another device as text',null,function(){openXfer();}),
       sRow('\u24D8','gy','About and privacy','Version '+((typeof APPVER!=='undefined'&&APPVER!=='__'+'VER__')?APPVER:'web'),null,function(){SETVIEW={name:'about'}; renderSettings();})],body);
   } else if(v.name==='cloud'){
     cloudView(body);
@@ -15775,15 +15786,15 @@ function cnCur(r){var mc=mcStore(r); return (mc.reps||[]).filter(function(p){ret
 function cnTx(sn){return sn.ap?'These counted numbers became the stock.':'Stock numbers were not changed.';}
 /* sold / received / transferred / wasted AFTER the count was finished: these stay on top of the counted number. Older days typed in later were already gone when we counted. */
 function cnMoves(c,sn){
-  var ft=sn.ft||sn.t, M={}, n=0;
-  (c.log||[]).forEach(function(e){if(!(e.ts>ft)||(e.date&&e.date<sn.date))return; (e.lines||[]).forEach(function(l){
+  var ft=sn.ft||sn.t, M={}, n=0, sk=0;
+  (c.log||[]).forEach(function(e){if(!(e.ts>ft))return; if(e.date&&e.date<sn.date){sk+=(e.lines||[]).length; return;} (e.lines||[]).forEach(function(l){
     var it=(l.code&&c.inv.filter(function(x){return String(x.code||'')===String(l.code);})[0])||c.inv.filter(function(x){return x.name===l.name||(l.sheet&&x.sheet===l.sheet);})[0], q=parseFloat(l.qty)||0; if(!it||!q)return;
     if(l.gl)q=q/stkG(c,it); M[it.id]=(M[it.id]||0)+(e.kind==='in'?q:-q); n++;});});
   if(c===S.chats.sofia)try{(trS().list||[]).forEach(function(t){if(!(t.ts>ft)||!/^(in|out)$/.test(t.stock||''))return; (t.lines||[]).forEach(function(l){var it=c.inv.filter(function(x){return (l.code&&String(x.code||'')===String(l.code))||(l.stock&&(x.sheet===l.stock||x.name===l.stock));})[0], q=l.stk!=null?+l.stk:0; if(it&&q){M[it.id]=(M[it.id]||0)+q; n++;}});});}catch(e){}
-  return {m:M,n:n};
+  return {m:M,n:n,sk:sk};
 }
 function cnPlan(c,r,sn){
-  var a=cnAnalyze(c,r), mv=sn?cnMoves(c,sn):{m:{},n:0}, P={rows:[],part:[],less:0,more:0,chg:0,none:a.none.length,mv:0};
+  var a=cnAnalyze(c,r), mv=sn?cnMoves(c,sn):{m:{},n:0,sk:0}, P={rows:[],part:[],less:0,more:0,chg:0,none:a.none.length,mv:0,sk:mv.sk};
   a.order.forEach(function(k){var w=a.W[k]; if(!w.it||!w.done)return; if(w.done<w.rows){P.part.push(w.n); return;}
     var d=mv.m[w.it.id]||0, sp=splitCount(Math.max(0,Math.round((w.q+d)*10000)/10000),stkG(c,w.it)), x=Math.round((sp.qty+sp.open/stkG(c,w.it)-stkSys(c,w.it))*100)/100; if(d)P.mv++; if(x<0)P.less++; if(x>0)P.more++; if(x||w.it.qty==null)P.chg++; P.rows.push({it:w.it,q:sp.qty,o:sp.open});});
   return P;
@@ -15804,6 +15815,7 @@ function cnFinishAsk(c,r){
   if(P.none)L.push(P.none+(P.none===1?' wine is':' wines are')+' not counted. The old number stays.');
   if(P.part.length)L.push('Counted in only some places, the old number stays: '+P.part.slice(0,5).join('; ')+(P.part.length>5?' and '+(P.part.length-5)+' more':'')+'.');
   if(P.mv)L.push('Sales and deliveries typed after the count are kept ('+P.mv+(P.mv===1?' wine':' wines')+').');
+  if(P.sk)L.push('Typed after the count but for a day before '+dmyShort(sn.date)+': '+P.sk+(P.sk===1?' line':' lines')+'. Not taken off again, those bottles were already gone when you counted.');
   L.push('The report is saved.');
   mmAsk(L.join('\n'),'Finish and use as stock','Not yet',function(){var p=cnUseStock(c,r); if(!p)return; toast('Done. '+p.rows.length+' wines now follow your count.'); if(location.hash.replace('#','')==='sofia-counting-res')renderMod(); else modGo('counting','res');});
 }
@@ -16806,22 +16818,20 @@ async function bkAuto(manual){
     if(!RSTNEW){try{dir=await bkGetDir();}catch(e){dir=null;}}
     if(dir){
       try{
-        var pm=await dir.queryPermission({mode:'readwrite'});
-        if(pm!=='granted')okD='perm';
-        else{
+        var pm='granted'; try{pm=await dir.queryPermission({mode:'readwrite'}); if(pm!=='granted'&&manual)pm=await dir.requestPermission({mode:'readwrite'});}catch(eP){}
+        {/* some phone views always answer 'prompt': only a real write shows if the folder works */
           var nm='Duty Buddy backup latest.json'; await bkWrite(dir,nm,new Blob([txt],{type:'application/json'}));
           var f=await (await dir.getFileHandle(nm)).getFile(), rt=await f.text();
           okD=(rt.length===txt.length&&bkHash2(rt)===h);
           var day=new Date(now).toISOString().slice(0,10);
           if(okD&&st.dirDay!==day){var dn='Duty Buddy backup '+day+'.json'; await bkWrite(dir,dn,new Blob([txt],{type:'application/json'})); var f2=await (await dir.getFileHandle(dn)).getFile(); if((await f2.text()).length===txt.length)bkStSet({dirDay:day});}
         }
-      }catch(e){okD=false;}
+      }catch(e){okD=(e&&/NotAllowed|Security|NoModification/i.test(e.name||''))||NOFILE?'perm':false;}
     }
     var dd={t:now,ok:okD===true,state:dir?(okD===true?'ok':okD==='perm'?'perm':'fail'):'none',good:okD===true?now:((st.dir&&st.dir.good)||0)};
     bkStSet({phone:ph,dir:dd,hash:h,at:now});
-    out={ok:okP&&okD!==false&&okD!=='perm',phone:okP,dir:okD};
-    if(!okP)bkFail('the copy on this phone did not match'); else if(okD===false)bkFail('the file in your folder did not match'); else if(okD==='perm')bkFail('the backup folder needs permission again');
-    else if(manual)toast('Backup checked. Everything matches.');
+    out={ok:okP&&okD!==false,phone:okP,dir:okD};
+    if(!okP)bkFail('the copy on this phone did not match'); else if(okD===false)bkFail('the file in your folder did not match'); else if(manual)toast(okD==='perm'?'The copy on this phone is good. The folder is not open to the app.':'Backup checked. Everything matches.');
   }catch(e){bkFail((e&&e.message)||'error');}
   BKBUSY=false; return out;
 }
@@ -16836,14 +16846,14 @@ function bkHealth(bx){
     box.textContent=''; var s=bkSt(), ph=s.phone, dd=s.dir, canDir=typeof window.showDirectoryPicker==='function';
     row(1,'On this phone',ph?(ph.ok?'Checked '+fmtTime(ph.t)+'. Kept: last 60 + one per day for 2 weeks.':'Last try '+fmtTime(ph.t)+' did not match. Last good: '+(ph.good?fmtTime(ph.good):'none')):'No automatic backup yet.',ph?ph.ok:null);
     var ds=dd?dd.state:'none';
-    row(2,'File in your folder',ds==='ok'?'Duty Buddy backup latest.json, checked '+fmtTime(dd.t):ds==='perm'?'The folder needs permission again. Tap Choose folder.':ds==='fail'?'The last file did not match. Last good: '+(dd.good?fmtTime(dd.good):'none'):(canDir?'No folder chosen yet. Choose Downloads or any folder.':'This phone cannot write files by itself. Use Save backup file below once a day.'),ds==='ok'?true:(ds==='perm'||ds==='fail')?false:null);
+    row(2,'File in your folder',ds==='ok'?'Duty Buddy backup latest.json, checked '+fmtTime(dd.t):ds==='perm'?(NOFILE?'Not possible in this phone app. The copy on this phone'+(CS?' and the cloud copy':'')+' work without it.':'The app may not open the folder now. Tap Check now and allow it.'):ds==='fail'?'The last file did not match. Last good: '+(dd.good?fmtTime(dd.good):'none'):(canDir?'No folder chosen yet. Choose Downloads or any folder.':'This phone cannot write files by itself. Use Save backup file below once a day.'),ds==='ok'?true:ds==='fail'?false:null);
     var cl=0; try{cl=+localStorage.getItem('dutybuddy.bkcloud'+RSTX)||0;}catch(e){}
     row(3,'Cloud copy',CS?(cl?'Synced '+fmtTime(cl)+(Date.now()-cl>2*36e5?'. Older than 2 hours, check your internet.':''):'Waiting for the first sync.'):'Not signed in to the cloud (Settings, Cloud account).',CS?(cl?Date.now()-cl<=2*36e5:null):null);
   }
   draw();
   var bt=el('div','btns');
   bt.appendChild(mkBtn('Check now','',async function(){var r=await bkAuto(true); draw(); if(r&&r.ok===false&&!r.phone)toast('Check failed.');}));
-  if(typeof window.showDirectoryPicker==='function')bt.appendChild(mkBtn('Choose folder','ghost',async function(){try{var d=await window.showDirectoryPicker({mode:'readwrite'}); await bkSetDir(d); toast('Folder chosen.'); await bkAuto(true); draw();}catch(e){}}));
+  if(typeof window.showDirectoryPicker==='function')bt.appendChild(mkBtn('Choose folder','ghost',async function(){try{var d=await window.showDirectoryPicker({mode:'readwrite'}); await bkSetDir(d); await bkAuto(true); draw();}catch(e){if(!e||e.name!=='AbortError')toast('This phone does not let the app open a folder. Use Copy backup as text.');}}));
   cd.appendChild(bt); bx.appendChild(cd);
 }
 setTimeout(bkTick,8000); setInterval(bkTick,60000);
@@ -17268,7 +17278,7 @@ if('serviceWorker' in navigator){
   var swHad=!!navigator.serviceWorker.controller, swRel=false;
   navigator.serviceWorker.addEventListener('controllerchange',function(){if(!swHad){swHad=true; return;} if(swRel)return; swRel=true; try{toast('New version. Reloading.');}catch(e){} setTimeout(function(){location.reload();},700);});
   window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(function(reg){
-    function chk(){try{reg.update();}catch(e){}} chk(); document.addEventListener('visibilitychange',function(){if(!document.hidden)chk();});
+    function chk(){try{var u=reg.update(); if(u&&u.catch)u.catch(function(){}); /* no internet at that moment: it tries again next time */}catch(e){}} chk(); document.addEventListener('visibilitychange',function(){if(!document.hidden)chk();});
   }).catch(function(){});});
 }
 

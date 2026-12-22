@@ -14,7 +14,7 @@ function ask(h,p){$('h').textContent=h;$('p').textContent=p;$('box').hidden=fals
 async function open1(s){
   try{
     var q={};s.replace(/\s+/g,'').split('&').forEach(function(x){var i=x.indexOf('=');q[x.slice(0,i)]=x.slice(i+1)});
-    if(!q.d)return ask('No file in this link','Copy the link again in Duty Buddy and paste it here.');
+    if(!q.d)return ask(s?'No file in this link':'Paste the file code',s?'Copy the link again in Duty Buddy and paste it here.':'In Duty Buddy tap Copy file code, then paste it in this box and tap Open file.');
     var r=atob(q.d.replace(/-/g,'+').replace(/_/g,'/')),u=new Uint8Array(r.length);for(var i=0;i<r.length;i++)u[i]=r.charCodeAt(i);
     if(q.z==='1')u=new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
     if(crc(u)!==q.c)throw 0;

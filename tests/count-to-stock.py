@@ -5,6 +5,7 @@ from playwright.sync_api import sync_playwright
 SHOT=sys.argv[1] if len(sys.argv)>1 else None
 with sync_playwright() as p:
     b=p.chromium.launch(); pg=b.new_page(viewport={'width':412,'height':900}); errs=[]; pg.on('pageerror',lambda e:errs.append(str(e))); pg.route("**/fonts.*/**",lambda r:r.abort())
+    pg.add_init_script("""(function(){var D=Date,off=(function(){var n=new D(),t=new D(n);t.setHours(18,30,0,0);return t-n;})(); function F(){var a=[].slice.call(arguments); return a.length?new (Function.prototype.bind.apply(D,[null].concat(a)))():new D(D.now()+off);} F.prototype=D.prototype; F.now=function(){return D.now()+off;}; F.parse=D.parse; F.UTC=D.UTC; window.Date=F;})();""")   # always 18:30, the test also runs at night
     pg.add_init_script("window.__DB_TEST__=function(t){window.__T=t;};try{localStorage.setItem('dutybuddy.tour','1')}catch(e){}")
     pg.goto('http://localhost:8768/index.html'); pg.wait_for_timeout(7000)
     # w0..w7 on shelf A, w1 also on shelf B; w6 never counted, w7 stays off the shelves
@@ -36,7 +37,7 @@ with sync_playwright() as p:
     say('sold 2 '+name(0)); say(name(2)+' x 3 add to stock'); say('sold 2 glasses '+name(3)); pg.wait_for_timeout(200)
     print('after moves',q(),say.l); assert q()[0]==[8,0] and q()[2]==[13,0] and q()[3]==[9,3],q()
     pg.evaluate("()=>{const c=window.__T.getS().chats.sofia,w=c.inv.find(x=>x.id===window.__I[1]); w.qty-=1; c.log.push({id:'old',date:'2020-01-01',ts:Date.now(),kind:'out',lines:[{code:w.code,name:w.name,qty:1}]})}")   # an old day typed in late
-    go('sofia-counting-res'); press('Finish the count and use as stock'); t=pg.inner_text('.mmbox'); assert 'typed after the count are kept (3 wines)' in t,t; press('Finish and use as stock')
+    go('sofia-counting-res'); press('Finish the count and use as stock'); t=pg.inner_text('.mmbox'); assert 'typed after the count are kept (3 wines)' in t and '1 line. Not taken off again' in t,t; press('Finish and use as stock')
     want=[[6,0],[9,0],[15,0],[9,3],[2,2],[10,0],[10,0],[10,0]]; got=q(); print('stock',got); assert got==want,got
     t=pg.inner_text('#modPg'); assert 'This count is your stock' in t and 'Update the stock again' not in t,t
     if SHOT: pg.evaluate("document.getElementById('cnStock').scrollIntoView({block:'end'})"); pg.screenshot(path=SHOT+'cs3.png')

@@ -3,6 +3,7 @@ from playwright.sync_api import sync_playwright
 with sync_playwright() as p:
     b=p.chromium.launch(); pg=b.new_page(viewport={'width':400,'height':860}); pg.route("**/fonts.*/**",lambda r:r.abort())
     errs=[]; pg.on('pageerror',lambda e:errs.append(str(e)))
+    pg.add_init_script("""(function(){var D=Date,off=(function(){var n=new D(),t=new D(n);t.setHours(18,30,0,0);return t-n;})(); function F(){var a=[].slice.call(arguments); return a.length?new (Function.prototype.bind.apply(D,[null].concat(a)))():new D(D.now()+off);} F.prototype=D.prototype; F.now=function(){return D.now()+off;}; F.parse=D.parse; F.UTC=D.UTC; window.Date=F;})();""")   # always 18:30, the test also runs at night
     pg.add_init_script("window.__DB_TEST__=function(t){window.__T=t;}")
     pg.goto('http://localhost:8768/index.html'); pg.wait_for_timeout(1500)
     pg.evaluate("()=>{[...document.querySelectorAll('button')].filter(b=>b.innerText.trim()==='Skip').forEach(b=>b.click())}")
