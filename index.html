@@ -631,7 +631,7 @@ textarea:not(#text){min-height:44px!important;height:auto;resize:none!important;
 #tabBar button.on{color:var(--mint)}#tabBar button.on .tpill{background:var(--tile)}
 .psheet button{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0;background:var(--chip);color:var(--ink);border-radius:16px;padding:12px 14px;margin-bottom:8px;font:inherit}
 /* Sidekick 149: glass tab bar that shrinks, liquid droplet, manager ring, search morph */
-#listView{position:relative}
+@media (max-width:699px){#listView{position:relative}}
 #tabBar{position:absolute;left:14px;right:14px;bottom:calc(10px + max(var(--sab),6px));padding:6px 8px;border:1px solid var(--glassb);border-radius:30px;background:var(--glass);-webkit-backdrop-filter:blur(18px) saturate(180%);backdrop-filter:blur(18px) saturate(180%);box-shadow:0 8px 28px rgba(0,0,0,.16),inset 0 1px 0 rgba(255,255,255,.7);transition:left .35s cubic-bezier(.2,1,.3,1),right .35s cubic-bezier(.2,1,.3,1),padding .3s}
 #tabBar button{font-size:11.5px;transition:font-size .25s,gap .25s}
 #tabBar.mini{left:calc(50% - 128px);right:calc(50% - 128px);padding:4px 6px}
@@ -6971,7 +6971,7 @@ try{setTimeout(function(){snapNow('Opened the app');},6000); document.addEventLi
   document.addEventListener('click',function(e){if(Date.now()<swallow){e.stopPropagation(); e.preventDefault();}},true);
   document.addEventListener('contextmenu',function(e){if(e.target&&e.target.closest&&!e.target.closest('input,textarea,[contenteditable],.msgs,.msg')){if(Date.now()<swallow+600)e.preventDefault();}});
 })();
-var APPVER='Sidekick 194'; try{themeApply();}catch(e){}
+var APPVER='Sidekick 195'; try{themeApply();}catch(e){}
 var KEYNAME='dutybuddy.apikey'+RSTX, inClaude=false;
 function storedKey(){try{return localStorage.getItem(KEYNAME)||'';}catch(e){return '';}}
 function keyOn(){try{return localStorage.getItem('dutybuddy.keyoff'+RSTX)!=='1';}catch(e){return true;}}
@@ -11902,6 +11902,8 @@ $('micBtn').addEventListener('click',function(){
 /* back = the screen you came from; the fixed parent is used only when nothing came before */
 var HS=[location.hash||''];
 window.addEventListener('hashchange',function(){var h=location.hash||'', ix=HS.lastIndexOf(h); /* a page already on the way here (one step or several) means we are going back: keep the place on it (rule 46) */ if(HS.length>1&&ix>=0&&ix<HS.length-1){HS.length=ix+1; NAVBACK=true; setTimeout(function(){NAVBACK=false;},600);} else if(HS[HS.length-1]!==h){HS.push(h); if(HS.length>60)HS.shift();}});
+/* unfolded, going back leaves the last chat open beside the list with no page address; when the phone is folded that chat gets its address, so back leads to the list (rule 56) */
+(function(){var mq=window.matchMedia&&matchMedia('(min-width:700px)'); if(!mq)return; var f=function(){if(mq.matches||VIEWONLY||location.hash||$('app').dataset.v!=='chat'||!cur)return; try{history.pushState(null,'','#'+cur); HS.push('#'+cur);}catch(e){}}; if(mq.addEventListener)mq.addEventListener('change',f); else if(mq.addListener)mq.addListener(f);})();
 function parentHash(h){
   h=(h||'').replace(/^#/,''); if(!h)return null; if(h==='team'||h==='lib-lib'||(!/-/.test(h)))return '';
   var m=h.match(/^([a-z]+)-([a-z]+)(?:-([a-z0-9]+))?$/); if(!m)return '';
