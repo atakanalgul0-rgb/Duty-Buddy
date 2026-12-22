@@ -6968,7 +6968,7 @@ try{setTimeout(function(){snapNow('Opened the app');},6000); document.addEventLi
   document.addEventListener('click',function(e){if(Date.now()<swallow){e.stopPropagation(); e.preventDefault();}},true);
   document.addEventListener('contextmenu',function(e){if(e.target&&e.target.closest&&!e.target.closest('input,textarea,[contenteditable],.msgs,.msg')){if(Date.now()<swallow+600)e.preventDefault();}});
 })();
-var APPVER='Sidekick 192'; try{themeApply();}catch(e){}
+var APPVER='Sidekick 193'; try{themeApply();}catch(e){}
 var KEYNAME='dutybuddy.apikey'+RSTX, inClaude=false;
 function storedKey(){try{return localStorage.getItem(KEYNAME)||'';}catch(e){return '';}}
 function keyOn(){try{return localStorage.getItem('dutybuddy.keyoff'+RSTX)!=='1';}catch(e){return true;}}
@@ -10151,7 +10151,7 @@ function cnFabHome(c,r){
     {l:'Saved reports',i:'hist',f:function(){modGo('counting','hist');}},
     {l:'Start new count',i:'renew',w:1,f:function(){mmAsk('Clear all counted numbers and start again? Stock is not changed. Saved reports stay.','Clear numbers','Keep',function(){mcUnits(r).forEach(function(u){mc.lists[u.key].forEach(function(x){x.q=null;});}); mc.fin=null; save(); renderMod();});}},
     {l:'Export',i:'exp',t:'Export',x:[
-      {l:'PDF',s:last?'Last finished count':'Finish the count first',i:'doc',f:function(){if(!last){toast('Finish the count first (Matching).'); return;} printDoc('Count '+dmyShort(last.date),'<p>'+last.pct+'% counted. Stock numbers were not changed.</p>'+tbl(['Stock code','Stock name','Counted','Stock','Difference'],last.all.map(function(x){return [x.c,x.n,cnFmt(x.q),cnFmt(x.e),x.e==null?'':cnFmt(Math.round((x.q-x.e)*100)/100)];}),[2,3,4]),'Count '+last.date);}},
+      {l:'PDF',s:last?'Last finished count':'Finish the count first',i:'doc',f:function(){if(!last){toast('Finish the count first (Matching).'); return;} printDoc('Count '+dmyShort(last.date),'<p>'+last.pct+'% counted. '+cnTx(last)+'</p>'+tbl(['Stock code','Stock name','Counted','Stock','Difference'],last.all.map(function(x){return [x.c,x.n,cnFmt(x.q),cnFmt(x.e),x.e==null?'':cnFmt(Math.round((x.q-x.e)*100)/100)];}),[2,3,4]),'Count '+last.date);}},
       {l:'Excel',s:'Current count',i:'xls',f:function(){mcExport(c,r);}},
       {l:'Print counting',s:'Count sheet',i:'print',f:function(){celPrint(c,r);}}]}
   ]);
@@ -10159,7 +10159,7 @@ function cnFabHome(c,r){
 function cnFabResult(c,r,sn){
   var mc=mcStore(r), cur=sn.t===mc.fin, items=[
     {l:'See issues',i:'warn',f:function(){printDoc('Count issues '+dmyShort(sn.date),cnIssuesHtml(sn),'Count issues '+sn.date);}},
-    {l:'Export',i:'exp',t:'Export',x:[{l:'Matching PDF',s:'Only the lines that differ',i:'doc',f:function(){cnMatchPdf(c,r,sn);}},{l:'Matching Excel',s:'With wastage, match and comment',i:'xls',f:function(){cnMatchXlsx(c,r,sn);}},{l:'All counted wines',s:'PDF',i:'doc',f:function(){printDoc('Count '+dmyShort(sn.date),'<p>'+sn.pct+'% counted. Stock numbers were not changed.</p>'+tbl(['Stock code','Stock name','Counted','Stock','Difference'],sn.all.map(function(x){return [x.c,x.n,cnFmt(x.q),cnFmt(x.e),x.e==null?'':cnFmt(Math.round((x.q-x.e)*100)/100)];}),[2,3,4]),'Count '+sn.date);}}].concat(cur?[{l:'Month-end count',s:'Excel, all cabinets',i:'xls',f:function(){mcExport(c,r);}}]:[])}
+    {l:'Export',i:'exp',t:'Export',x:[{l:'Matching PDF',s:'Only the lines that differ',i:'doc',f:function(){cnMatchPdf(c,r,sn);}},{l:'Matching Excel',s:'With wastage, match and comment',i:'xls',f:function(){cnMatchXlsx(c,r,sn);}},{l:'All counted wines',s:'PDF',i:'doc',f:function(){printDoc('Count '+dmyShort(sn.date),'<p>'+sn.pct+'% counted. '+cnTx(sn)+'</p>'+tbl(['Stock code','Stock name','Counted','Stock','Difference'],sn.all.map(function(x){return [x.c,x.n,cnFmt(x.q),cnFmt(x.e),x.e==null?'':cnFmt(Math.round((x.q-x.e)*100)/100)];}),[2,3,4]),'Count '+sn.date);}}].concat(cur?[{l:'Month-end count',s:'Excel, all cabinets',i:'xls',f:function(){mcExport(c,r);}}]:[])}
   ];
   items.push(cur?{l:'Back to count',i:'back',f:function(){modGo('counting');}}:{l:'Saved reports',i:'hist',f:function(){modGo('counting','hist');}});
   fabSet(items);
@@ -15762,9 +15762,57 @@ function cnSnap(c,r,a){
 }
 function cnPrune(mc){var lim=Date.now()-183*86400000; mc.reps=(mc.reps||[]).filter(function(p){return p.t>=lim;});}
 function cnFinish(c,r){
-  var mc=mcStore(r), a=cnAnalyze(c,r), sn=cnSnap(c,r,a); cnPrune(mc);
-  var old=mc.reps.filter(function(p){return p.t===mc.fin;})[0]; if(old){mc.reps.splice(mc.reps.indexOf(old),1); sn.t=old.t;}
+  var mc=mcStore(r), a=cnAnalyze(c,r), sn=cnSnap(c,r,a); cnPrune(mc); sn.ft=sn.t;
+  var old=mc.reps.filter(function(p){return p.t===mc.fin;})[0];
+  if(old){mc.reps.splice(mc.reps.indexOf(old),1); sn.t=old.t; sn.ft=old.ft||old.t; sn.date=old.date; if(old.ap)sn.ap=old.ap;
+    /* the same count again: keep the stock of the first finish, so the report still shows the real differences */
+    var E={}; old.all.forEach(function(x){E[x.c+'|'+x.n]=x.e;}); sn.under=[]; sn.over=[]; sn.cnt={ok:0,more:0,less:0,open:sn.cnt.open};
+    sn.all.forEach(function(x){var k=x.c+'|'+x.n; if(k in E)x.e=E[k]; if(x.s==='part')return; var d=x.e==null?0:Math.round((x.q-x.e)*10000)/10000; x.s=Math.abs(d)<0.001?'ok':d>0?'more':'less'; sn.cnt[x.s]++; if(d&&x.s==='less')sn.under.push(x); if(d&&x.s==='more')sn.over.push(x);});}
   mc.reps.push(sn); mc.fin=sn.t; save(); return sn;
+}
+/* ----- Sidekick 193 (rule 52): the finished count becomes the stock, only after a confirm ----- */
+function cnCur(r){var mc=mcStore(r); return (mc.reps||[]).filter(function(p){return p.t===mc.fin;})[0]||null;}
+function cnTx(sn){return sn.ap?'These counted numbers became the stock.':'Stock numbers were not changed.';}
+/* sold / received / transferred / wasted AFTER the count was finished: these stay on top of the counted number. Older days typed in later were already gone when we counted. */
+function cnMoves(c,sn){
+  var ft=sn.ft||sn.t, M={}, n=0;
+  (c.log||[]).forEach(function(e){if(!(e.ts>ft)||(e.date&&e.date<sn.date))return; (e.lines||[]).forEach(function(l){
+    var it=(l.code&&c.inv.filter(function(x){return String(x.code||'')===String(l.code);})[0])||c.inv.filter(function(x){return x.name===l.name||(l.sheet&&x.sheet===l.sheet);})[0], q=parseFloat(l.qty)||0; if(!it||!q)return;
+    if(l.gl)q=q/stkG(c,it); M[it.id]=(M[it.id]||0)+(e.kind==='in'?q:-q); n++;});});
+  if(c===S.chats.sofia)try{(trS().list||[]).forEach(function(t){if(!(t.ts>ft)||!/^(in|out)$/.test(t.stock||''))return; (t.lines||[]).forEach(function(l){var it=c.inv.filter(function(x){return (l.code&&String(x.code||'')===String(l.code))||(l.stock&&(x.sheet===l.stock||x.name===l.stock));})[0], q=l.stk!=null?+l.stk:0; if(it&&q){M[it.id]=(M[it.id]||0)+q; n++;}});});}catch(e){}
+  return {m:M,n:n};
+}
+function cnPlan(c,r,sn){
+  var a=cnAnalyze(c,r), mv=sn?cnMoves(c,sn):{m:{},n:0}, P={rows:[],part:[],less:0,more:0,chg:0,none:a.none.length,mv:0};
+  a.order.forEach(function(k){var w=a.W[k]; if(!w.it||!w.done)return; if(w.done<w.rows){P.part.push(w.n); return;}
+    var d=mv.m[w.it.id]||0, sp=splitCount(Math.max(0,Math.round((w.q+d)*10000)/10000),stkG(c,w.it)), x=Math.round((sp.qty+sp.open/stkG(c,w.it)-stkSys(c,w.it))*100)/100; if(d)P.mv++; if(x<0)P.less++; if(x>0)P.more++; if(x||w.it.qty==null)P.chg++; P.rows.push({it:w.it,q:sp.qty,o:sp.open});});
+  return P;
+}
+function cnUseStock(c,r){
+  var sn=cnFinish(c,r), P=cnPlan(c,r,sn), st=stkStore(c), oh=st.hist.filter(function(h){return h.cid===sn.t;})[0]; if(!P.rows.length)return null;
+  try{var z=snapNow('Before the count became the stock',true); if(z&&z.catch)z.catch(function(){});}catch(e){}
+  snap(c); if(oh)st.hist.splice(st.hist.indexOf(oh),1);
+  st.cur={date:sn.date,cnt:{}}; P.rows.forEach(function(x){st.cur.cnt[x.it.id]={q:x.q,o:x.o};});
+  CHGSRC='Month-end count'; try{stkAccept(c);}finally{CHGSRC='';}
+  var h=st.hist[0]; h.cid=sn.t; if(oh){var O={}; oh.rows.forEach(function(x){O[x[0]]=x[1];}); h.mn=h.pl=h.ma=0; h.rows.forEach(function(x){if(x[0] in O)x[1]=O[x[0]]; var d=x[2]-x[1]; if(Math.abs(d)<.005)h.ma++; else if(d<0)h.mn++; else h.pl++;}); h.tot0=oh.tot0;}
+  sn.ap=Date.now(); save(); try{renderList();}catch(e){} return P;
+}
+function cnFinishAsk(c,r){
+  var sn=cnCur(r); if(sn&&sn.ap&&Date.now()-(sn.ft||sn.t)>7*864e5){toast('This count is already closed. Tap Start new count for the next one.'); return;}
+  var P=cnPlan(c,r,sn); if(!P.rows.length){toast('Count at least one wine first.'); return;}
+  var L=['Finish the count and use it as your stock?','',P.rows.length+(P.rows.length===1?' counted wine becomes':' counted wines become')+' the new stock: '+P.less+' go down, '+P.more+' go up.'];
+  if(P.none)L.push(P.none+(P.none===1?' wine is':' wines are')+' not counted. The old number stays.');
+  if(P.part.length)L.push('Counted in only some places, the old number stays: '+P.part.slice(0,5).join('; ')+(P.part.length>5?' and '+(P.part.length-5)+' more':'')+'.');
+  if(P.mv)L.push('Sales and deliveries typed after the count are kept ('+P.mv+(P.mv===1?' wine':' wines')+').');
+  L.push('The report is saved.');
+  mmAsk(L.join('\n'),'Finish and use as stock','Not yet',function(){var p=cnUseStock(c,r); if(!p)return; toast('Done. '+p.rows.length+' wines now follow your count.'); if(location.hash.replace('#','')==='sofia-counting-res')renderMod(); else modGo('counting','res');});
+}
+function cnStockCard(c,r,box,sn){
+  if(cnRO())return; var P=cnPlan(c,r,sn), old=sn&&sn.ap&&Date.now()-(sn.ft||sn.t)>3*864e5, cd=el('div','card'); cd.id='cnStock'; cd.style.cssText='padding:16px;margin-top:12px';
+  if(sn&&sn.ap){cd.appendChild(Object.assign(el('b',null,'✓ This count is your stock'),{style:'display:block;color:#0b6b5c;font-size:16px'})); cd.appendChild(Object.assign(el('div',null,'Since '+dmyShort(isoL(new Date(sn.ap)))+' '+hm(sn.ap)+'. Sales and deliveries continue from it. For the next month tap Start new count in the + menu.'),{style:'font-size:13px;color:var(--muted);margin-top:4px'}));
+    if(!old&&P.chg){var b2=mkBtn('Update the stock again','ghost',function(){cnFinishAsk(c,r);}); b2.style.cssText='width:100%;margin-top:12px'; cd.appendChild(b2);}}
+  else{var b=mkBtn('Finish the count and use as stock','',function(){cnFinishAsk(c,r);}); b.style.cssText='width:100%;min-height:52px'; cd.appendChild(b); cd.appendChild(Object.assign(el('div',null,'The counted numbers become your stock and the report is saved. You are asked once more before anything changes.'),{style:'font-size:12.5px;color:var(--muted);margin-top:10px'}));}
+  box.appendChild(cd);
 }
 function cnWine(c,it,x,q){
   var ov=el('div','mmov fpbot'), bx=el('div','mmbox'); bx.setAttribute('role','dialog'); bx.setAttribute('aria-modal','true'); bx.style.cssText+=';max-height:66vh;overflow-y:auto;width:100%;max-width:480px;padding:0';
@@ -15797,8 +15845,8 @@ function cnHome(c,r,box){
     var mid=el('div'); mid.style.cssText='flex:1;min-width:0'; mid.appendChild(Object.assign(el('b',null,u.n),{style:'display:block;font-size:15px;margin-bottom:5px'})); mid.appendChild(cnBar(pc,5)); b.appendChild(mid);
     var pl=el('span',null,u.t?(full?'Done':u.d+' / '+u.t):'Empty'); pl.style.cssText='border-radius:99px;font-size:12px;font-weight:800;padding:3px 10px;flex:none;'+(full?'background:#e1f0ec;color:#0a4d42':'background:#eef1f0;color:#55657f'); b.appendChild(pl); b.appendChild(Object.assign(el('span',null,'›'),{style:'color:#8a9a96;font-size:20px'}));
     b.addEventListener('click',function(){modGo('counting','c'+u.key);}); cd.appendChild(b);});
-  box.appendChild(cd);
-  box.appendChild(Object.assign(el('div',null,'Open a location, type the number next to each wine. This page only checks the count against the stock list. It never changes stock.'),{style:'font-size:12px;color:var(--muted);margin:10px 4px'}));
+  box.appendChild(cd); cnStockCard(c,r,box,cnCur(r));
+  box.appendChild(Object.assign(el('div',null,'Open a location, type the number next to each wine. Stock stays the same until you finish the count.'),{style:'font-size:12px;color:var(--muted);margin:10px 4px'}));
   cnFabHome(c,r);
 }
 /* Sidekick 186: move a wine up or down inside its shelf group in a count list. The shelf order (sh.w) is the truth, mcSync rebuilds the list from it. */
@@ -15854,7 +15902,7 @@ function cnUnit(c,r,key,box){
   draw();
 }
 function cnIssuesHtml(sn){
-  var h='<p>'+esc(dmyShort(sn.date))+' · '+sn.pct+'% of the wine lines counted ('+sn.done+' of '+sn.rows+'). This is a reminder only. Stock numbers were not changed.</p>';
+  var h='<p>'+esc(dmyShort(sn.date))+' · '+sn.pct+'% of the wine lines counted ('+sn.done+' of '+sn.rows+'). '+cnTx(sn)+'</p>';
   h+='<h2>Possibly under-counted wines ('+sn.under.length+')</h2>'; h+=sn.under.length?tbl(['Stock code','Wine','Stock','Counted'],sn.under.map(function(x){return [x.c,x.n,cnFmt(x.e),cnFmt(x.q)];}),[2,3]):'<p>None.</p>';
   h+='<h2>Counted more than stock ('+sn.over.length+')</h2>'; h+=sn.over.length?tbl(['Stock code','Wine','Stock','Counted'],sn.over.map(function(x){return [x.c,x.n,cnFmt(x.e),cnFmt(x.q)];}),[2,3]):'<p>None.</p>';
   h+='<h2>Not counted at all ('+sn.none.length+')</h2>'; h+=sn.none.length?tbl(['Stock code','Stock name'],sn.none.map(function(x){return [x.c,x.n];})):'<p>None.</p>';
@@ -15863,7 +15911,7 @@ function cnIssuesHtml(sn){
 }
 function cnExportSheet(c,r,sn){
   fpSheet('Export count',function(bx,close){
-    var b1=mkBtn('PDF, all counted wines','',function(){close(); printDoc('Count '+dmyShort(sn.date),'<p>'+sn.pct+'% counted. Stock numbers were not changed.</p>'+tbl(['Stock code','Stock name','Counted','Stock','Difference'],sn.all.map(function(x){return [x.c,x.n,cnFmt(x.q),cnFmt(x.e),x.e==null?'':cnFmt(Math.round((x.q-x.e)*100)/100)];}),[2,3,4]),'Count '+sn.date);}); b1.style.cssText='width:100%;margin-bottom:8px'; bx.appendChild(b1);
+    var b1=mkBtn('PDF, all counted wines','',function(){close(); printDoc('Count '+dmyShort(sn.date),'<p>'+sn.pct+'% counted. '+cnTx(sn)+'</p>'+tbl(['Stock code','Stock name','Counted','Stock','Difference'],sn.all.map(function(x){return [x.c,x.n,cnFmt(x.q),cnFmt(x.e),x.e==null?'':cnFmt(Math.round((x.q-x.e)*100)/100)];}),[2,3,4]),'Count '+sn.date);}); b1.style.cssText='width:100%;margin-bottom:8px'; bx.appendChild(b1);
     if(sn.t===mcStore(r).fin){var b2=mkBtn('Excel','ghost',function(){close(); mcExport(c,r);}); b2.style.cssText='width:100%'; bx.appendChild(b2);}
   });
 }
@@ -15873,7 +15921,8 @@ function cnResult(c,r,box,sn){
   var big=el('div'); big.style.cssText='font-size:56px;font-weight:800;line-height:1.05;margin:4px 0 6px;color:#0b6b5c'; big.textContent=sn.pct+'%'; cd.appendChild(big); cd.appendChild(Object.assign(el('div',null,sn.done+' of '+sn.rows+' wine lines counted'),{style:'color:var(--muted);font-size:13px;margin-bottom:10px'})); cd.appendChild(cnBar(sn.pct,8)); box.appendChild(cd);
   var g=el('div'); g.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px';
   [['Matches stock',sn.cnt.ok,'ok'],['Counted more',sn.cnt.more,'more'],['Counted less',sn.cnt.less,'less'],['Not counted',sn.none.length,'open']].forEach(function(p){var col=CN_ST[p[2]], d=el('div'); d.style.cssText='border:1.5px solid '+col.bd+';background:'+col.bg+';border-radius:14px;padding:10px 12px'; d.appendChild(Object.assign(el('span',null,String(p[1])),{style:'font-weight:800;font-size:22px;display:block;color:'+col.co})); d.appendChild(Object.assign(el('small',null,p[0]),{style:'color:var(--muted)'})); g.appendChild(d);}); box.appendChild(g);
-  box.appendChild(Object.assign(el('div',null,'This is a reminder. Your stock numbers were not changed. Stock changes only through sold, add to stock, transfer or the month-end count import.'),{style:'font-size:12px;color:var(--muted);margin:12px 4px'}));
+  if(sn.t===mc.fin)cnStockCard(c,r,box,sn);
+  if(!sn.ap)box.appendChild(Object.assign(el('div',null,'Your stock numbers were not changed'+(sn.t===mc.fin?' yet.':' by this count.')),{style:'font-size:12px;color:var(--muted);margin:12px 4px'}));
   cnFabResult(c,r,sn);
 }
 function cnHist(c,r,box){
@@ -15882,7 +15931,7 @@ function cnHist(c,r,box){
   if(!L.length){box.appendChild(Object.assign(el('div',null,'No finished count yet.'),{style:'color:var(--muted);font-size:13px;margin:10px 4px'}));}
   var cd=el('div','card'); cd.style.cssText='padding:0;overflow:hidden;margin-top:10px'; L.forEach(function(p,i){
     var b=el('button'); b.type='button'; b.style.cssText='display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0;'+(i?'border-top:1px solid var(--line);':'')+'background:transparent;padding:13px 14px;font:inherit;color:inherit;cursor:pointer;min-height:58px';
-    var mid=el('div'); mid.style.flex='1'; mid.appendChild(Object.assign(el('b',null,dmyShort(p.date)),{style:'display:block;font-size:15px'})); mid.appendChild(Object.assign(el('small',null,p.under.length+' under-counted · '+p.none.length+' not counted'),{style:'color:var(--muted)'})); b.appendChild(mid);
+    var mid=el('div'); mid.style.flex='1'; mid.appendChild(Object.assign(el('b',null,dmyShort(p.date)),{style:'display:block;font-size:15px'})); mid.appendChild(Object.assign(el('small',null,p.under.length+' under-counted · '+p.none.length+' not counted'+(p.ap?' · used as stock':'')),{style:'color:var(--muted)'})); b.appendChild(mid);
     b.appendChild(Object.assign(el('span',null,p.pct+'%'),{style:'font-weight:800;color:#0b6b5c'})); b.appendChild(Object.assign(el('span',null,'›'),{style:'color:#8a9a96;font-size:20px'})); b.addEventListener('click',function(){modGo('counting','h'+p.t);}); cd.appendChild(b);}); if(L.length)box.appendChild(cd);
   var bk=mkBtn('‹ Counting','ghost',function(){modGo('counting');}); bk.style.cssText='width:100%;margin-top:12px'; box.appendChild(bk);
 }
@@ -16960,7 +17009,7 @@ var CN_MH=['Stock code','Stock name','Should be','Counted','±','Wastage','Match
 function cnMatchRowData(x){return [x.c,x.n,cnFmt(x.e),cnFmt(x.q),(x.d>0?'+':'')+cnFmt(x.d),x.w,x.m,''];}
 function cnMatchPdf(c,r,sn){
   var R=cnMatchRows(c,r,sn);
-  printDoc('Matching '+dmyShort(sn.date),'<p>'+esc(dmyShort(sn.date))+' · '+R.length+' lines where the count is different from stock. Stock numbers were not changed. Write notes in the Comment column.</p>'+(R.length?tbl(CN_MH,R.map(cnMatchRowData),[2,3,4]):'<p>Every counted wine matches stock.</p>'),'Matching '+sn.date);
+  printDoc('Matching '+dmyShort(sn.date),'<p>'+esc(dmyShort(sn.date))+' · '+R.length+' lines where the count is different from stock. '+cnTx(sn)+' Write notes in the Comment column.</p>'+(R.length?tbl(CN_MH,R.map(cnMatchRowData),[2,3,4]):'<p>Every counted wine matches stock.</p>'),'Matching '+sn.date);
 }
 function cnMatchXlsx(c,r,sn){
   var R=cnMatchRows(c,r,sn); if(!R.length){toast('Every counted wine matches stock. Nothing to export.'); return;}
