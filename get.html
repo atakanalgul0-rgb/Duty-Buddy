@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
+<title>Duty Buddy file</title>
+<style>*{box-sizing:border-box}body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px 16px;background:#F3F6F5;color:#14201F;font:16px/1.5 system-ui,sans-serif}main{width:100%;max-width:420px;background:#fff;border-radius:22px;padding:26px 22px}
+.l{font-weight:800;font-size:20px;letter-spacing:-.6px;color:#0B3B33}.l span{color:#0B8F6A}h1{font-size:20px;line-height:1.3;margin:18px 0 4px;overflow-wrap:anywhere}p{margin:0 0 16px;color:#53615E;font-size:14.5px}
+button{width:100%;min-height:52px;border:0;border-radius:16px;background:#0B6B5C;color:#fff;font:700 17px system-ui,sans-serif;margin-top:4px}textarea{width:100%;height:110px;border:1px solid #C9D3D1;border-radius:14px;padding:10px;font:13px monospace;margin-bottom:10px}[hidden]{display:none}
+@media(prefers-color-scheme:dark){body{background:#0F1716;color:#E8F0EE}main{background:#1A2523}.l{color:#E8F0EE}.l span{color:#2BC4A0}p{color:#A9B8B4}textarea{background:#0F1716;color:#E8F0EE;border-color:#3A4946}}</style></head>
+<body><main><div class="l">duty<span>buddy</span></div><h1 id="h">Opening the file…</h1><p id="p"></p><div id="box" hidden><textarea id="t" aria-label="Paste the link here" placeholder="Paste the whole link here"></textarea></div><button id="b" type="button" hidden>Download</button></main>
+<script>
+// The file is inside the part of the link after #. Browsers never send that part to a server.
+var $=function(i){return document.getElementById(i)}, T={pdf:'application/pdf',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',csv:'text/csv',zip:'application/zip',json:'application/json',txt:'text/plain'};
+function crc(b){var c=-1;for(var i=0;i<b.length;i++){c^=b[i];for(var k=0;k<8;k++)c=c&1?(c>>>1)^0xEDB88320:c>>>1}return ((c^-1)>>>0).toString(16)}
+function ask(h,p){$('h').textContent=h;$('p').textContent=p;$('box').hidden=false;$('b').hidden=false;$('b').textContent='Open file';$('b').onclick=function(){var v=$('t').value,i=v.indexOf('#');open1(i<0?v:v.slice(i+1))}}
+async function open1(s){
+  try{
+    var q={};s.replace(/\s+/g,'').split('&').forEach(function(x){var i=x.indexOf('=');q[x.slice(0,i)]=x.slice(i+1)});
+    if(!q.d)return ask('No file in this link','Copy the link again in Duty Buddy and paste it here.');
+    var r=atob(q.d.replace(/-/g,'+').replace(/_/g,'/')),u=new Uint8Array(r.length);for(var i=0;i<r.length;i++)u[i]=r.charCodeAt(i);
+    if(q.z==='1')u=new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+    if(crc(u)!==q.c)throw 0;
+    var n=decodeURIComponent(q.n||'file').replace(/[\\\/:*?"<>|]/g,' '),m=T[(n.split('.').pop()||'').toLowerCase()];if(!m)throw 0;
+    var url=URL.createObjectURL(new Blob([u],{type:m}));
+    $('box').hidden=true;$('h').textContent=n;$('p').textContent='Ready, '+Math.max(1,Math.round(u.length/1024))+' KB. Tap Download, then look in the Downloads folder of your phone.';$('b').hidden=false;$('b').textContent='Download';
+    $('b').onclick=function(){var a=document.createElement('a');a.href=url;a.download=n;document.body.appendChild(a);a.click();a.remove()};
+  }catch(e){ask('The link is not complete','Part of the link was cut off. Copy it again in Duty Buddy and paste it in this box.')}
+}
+open1(location.hash.slice(1));
+</script></body></html>
