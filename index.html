@@ -6983,7 +6983,7 @@ try{setTimeout(function(){snapNow('Opened the app');},6000); document.addEventLi
   document.addEventListener('click',function(e){if(Date.now()<swallow){e.stopPropagation(); e.preventDefault();}},true);
   document.addEventListener('contextmenu',function(e){if(e.target&&e.target.closest&&!e.target.closest('input,textarea,[contenteditable],.msgs,.msg')){if(Date.now()<swallow+600)e.preventDefault();}});
 })();
-var APPVER='Sidekick 196'; try{themeApply();}catch(e){}
+var APPVER='Sidekick 197'; try{themeApply();}catch(e){}
 var KEYNAME='dutybuddy.apikey'+RSTX, inClaude=false;
 function storedKey(){try{return localStorage.getItem(KEYNAME)||'';}catch(e){return '';}}
 function keyOn(){try{return localStorage.getItem('dutybuddy.keyoff'+RSTX)!=='1';}catch(e){return true;}}
@@ -13340,13 +13340,14 @@ function pbImport(def){
 }
 /* ---- James / Sofia / Elena: costs page ---- */
 function cxMod(who,title,list){
-  MODS[who+'costs']={who:who,title:title,render:function(id,sub,box){
+  var CXKEY=list.toLowerCase()+'costs'; /* barcosts, winecosts, floorcosts: the names the profile tiles and routes use */
+  MODS[CXKEY]={who:who,title:title,render:function(id,sub,box){
     if(who==='sofia'){var cs=el('div','card'); cs.appendChild(el('h3',null,title)); cs.appendChild(el('p',null,'Coming soon.')); box.appendChild(cs); return;}
     var c=S.chats[id], arr=cxList(c);
     if(sub==='edit'&&PBV.cx){var x=PBV.cx, ec=el('div','card'); ec.appendChild(el('h3',null,x.n)); ec.appendChild(el('p',null,'Price from the '+list+' list. Say how much of it one sale uses, or leave empty for one whole unit.'));
       fld(ec,'Quantity per sale',x.q,function(v){var n=parseFloat(String(v).replace(',','.')); x.q=n>0?n:'';},{inputMode:'decimal'}); fld(ec,'Unit (ml, cl, g, kg, l, pc) – empty = whole unit',x.u,function(v){x.u=v.trim();});
-      var bb=el('div','btns'); bb.appendChild(mkBtn('Save','',function(){var it=pbLink(x); var v=it?pbCost(it,x.q,x.u,1):null; if(v==null&&it){toast('That unit does not fit '+it.unit+'. Use '+(pbU(it.unit).k==='v'?'ml or cl':pbU(it.unit).k==='w'?'g or kg':'pc')+'.'); return;} x.cost=''; var o=arr.filter(function(y){return y.id===x.id;})[0]; if(o){o.q=x.q; o.u=x.u; if(v!=null){cbMark(o,r2(v));}} save(); PBV.cx=null; modGo(who+'costs');}));
-      bb.appendChild(mkBtn('Remove','ghost',function(){c.cx=arr.filter(function(y){return y.id!==x.id;}); save(); PBV.cx=null; modGo(who+'costs');})); bb.appendChild(mkBtn('Cancel','ghost',function(){PBV.cx=null; modGo(who+'costs');})); ec.appendChild(bb); box.appendChild(ec); return;}
+      var bb=el('div','btns'); bb.appendChild(mkBtn('Save','',function(){var it=pbLink(x); var v=it?pbCost(it,x.q,x.u,1):null; if(v==null&&it){toast('That unit does not fit '+it.unit+'. Use '+(pbU(it.unit).k==='v'?'ml or cl':pbU(it.unit).k==='w'?'g or kg':'pc')+'.'); return;} x.cost=''; var o=arr.filter(function(y){return y.id===x.id;})[0]; if(o){o.q=x.q; o.u=x.u; if(v!=null){cbMark(o,r2(v));}} save(); PBV.cx=null; modGo(CXKEY);}));
+      bb.appendChild(mkBtn('Remove','ghost',function(){c.cx=arr.filter(function(y){return y.id!==x.id;}); save(); PBV.cx=null; modGo(CXKEY);})); bb.appendChild(mkBtn('Cancel','ghost',function(){PBV.cx=null; modGo(CXKEY);})); ec.appendChild(bb); box.appendChild(ec); return;}
     var hd=el('div','card'); hd.appendChild(el('h3',null,title)); hd.appendChild(el('p',null,'Costs come from Omar’s '+list+' price list. Type “update '+(who==='james'?'bar':who==='elena'?'floor':'wine')+' costs” to me, or “@all update the price” in the team group, and every cost refreshes with ▲ ▼.'));
     var b=el('div','btns'); b.appendChild(mkBtn('+ Add item','',function(){pbPicker(list,'Add from the '+list+' list',function(it){if(arr.some(function(y){return y.pid===it.id;})){toast('Already on the page.');return;} var o={id:uid(),n:it.name,pid:it.id,code:it.code||'',q:'',u:'',cost:'',cd:'',cdiff:0}; var v=pbCost(it,1,'',1); if(v!=null){o.cost=r2(v); o.cd='new'; o.cts=Date.now();} arr.push(o); save(); renderMod();});}));
     b.appendChild(mkBtn('Update costs now','ghost',function(){var r=costRefresh(id); toast(r.total?'Updated. \u25B2 '+r.u+' \u25BC '+r.d+' same '+r.n:'Nothing to update yet.'); renderMod();})); hd.appendChild(b); box.appendChild(hd);
@@ -13354,7 +13355,7 @@ function cxMod(who,title,list){
     var lc=el('div','card'); lc.appendChild(el('h4',null,arr.length+' items')); arr.forEach(function(x){var r=el('button'); r.type='button'; r.style.cssText='display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:10px 0;color:inherit;font:inherit;cursor:pointer;min-height:54px';
       var tx=el('div'); tx.style.cssText='flex:1;min-width:0'; tx.appendChild(Object.assign(el('div',null,x.n),{style:'font-weight:600;font-size:15.5px'})); tx.appendChild(Object.assign(el('div',null,(x.q?x.q+' '+(x.u||'unit')+' per sale':'whole unit')+(x.prevCost!==''&&x.prevCost!=null&&x.cd&&x.cd!=='new'?' \u00B7 was '+fm2(x.prevCost):'')),{style:'font-size:12px;color:var(--muted)'})); r.appendChild(tx);
       var rt=el('div'); rt.style.cssText='flex:none;text-align:right'; rt.appendChild(Object.assign(el('b',null,x.cost===''?'no price':'AED '+fm2(x.cost)),{style:'display:block'})); var bd=cbBadge(x); if(bd){bd.style.marginTop='2px'; rt.appendChild(bd);} r.appendChild(rt);
-      r.addEventListener('click',function(){PBV.cx={id:x.id,n:x.n,pid:x.pid,code:x.code,q:x.q,u:x.u}; modGo(who+'costs','edit');}); lc.appendChild(r);}); box.appendChild(lc);
+      r.addEventListener('click',function(){PBV.cx={id:x.id,n:x.n,pid:x.pid,code:x.code,q:x.q,u:x.u}; modGo(CXKEY,'edit');}); lc.appendChild(r);}); box.appendChild(lc);
   }};
 }
 cxMod('james','Bar costs','Bar'); cxMod('sofia','Wine costs','Wine'); cxMod('elena','Floor costs','Floor');
