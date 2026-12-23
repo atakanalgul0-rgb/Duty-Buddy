@@ -84,5 +84,11 @@ with sync_playwright() as p:
     assert json.loads(DB['chats']['sofia']['data']['json'])['inv'][1]['qty']!=999
     assert C.evaluate("window.__T.getS().chats.sofia.inv[1].qty")!=999,'member kept local change'
     PROFILE.update({'role':'owner','can_edit':True})
+    # rule 57: Refresh data really asks the cloud, and waiting for approval never blocks a later sync
+    A.evaluate("window.__T.cloudSync(true)"); A.wait_for_timeout(1500); B.evaluate("window.__T.cloudSync(true)"); B.wait_for_timeout(1500)
+    PROFILE['approved']=False; B.evaluate("window.__T.cloudSync(true)"); B.wait_for_timeout(1200); PROFILE['approved']=True
+    A.evaluate("(function(){var c=window.__T.getS().chats.sofia; c.inv[2].qty=77; window.__T.save();})()"); A.wait_for_timeout(500); A.evaluate("window.__T.cloudSync(true)"); A.wait_for_timeout(1500)
+    B.evaluate("document.getElementById('refreshBtn').click()"); B.wait_for_timeout(2500)
+    assert B.evaluate("window.__T.getS().chats.sofia.inv[2].qty")==77,'Refresh data did not get the newest cloud data'
     assert not errs,errs
     print('cloud sync OK',n0)
