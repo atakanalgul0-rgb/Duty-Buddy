@@ -3,40 +3,15 @@
 <head>
 <meta charset="utf-8">
 <style id="dbSplashCss">
-#dbSplash{position:fixed;inset:0;z-index:99999;pointer-events:all;overflow:hidden;font-family:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',sans-serif;background:radial-gradient(120% 80% at 50% 38%,#17766B 0%,#0E4F4B 45%,#072F2D 100%);transition:transform .8s cubic-bezier(.7,0,.2,1)}
-#dbSplash.go{transform:translateY(-101%)}
-#dbSplash .mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding-bottom:6vh;transition:opacity .3s ease}
-#dbSplash.go .mid{opacity:0}
-#dbSplash .gw{position:relative;display:flex;justify-content:center}
-#dbSplash .halo{position:absolute;left:50%;top:42%;width:320px;height:320px;margin:-160px 0 0 -160px;border-radius:50%;background:radial-gradient(circle,rgba(242,178,62,.30),rgba(242,178,62,0) 66%);animation:dbHalo 2.4s ease-in-out infinite}
-#dbSplash svg.gl{position:relative;width:128px;height:185px;overflow:visible;animation:dbRise .6s cubic-bezier(.2,.9,.3,1) both}
-#dbSplash .wine{animation:dbFill 1.5s .5s cubic-bezier(.4,.1,.2,1) both}
-#dbSplash .wave{animation:dbWave 1.1s linear infinite}
-#dbSplash .bub{fill:rgba(255,255,255,.65);opacity:0;animation:dbBub 1.6s ease-in infinite}
-#dbSplash .str{transform-box:fill-box;transform-origin:50% 0;animation:dbStr 1.7s .45s ease-in-out both}
-#dbSplash .ring{position:absolute;left:50%;top:38%;width:80px;height:80px;margin:-40px 0 0 -40px;border-radius:50%;border:1.5px solid #F2B23E;opacity:0;animation:dbRing 1.1s 1.95s ease-out both}
-#dbSplash .wm{position:relative;font-size:36px;font-weight:700;letter-spacing:.5px;color:#fff;display:flex}
-#dbSplash .wm b{font-weight:700;color:#F2B23E;display:flex}
-#dbSplash .wm span{opacity:0;display:inline-block;animation:dbFade .5s both}
-#dbSplash .sub{position:relative;margin-top:-6px;font-size:10.5px;letter-spacing:4px;text-transform:uppercase;color:rgba(255,255,255,.62);animation:dbFade .7s 2.05s both}
-#dbSplash .gr{position:relative;font-size:14.5px;color:rgba(255,255,255,.85);animation:dbFade .7s 2.3s both}
-#dbSplash .ln{position:relative;width:120px;height:2px;border-radius:2px;background:rgba(255,255,255,.14);overflow:hidden;margin-top:6px}
-#dbSplash .ln i{position:absolute;inset:0;background:#F2B23E;transform-origin:0 50%;animation:dbBar 2.9s .1s cubic-bezier(.4,.1,.2,1) both}
-#dbSplash.q .bub,#dbSplash.q .wine,#dbSplash.q .str,#dbSplash.q .ring,#dbSplash.q .ln i{animation:none}#dbSplash.q .str{opacity:0}
-#dbSplash.q .wm span,#dbSplash.q .sub,#dbSplash.q .gr{animation:none;opacity:1}#dbSplash.q .sub{opacity:1}
-#dbSplash.q svg.gl{animation:none}
-#dbFly{position:fixed;z-index:100000;pointer-events:none;transform-origin:0 0}
-#dbFly *{animation:none!important}#dbFly .str{display:none}
-@keyframes dbRise{from{opacity:0;transform:translateY(18px) scale(.94)}to{opacity:1;transform:none}}
-@keyframes dbFill{from{transform:translateY(100px)}to{transform:translateY(0)}}
-@keyframes dbWave{from{transform:translateX(0)}to{transform:translateX(-40px)}}
-@keyframes dbBub{0%{opacity:0;transform:translateY(0)}20%{opacity:.8}100%{opacity:0;transform:translateY(-50px)}}
-@keyframes dbStr{0%{opacity:1;transform:scaleY(0)}18%{opacity:1;transform:scaleY(1)}82%{opacity:1;transform:scaleY(1)}100%{opacity:0;transform:scaleY(1)}}
-@keyframes dbRing{0%{opacity:.6;transform:scale(1)}100%{opacity:0;transform:scale(3.4)}}
-@keyframes dbBar{from{transform:scaleX(0)}to{transform:scaleX(1)}}
-@keyframes dbFade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-@keyframes dbHalo{0%,100%{transform:scale(.94);opacity:.75}50%{transform:scale(1.06);opacity:1}}
-@media (prefers-reduced-motion:reduce){#dbSplash *{animation-duration:.01s!important;animation-delay:0s!important}#dbSplash{transition-duration:.2s}}
+html{background:#0D4D47!important}
+#dbSplash{position:fixed;inset:0;z-index:99999;pointer-events:all;overflow:hidden;background:#0D4D47;opacity:1;transition:opacity .5s ease,background-color 1.2s ease;-webkit-tap-highlight-color:transparent}
+#dbSplash.q,#dbSplash.end{background:#0A5A56}
+#dbSplash.go{opacity:0}
+#dbSplash video,#dbSplash img{position:absolute;display:block;max-width:none;margin:0;padding:0;border:0;pointer-events:none;-webkit-user-select:none;user-select:none}
+#dbSplash video::-webkit-media-controls,#dbSplash video::-webkit-media-controls-start-playback-button{display:none!important;-webkit-appearance:none}
+#dbSplash img{opacity:0;transition:opacity .25s ease}
+#dbSplash.still img{opacity:1}
+#dbSplash.still video{visibility:hidden}
 </style>
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0E4F4B">
@@ -174,22 +149,41 @@ button.rsrow{cursor:pointer}
 <style id="fix155">#chatView .who{min-width:0;max-width:100%;overflow:hidden}#chatView .who #chatSub{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pv>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}</style>
 </head>
 <body>
-<div id="dbSplash" aria-hidden="true"><div class="mid"><div class="gw"><div class="halo"></div><div class="ring"></div>
-<svg class="gl" viewBox="0 0 104 150" fill="none"><defs><clipPath id="dbBowl"><path d="M14 8h76c2 36-6 70-38 76C20 78 12 44 14 8z"/></clipPath><linearGradient id="dbWn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C2415A"/><stop offset="1" stop-color="#6E1230"/></linearGradient></defs>
-<path class="str" d="M52 -34V40" stroke="#C2415A" stroke-width="3" stroke-linecap="round"/><g clip-path="url(#dbBowl)"><g class="wine"><g class="wave"><path d="M-40 30q10-8 20 0t20 0t20 0t20 0t20 0t20 0t20 0t20 0v90h-160z" fill="url(#dbWn)"/></g></g>
-<circle class="bub" cx="44" cy="76" r="2.2" style="animation-delay:.9s"/><circle class="bub" cx="60" cy="72" r="1.8" style="animation-delay:1.25s"/><circle class="bub" cx="52" cy="78" r="1.4" style="animation-delay:1.6s"/></g>
-<path d="M14 8h76c2 36-6 70-38 76C20 78 12 44 14 8z" stroke="rgba(255,255,255,.9)" stroke-width="2.4" stroke-linejoin="round"/><path d="M24 16c-1 22 3 42 12 54" stroke="rgba(255,255,255,.35)" stroke-width="2.4" stroke-linecap="round"/>
-<path d="M52 84v46" stroke="rgba(255,255,255,.9)" stroke-width="2.6" stroke-linecap="round"/><path d="M30 138q22-10 44 0" stroke="rgba(255,255,255,.9)" stroke-width="2.6" stroke-linecap="round"/></svg></div>
-<div class="wm" id="dbWm"></div><div class="sub">Ling Ling · Atlantis The Royal</div><div class="gr" id="dbGr">Good evening</div><div class="ln"><i></i></div></div></div>
-<script>(function(){var d=document.getElementById('dbSplash'),t0=Date.now(),done=false,quick=false;
-try{var h=new Date().getHours(),g=document.getElementById('dbGr');if(g)g.textContent=h<12?'Good morning':h<18?'Good afternoon':'Good evening';
-var wm=document.getElementById('dbWm'),b=document.createElement('b');'duty'.split('').forEach(function(c,i){var s=document.createElement('span');s.textContent=c;s.style.animationDelay=(1.6+i*.05)+'s';wm.appendChild(s);});'buddy'.split('').forEach(function(c,i){var s=document.createElement('span');s.textContent=c;s.style.animationDelay=(1.8+i*.05)+'s';b.appendChild(s);});wm.appendChild(b);
-var last=+localStorage.getItem('dutybuddy.splashT')||0;if(Date.now()-last<6*3600*1000){quick=true;d.classList.add('q');wm.querySelectorAll('span').forEach(function(s){s.style.animationDelay='0s';});}localStorage.setItem('dutybuddy.splashT',String(Date.now()));}catch(e){}
-function fly(){try{var g=d.querySelector('svg.gl'),tg=document.getElementById('dotSlot');if(!g||!tg)return;var r=g.getBoundingClientRect(),tr=tg.getBoundingClientRect();if(!tr.width)return;var f=document.createElement('div');f.id='dbFly';f.style.cssText='left:'+r.left+'px;top:'+r.top+'px;width:'+r.width+'px;height:'+r.height+'px;transition:transform .8s cubic-bezier(.7,0,.2,1),opacity .25s ease .6s';var c=g.cloneNode(true);c.style.cssText='width:100%;height:100%;overflow:visible';f.appendChild(c);document.body.appendChild(f);g.style.opacity='0';
-var sc=Math.max(.06,tr.width/r.width*1.6),dx=tr.left+tr.width/2-r.left-r.width*sc/2,dy=tr.top+tr.height/2-r.top-r.height*sc/2;requestAnimationFrame(function(){requestAnimationFrame(function(){f.style.transform='translate('+dx+'px,'+dy+'px) scale('+sc+')';setTimeout(function(){f.style.opacity='0';},650);});});setTimeout(function(){if(f.parentNode)f.parentNode.removeChild(f);},1100);}catch(e){}}
-function out(){if(done)return;done=true;fly();d.classList.add('go');setTimeout(function(){if(d.parentNode)d.parentNode.removeChild(d);document.documentElement.style.background='var(--outer)';var c=document.getElementById('dbSplashCss');if(c&&c.parentNode)c.parentNode.removeChild(c);},1000);}
-function ready(){var w=Math.max(0,(quick?900:3100)-(Date.now()-t0));setTimeout(out,w);}
-if(document.readyState==='complete')ready();else window.addEventListener('load',ready);setTimeout(out,6000);})();</script>
+<div id="dbSplash" aria-hidden="true"><img id="dbLogo" src="opening-logo.png" alt="" decoding="async"></div>
+<script>(function(){
+/* Opening film (rule 31): full film on the first open in 6 hours, later only the still db logo for about 1 s.
+   The film and the still are the same 720 x 1560 frame, placed by fit() so the whole logo always stays on screen. */
+var d=document.getElementById('dbSplash'),lg=document.getElementById('dbLogo'),v=null,t0=Date.now(),done=false,quick=false,loaded=false,ended=false,started=false;
+var FW=720,FH=1560,LX=106,LY=580,LW=506,LH=398;
+try{var last=+localStorage.getItem('dutybuddy.splashT')||0;quick=Date.now()-last<6*3600*1000;localStorage.setItem('dutybuddy.splashT',String(Date.now()));}catch(e){}
+try{if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)quick=true;}catch(e){}
+function fit(){var w=window.innerWidth||document.documentElement.clientWidth||390,h=window.innerHeight||document.documentElement.clientHeight||844;
+  var k=Math.max(w/FW,h/FH);k=Math.min(k,w*.86/LW,h*.62/LH);
+  var W=FW*k,H=FH*k,l=(w-W)/2,t=(h-H)/2,cs='width:'+W+'px;height:'+H+'px;left:'+l+'px;top:'+t+'px';
+  lg.style.cssText=cs;if(v)v.style.cssText=cs;}
+var stillAt=0;function still(){if(!stillAt)stillAt=Date.now();d.classList.add('still');}
+function out(){if(done)return;done=true;d.classList.add('go');try{if(v)v.pause();}catch(e){}
+  setTimeout(function(){if(d.parentNode)d.parentNode.removeChild(d);if(v){try{v.removeAttribute('src');v.load();}catch(e){}}document.documentElement.style.background='var(--outer)';var c=document.getElementById('dbSplashCss');if(c&&c.parentNode)c.parentNode.removeChild(c);window.removeEventListener('resize',fit);},520);}
+function check(){if(done||!loaded)return;var el=Date.now()-t0;
+  if(quick){setTimeout(out,Math.max(0,1000-el));return;}
+  if(ended)out();else if(!started&&stillAt)setTimeout(out,Math.max(0,stillAt+1000-Date.now()));}
+if(quick){d.classList.add('q');still();}
+else{v=document.createElement('video');v.muted=true;v.defaultMuted=true;v.playsInline=true;v.autoplay=true;v.preload='auto';
+  ['muted','playsinline','webkit-playsinline','autoplay','disablepictureinpicture','disableremoteplayback'].forEach(function(a){v.setAttribute(a,'');});
+  v.setAttribute('x5-playsinline','');v.setAttribute('aria-hidden','true');v.controls=false;
+  v.addEventListener('playing',function(){if(!d.classList.contains('still'))started=true;});
+  v.addEventListener('timeupdate',function(){if(v.currentTime>3.4)d.classList.add('end');});
+  v.addEventListener('ended',function(){ended=true;d.classList.add('end');check();});
+  v.addEventListener('error',function(){if(!started){still();check();}});
+  v.src='opening.mp4';d.insertBefore(v,lg);
+  try{var pp=v.play();if(pp&&pp.catch)pp.catch(function(){if(!started){still();check();}});}catch(e){still();}
+  setTimeout(function(){if(!started&&!done){still();try{v.pause();}catch(e){}check();}},1000);}
+fit();window.addEventListener('resize',fit);
+d.addEventListener('pointerdown',out);d.addEventListener('touchstart',out,{passive:true});d.addEventListener('click',out);
+if(document.readyState==='complete'){loaded=true;check();}else window.addEventListener('load',function(){loaded=true;check();});
+setTimeout(out,6000);
+window.__dbSplashState=function(){return{quick:quick,started:started,ended:ended,still:d.classList.contains('still'),done:done};};
+})();</script>
 <title>Duty Buddy</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"></noscript>
@@ -6983,7 +6977,7 @@ try{setTimeout(function(){snapNow('Opened the app');},6000); document.addEventLi
   document.addEventListener('click',function(e){if(Date.now()<swallow){e.stopPropagation(); e.preventDefault();}},true);
   document.addEventListener('contextmenu',function(e){if(e.target&&e.target.closest&&!e.target.closest('input,textarea,[contenteditable],.msgs,.msg')){if(Date.now()<swallow+600)e.preventDefault();}});
 })();
-var APPVER='Sidekick 197'; try{themeApply();}catch(e){}
+var APPVER='Sidekick 198'; try{themeApply();}catch(e){}
 var KEYNAME='dutybuddy.apikey'+RSTX, inClaude=false;
 function storedKey(){try{return localStorage.getItem(KEYNAME)||'';}catch(e){return '';}}
 function keyOn(){try{return localStorage.getItem('dutybuddy.keyoff'+RSTX)!=='1';}catch(e){return true;}}
