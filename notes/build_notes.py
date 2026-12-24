@@ -40,6 +40,8 @@ lines=[('Duty Buddy notes',True),(f'Last updated: {UPDATED}',False),('',False),
 ('Staff and access: who sees and changes what; hiring every position of the tree.',False),
 ('Hire titles: every position of the management tree, to become hire titles with job descriptions.',False),
 ('Worked example: live formulas for the Negroni batch and the sangria case (change the blue cells).',False),
+('Team app ideas: everything from your voice note of 23 December (approvals, messages, checklists, shifts, people).',False),
+('Own network: the network inside a small coffee shop, what to buy and what works without internet.',False),
 ('Waiting for you: files and numbers I need from you.',False),
 ('Open questions: small decisions that change how it is built.',False),
 ('Done log: what was finished and when.',False),
@@ -185,8 +187,111 @@ put('A33','Variance (bottles)',bold=True); put('B33','=B32-B28',fmt='+0.0;-0.0;0
 put('F33','0 means the count matches the book')
 we.sheet_view.showGridLines=False
 
+# ---------------- Team app ideas (voice note of the owner, 23 Dec 2026)
+I=[
+('Mechanism','The app has its own mechanism: departments (wine, bar, floor, kitchen, finance, purchasing, reception, events, staff). Every department has its jobs and approvals.','Built first, in Excel: Duty_Buddy_Mechanism.xlsx','Decided',1),
+('Mechanism','Work spreads by itself by who is hired. Only a GM: everything is with the GM. A Sommelier joins: all wine work moves to the Sommelier. A Head Sommelier joins: checking and approving moves to the Head Sommelier.','Works live in the Excel (Team setup, Yes / No)','Decided',1),
+('Mechanism','Small places miss some levels. No Restaurant Manager: the Assistant Restaurant Manager approves, and the other way round. No Captain: some work goes to the manager, some stays with the Head Waiter.','Tested in the Excel with 9 different teams','Decided',1),
+('Mechanism','One level up, one level down: the person one step above gives the permission.','','Decided',1),
+('Mechanism','When you hire, the app shows the suggested duties and approvals of that title. You can accept them or choose your own. You can also choose who decides.','','Decided',2),
+('Mechanism','Big readable tree of all positions, to zoom or print as A2 / A1.','Duty_Buddy_Org_Chart_A1.pdf','Decided',1),
+('People and login','Today the managers in the app are placeholders. Later every person has his own profile with his title: 4 sommeliers, 8 or 10 head waiters, 2 restaurant managers.','Needs the cloud accounts','Decided',2),
+('People and login','One main device in the restaurant works as admin (Windows, Mac, Android or Huawei tablet). The owner or the GM hires there: choose the title, write the real name as in the passport, company email or phone.','','Decided',2),
+('People and login','Only that email or phone can enter. A code is sent and confirms the person.','The app already has sign-in with a code to the email','Decided',2),
+('People and login','The person fills his own profile like in WhatsApp and may use a short name. The real name stays for the company.','','Decided',2),
+('People and login','Two people with the same title have the same duties, but share the work and the approvals. One approval topic has only one approver, even on his day off (he can do it from the phone).','','Decided',2),
+('Messages','People write to each other directly in the app: WhatsApp and company email in one place, because nobody has time to sit at the office computer.','Second step after the mechanism','Decided',2),
+('Messages','Who can write to whom depends on the title. A sommelier writes to waiters, captains, bartenders, up to the Restaurant Manager.','','Decided',2),
+('Messages','Messages to the GM are limited: only what the title allows (for example an order list when the Head Sommelier is off). If the GM writes first, the person can answer.','','Decided',2),
+('Messages','Team meeting has the whole staff.','','Decided',2),
+('Approvals','A sommelier writes sold and received wines. The Head Sommelier first sees the report, then approves.','','Decided',3),
+('Approvals','Order list by message: the sommelier writes the missing wines, the Head Sommelier removes, adds, changes amounts and approves.','','Decided',3),
+('Approvals','Next to every amount a small price, and the total at the bottom, like a shopping basket.','Cost only for people who may see cost','Decided',3),
+('Approvals','Then the order goes to the GM, and after the GM to Finance. The GM can change lines and write a note.','Order of steps: question 1 in the mechanism file','Decided',3),
+('Approvals','Two buttons for the approver: look and change, or approve at once (it was already talked about).','','Decided',3),
+('Approvals','The sender sees the state: Waiting, Being looked at, Approved. It stays yellow until it is approved, and the chat goes on as normal.','','Decided',3),
+('Approvals','New chip "Approvals" on the first page, next to All, Unread and Reservations. Inside: Pending and Approved, and a search by the name of the person, because approvals get lost between messages.','I add: Sent back / Rejected','Decided',3),
+('Approvals','Normal messages need no approval. Always with approval: buying, shift changes, changes of working hours.','','Decided',3),
+('Checklists','Daily, weekly and per shift checklists: opening, closing, and things used every day that are not in the stock (napkins, toothpicks, sugar, ketchup, mayonnaise).','','Decided',4),
+('Checklists','The Captain gives the tasks. Under every task there is a search box for names.','','Decided',4),
+('Checklists','Only people on shift at the hour of that task are shown. Somebody who is off, or who comes only for closing, cannot be put on an opening task. Same rule for kitchen, bar and everybody.','Needs shift times and opening / closing hours','Decided',4),
+('Checklists','The Restaurant Manager or the Assistant prepares and controls the checklists.','','Decided',4),
+('Checklists','A Captain can suggest to add, remove or rewrite a task (example: put the chairs on the tables after cleaning). It goes to the Restaurant Manager or the Assistant for approval.','','Decided',4),
+('Shifts and hours','The Captain or Head Waiter makes the shift plan; the Restaurant Manager gets a message at once: check or approve.','','Decided',4),
+('Shifts and hours','Clock-in and clock-out in the app, only on the Wi-Fi of the restaurant.','See the new rows on clocking in below','Decided',5),
+('Shifts and hours','Coming late with permission: the manager asks "bring this on your way", the person writes "I start 1 hour late, ok?", the manager approves in the chat with one tap.','','Decided',4),
+('Shifts and hours','If that was forgotten: the manager corrects the clock-in (5 pm to 4 pm). A bubble asks for the reason. The GM approves it.','','Decided',5),
+('Shifts and hours','These corrections come as one list per day (evening or next morning), names under each other. Tap a name: how many hours, sick, did not come, and the reason.','','Decided',5),
+('Shifts and hours','The staff member approves the correction: you first said yes, then took it back.','My advice: he sees it but does not approve (question 3 in the mechanism file)','Open',5),
+('Shifts and hours','After the GM approves the hours, Finance prepares the payment.','','Decided',5),
+('Finance and staff file','Finance has a staff file like our stock list: name, phone, email, salary, payments and the official numbers, different in every country.','Private data: only Finance and HR, only after the server is safe','Later',5),
+('Own network','The restaurant has its own network; the app works inside it, for messages now and for the POS later.','Details: sheet Own network','Decided',6),
+('People and login','Staff can enter only by invitation. The owner, the GM or the Restaurant Manager invites with the person\'s company email.','23 Dec, 15:04','Decided',2),
+('People and login','Only a company email is accepted as the login name. A private email or phone alone cannot enter.','','Decided',2),
+('People and login','After the company email the person gives a private phone or private email. The sign-in code goes there, and it is also the way back in if the account is lost.','My advice: the inviter writes this private contact in the invitation. If a stranger could type his own phone after somebody\'s company email, he would receive the code','Decided',2),
+('People and login','Two steps: 1) invited, 2) after the code the person still waits for an approval before he sees anything. While waiting he sees only his name, title and "Waiting for approval".','Approver: the person one level up in the mechanism. My advice: not the same person who invited, if there is somebody else','Decided',2),
+('People and login','The code by email costs almost nothing. A text message to a UAE phone costs about 0.10 to 0.12 US dollars each. Private email is therefore the default, phone is the second choice.','Price list checked November 2026: textbee.dev/sms-pricing/twilio','Decided',2),
+('Company email','The app helps the owner to open company email: choose the domain name, open the mailboxes, one mailbox for every new person at hiring. The recovery contact is the private email or phone.','Needs a domain name of the restaurant (paid per year)','Decided',2),
+('Company email','Prices per person a month, one-year commitment, before VAT: Zoho Mail Lite AED 3.65 (mail only), Zoho Workplace AED 10.95 (mail, documents, sheets, meetings), Google Workspace Starter 7 dollars = AED 26 (Gmail, Docs, Sheets, Meet), Microsoft 365 Business Basic 7 dollars = AED 26 (Outlook, Word, Excel, Teams).','Full comparison: doc "Company email for a restaurant" (claude.ai/artifact/VKNR5EQULLUtizqCEn55FK), 23 Dec 2026','Research',2),
+('Company email','Domain name: .ae AED 125 the first year, then AED 145 a year; .com AED 55, then AED 69. For the whole restaurant, not per person.','AEserver, December 2026','Research',2),
+('Company email','Only managers get a paid mailbox. Staff get a company login name made by the app, without a mailbox, because their code goes to the private email or phone. 5 managers: about AED 657 (Zoho) or AED 1,542 (Google) a year.','My advice','Open',2),
+('Company email','When somebody leaves: close the mailbox and switch him off in the app in one step.','My advice','Idea',2),
+('Access inside and outside','Staff: the app works only while the phone is on the own network of the restaurant, on a private or a company phone. Outside the building it does not open. Same for clock in and clock out.','23 Dec, 15:11','Decided',2),
+('Access inside and outside','Managers: the app also works outside the restaurant.','Which titles count as manager: see Open questions','Decided',2),
+('Access inside and outside','How it works: the box knows if a phone is inside. Inside = the box answers. Outside = the phone comes over the internet, and only manager titles get an answer. Everybody else sees "Open this at work".','Checked by the box, not by the phone, so it cannot be tricked in the app','Decided',2),
+('Access inside and outside','Problem to solve: a waiter who is late or sick at home cannot write in the app, and cannot see his shift plan.','My advice: outside, staff get one small page only: my shifts, I am late, I am sick. Nothing else','Open',2),
+('Access inside and outside','Problem to solve: a Head Sommelier or Head Bartender is the only approver, also on his day off (earlier decision). So approvers need access outside too, or a deputy for that day.','My advice: outside access for everybody who approves, only for approvals and messages','Open',2),
+('Access inside and outside','Private phones sit in a separate part of the network (VLAN). They reach only the app on the box, not printers, not the POS, not each other. One person = one phone; a new phone needs a new code.','My advice','Idea',2),
+('Company phones','The restaurant may buy its own phones, but it is a choice now, not a must: private phones on the own network are allowed.','Changed 23 Dec, 15:11','Decided',2),
+('Company phones','A phone belongs to the restaurant, not to a person: sign in at the start of the shift, sign out at the end or automatically at clock-out. Everybody sees only his own messages.','My advice: company email once, then a personal PIN for daily use','Idea',2),
+('Company phones','No SIM card. A normal phone leaves a Wi-Fi without internet and goes to mobile data; a phone without a SIM card has nowhere else to go.','My advice','Idea',2),
+('Clock in and out','Clock in and out on the own phone, only on the own network.','23 Dec, 15:11','Decided',5),
+('Clock in and out','Second way: one tablet on the wall at the staff door. For people without a phone or with an empty battery: tap your name, type your PIN, the tablet takes a photo. It works only inside the own network and uses the clock of the box, so nobody can change the time.','My advice. A PIN alone is easy to give to a friend, that is why the photo','Open',5),
+('Clock in and out','The person can clock in only if he is on the plan of that day; without a plan or too early it goes to the manager as a question.','My advice, joins the shift plan and the correction rules above','Open',5),
+('Clock in and out','The Wi-Fi reaches a few metres outside the door, so somebody could clock in from the street. The shift plan and the manager\'s daily list catch this. GPS is not used: it is not exact inside a building.','My advice','Open',5),
+('Clock in and out','Photos: only for the check of hours, deleted after the hours are paid. Ask a lawyer or the HR office about photos of staff before we build it.','I am not a lawyer','Open',5),
+]
+# ---------------- Own network (small coffee shop: about 120 m2, one bar, one kitchen, 18 tables)
+N=[
+('What it is','The name is "local network" (LAN): cables plus an own Wi-Fi inside the building. A small computer in a locked cabinet (the Duty Buddy box) keeps the data. Phones, tablets and printers talk only to the box.','','',''),
+('Proof','Existing POS systems work this way: Toast uses a local hub, GoTab sells a small server for the restaurant. When the internet stops, orders and kitchen tickets go on.','','','doc.toasttab.com, gotab.com'),
+('Works without internet','Messages inside the building, approvals inside the building, clock in and out, checklists, stock, orders, kitchen tickets, bills.','','',''),
+('Needs internet','Approving from home, company email and first code, card payments, copy of the data outside, app updates, security certificate, online AI.','','',''),
+('My advice','The restaurant runs on the box; only the box has a line out and sends a copy when the line is there. A network with no line at all is possible, but then a manager at home sees nothing and a burnt or stolen box means lost data.','','','Decision needed'),
+('Step 1','Router (example UniFi Cloud Gateway Ultra)',129,142,'ubiquitiguide.com, demarcnetworks.com'),
+('Step 1','Cable switch with 8 ports that gives power to the Wi-Fi units',110,120,'My estimate'),
+('Step 1','2 Wi-Fi units (example UniFi U7 Lite, 99 each, maker says 115 m2 each): one for tables, one for bar and kitchen',198,220,'ubiquitiguide.com, ifeeltech.com'),
+('Step 1','Duty Buddy box: mini computer, 16 GB',300,450,'budgethomelab.com, November 2026'),
+('Step 1','Backup disk',60,80,'My estimate'),
+('Step 1','Battery (UPS) for the cabinet',100,150,'My estimate'),
+('Step 1','Lockable cabinet, cables, 8 cable points (work of the electrician is extra)',150,250,'My estimate'),
+('Step 1','Clock tablet with wall holder',150,250,'My estimate'),
+('Step 1','TOTAL step 1','=SUM(C10:C17)','=SUM(D10:D17)','US dollars'),
+('Step 2 (POS)','Kitchen printer, cable, for heat and steam (example Epson TM-U220)',430,430,'webstaurantstore.com'),
+('Step 2 (POS)','Bar and bill printer, cable',250,300,'My estimate'),
+('Step 2 (POS)','Counter tablet with stand',200,350,'My estimate'),
+('Step 2 (POS)','Cash drawer',60,100,'My estimate'),
+('Step 2 (POS)','TOTAL step 2','=SUM(C19:C22)','=SUM(D19:D22)','US dollars'),
+('If you want','5 company phones without SIM card (staff can use their own phones)',750,1000,'My estimate, 150 to 200 each'),
+('Not in the totals','Electrician and installer, monthly internet line, domain name and company mailboxes, card machine of the bank, building the box version of the app.','','','Ask for offers'),
+('Words','Ethernet = the cable. LAN = the whole own network in the building. VLAN = the same network cut into separate parts, so one part cannot see the other: 1) box, POS, printers 2) staff phones.','','','The router and switch in the list can do this'),
+('Rules','No guests on this network. Private phones of staff only in their own part. If guests should have Wi-Fi, it is a separate network from the internet company; in the UAE guest Wi-Fi has its own rules (identify the user, keep logs).','','','ezelink.com/tdra-wifi-compliance-uae: check with du or Etisalat'),
+('Rules','Printers and the box are on cable, never on Wi-Fi. One Wi-Fi unit must be near the kitchen: walls and steel block the signal.','','','An installer measures on site'),
+('For the coding','Today the app talks to the cloud (Supabase). For this we need a second version of the server that runs on the box, plus the sending of copies to the cloud. This is a big piece of work, after people accounts and messages.','','','Not started'),
+('For the coding','A web app needs a valid security certificate also inside the building. It runs out (90 days or less), so the box must reach the internet from time to time to renew it.','','','community.letsencrypt.org'),
+]
+sheet('Team app ideas','Ideas from your voice note, 23 December 2026','Step: 1 mechanism, 2 people and messages, 3 approvals, 4 checklists and shifts, 5 hours and finance, 6 later. Write new ideas in the empty rows.',['No.','Subject','Idea','Note','Status','Step','Your comment'],[6,24,92,46,12,8,44],[(n,)+x+('',) for n,x in enumerate(I,1)]+[('','','','','','','')]*15,{5:{'Decided':'CFEBDC','Open':'FCE7B8','Later':'EFECE6'}})
+
+_n=sheet('Own network','Own network for a small coffee shop','Research of 23 December 2026. Example: about 120 m2, one bar, one kitchen behind it, 18 tables. Prices in US dollars before tax.',['Part','What','From $','To $','Source / note'],[24,104,12,12,50],N,{1:{'Step 1':'CFEBDC','Step 2 (POS)':'F6D5D5','My advice':'FCE7B8'}})
+for _r in range(5,5+len(N)):
+    for _c in (3,4): _n.cell(row=_r,column=_c).number_format='#,##0'
+    if str(_n.cell(row=_r,column=2).value).startswith('TOTAL'):
+        for _c in range(1,6): _n.cell(row=_r,column=_c).font=Font(name=F,size=10,bold=True)
+
 # ---------------- Waiting for you
 W=[
+('After the app is ready: company email','Buy the domain (.com advised), one Zoho mailbox hello@ as the official account of Duty Buddy, recovery to your private email, then move Supabase, GitHub and AppGallery to it one by one. About AED 100 the first year.','Company email','Later'),
+('After the app is ready: company set-up','Set up the company for Duty Buddy. Licence type, costs and name are not researched yet.','','Later'),
 ('Outlet numbers','The number of every outlet (restaurant and bar) for the transfer paper: Bus Unit, Ship to.','Transfers (T01)','Waiting'),
 ('Hospitality files','Reference files you will send about positions, limits, approval rules. They will be added here and mapped to roles.','I01, S02','Waiting'),
 ('Signature cocktail list','Names and recipes (ml) of your classic and signature cocktails (about 12 signatures).','B03','Waiting'),
@@ -198,6 +303,9 @@ sheet('Waiting for you','Waiting for you','Things I cannot invent. Send them any
 
 # ---------------- Open questions
 Q=[
+('Line out of the own network','Should the box have one line to the internet (copy of the data outside, approvals from home), or no line at all?','Own network','Default: one line, only for the box'),
+('Who is a manager outside','Which titles may open the app outside the restaurant?','Access inside and outside','Default: Owner, GM, Restaurant Manager, Assistant Restaurant Manager, Bar Manager, Head Sommelier, Head Bartender, Head Chef, Finance'),
+('Clock tablet','Is a photo at clock-in fine for you, or only name and PIN?','Clock in and out','Default: PIN and photo'),
 ('Pre-batch dilution','Do batches include dilution water (e.g. 15-20% for stirred drinks)? With dilution 1 L makes fewer serves of pure ingredient. Default now: no dilution.','Changes the litres to ingredient conversion.','Default: none'),
 ('Bar Manager and edits','Reading of your message: the counter can never change a finished count; only the Bar Manager holds counts and opens recounts. Does the Bar Manager also get to correct a count line himself, or only order a recount?','Defines edit rights.','Default: recount only'),
 ('Rule 11 and team view','Rule 11 forbids mixing stock between managers. A team view shows each person\'s numbers side by side, read only. Is that what you want? If yes, rule 11 gets a one-line amendment.','Needed for S03.','Default: side by side, never summed'),
@@ -210,11 +318,16 @@ sheet('Open questions','Open questions','Small decisions. If I do not hear other
 
 # ---------------- Done log
 D=[
+('2026-12-24','Company email and company set-up wait until the app is completely ready. Way of working: this chat = how things work, ideas, notes, corrections; a second chat = design; the coding part = the code of the app.','Decided'),
+('2026-12-24','New opening film: 5 seconds, ice falls into a green cocktail and the plate becomes the db logo. Light version (720 x 1560), without sound. Built in by the coding part.','Decided'),
+('2026-12-23','Research: own network for a coffee shop; decisions on invitation, company email, second approval, company phones, clock in and out','Notes and drawing made'),
 ('2026-12-20','Sidekick 186: up/down arrows next to every wine on shelf pages and Counting lists','Pushed, 43 guard tests green'),
 ('2026-12-20','Hotel_Restaurant_Management_Tree.xlsx deepened: 38 job descriptions, 21 reports, confidence levels, 78 sources','Sent'),
 ('2026-12-20','English PNG set: system diagram, managers, org tree (4), responsibility, monitoring (2)','Sent'),
 ('2026-12-19','Sidekick 181-185: restaurant delete / archive, hire managers, own AI keys per restaurant, three key kinds','Pushed'),
-(UPDATED,'This notes file created','Backlog B01-B08, M01-M05, S01-S04, T01, K01, W01, C01, I01'),
+('2026-12-23','Voice note written down (sheet Team app ideas); Duty_Buddy_Mechanism.xlsx and A1 org chart made','Waiting for your check'),
+('2026-12-23','Sidekick 187-196 released','54 guard tests green'),
+('2026-12-20','This notes file created','Backlog B01-B08, M01-M05, S01-S04, T01, K01, W01, C01, I01'),
 ]
 sheet('Done log','Done log','Newest on top. I add a line every time something is finished.',['Date','What','Result'],[14,100,50],D)
 wb.save('/home/claude/duty-buddy/notes/Duty_Buddy_Notes.xlsx'); print('saved')
