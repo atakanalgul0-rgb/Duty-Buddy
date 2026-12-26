@@ -29,7 +29,7 @@ with sync_playwright() as p:
     go(g,'marco-wastage'); assert g.inner_text('#modTitle')=='Wastage' and 'Marco' in g.inner_text('#modView .ttw'); g.click('#modView .ttw'); g.wait_for_timeout(300); assert 'Chef menu' in g.inner_text('#ttPop') and 'Counting' in g.inner_text('#ttPop') and 'Wine cellar' not in g.inner_text('#ttPop'); g.locator('#ttPop button',has_text='Stock').click(); g.wait_for_timeout(600); assert g.evaluate("location.hash")=='#marco-stock' and g.locator('#ttPop').count()==0
     g.click('#stockView .ttw'); g.wait_for_timeout(200); g.mouse.click(200,820); g.wait_for_timeout(200); assert g.locator('#ttPop').count()==0
     # E5: the search is still there after going back; opening a chat by hand forgets it
-    go(g,''); g.fill('#lSearch','perignon'); g.wait_for_timeout(400); g.locator('#gsRes .gsr').nth(1).click(); g.wait_for_timeout(600); assert not g.evaluate("document.body.classList.contains('searching')"); g.go_back(); g.wait_for_timeout(700); assert g.input_value('#lSearch')=='perignon' and g.locator('#gsRes .gsr').count()>1
+    go(g,''); g.fill('#lSearch','perignon'); g.wait_for_timeout(400); g.locator('#gsRes .gsr').nth(1).click(); g.wait_for_timeout(600); assert not g.evaluate("document.body.classList.contains('searching')"); assert g.locator('#winePg').is_visible(); g.go_back(); g.wait_for_timeout(700); assert g.locator('#winePg').count()==0 and g.input_value('#lSearch')=='perignon' and g.locator('#gsRes .gsr').count()>1
     g.click('#lsX'); g.wait_for_timeout(500); go(g,'sofia'); go(g,''); assert g.input_value('#lSearch')=='' and g.locator('#chatList').is_visible()
     # E6: used most
     for _ in range(3): go(g,'sofia-pairing'); go(g,'sofia-info')

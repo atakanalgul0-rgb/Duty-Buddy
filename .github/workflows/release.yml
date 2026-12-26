@@ -39,13 +39,8 @@ jobs:
       url: ${{ steps.go.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-      - name: Take only the files of the app
-        run: |
-          mkdir site
-          for f in index.html get.html privacy.html sw.js localai.js manifest.webmanifest opening.mp4 opening-logo.png icon-180.png icon-192.png icon-512.png icon-maskable-512.png; do
-            cp "$f" site/ || { echo "missing: $f"; exit 1; }
-          done
-          cp -r lib site/lib
+      - name: Take only the files of the app (and the same version as test address)
+        run: sh .github/site.sh . . site
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

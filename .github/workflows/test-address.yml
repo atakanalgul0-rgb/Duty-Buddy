@@ -1,0 +1,44 @@
+# T2: puts the branch "try" on the test address (…/Duty-Buddy/test/) with invented data. The released app stays as it is.
+# Start it by hand on main: gh workflow run test-address.yml
+name: Test address
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+  pages: write
+  id-token: write
+concurrency:
+  group: release
+  cancel-in-progress: false
+jobs:
+  put:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.go.outputs.page_url }}
+    steps:
+      - name: Which version is released (the last one whose tests passed)
+        id: live
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          s=$(gh run list -R "$GITHUB_REPOSITORY" --workflow release.yml --branch main --status success --limit 1 --json headSha -q '.[0].headSha')
+          [ -n "$s" ] || { echo "no released version found"; exit 1; }
+          echo "sha=$s" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.live.outputs.sha }}
+          path: live
+      - uses: actions/checkout@v4
+        with:
+          ref: try
+          path: next
+      - run: sh next/.github/site.sh live next site
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: go
+        uses: actions/deploy-pages@v4

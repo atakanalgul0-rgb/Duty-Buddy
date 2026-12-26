@@ -208,3 +208,9 @@ These rules never change. The design may change, the logic may not.
 86. **The cloud keeps 30 days (Safety, Sidekick 211).** Table `chat_days` (`supabase/migrate-days.sql`), written only by the database. Only the owner goes back to a day (Settings > Backup > Go back in time), always with a restore point first. A restore of any kind stays restored when signed in (`nc.crev`). Guard test: `tests/day-copies.py`.
 
 87. **Readers come with the app (Safety, Sidekick 211).** No reader is loaded from another website; `lib/` is in both workflows and `sw.js` keeps it in `dutybuddy-lib1` over updates. Guard test: `tests/readers-offline.py`.
+
+88. **A button on a wine page never changes stock (Design process, Sidekick 212).** Sold, Add and Transfer (`.wact`) only type the command; the card asks. A wine served by the glass always asks bottle or glass. A wine found with the search of the main page opens its own page. Guard test: `tests/search-to-sale.py`.
+
+89. **Practice never touches the real data (Design process, Sidekick 212).** The same file at `/test/` runs with invented data. The first script of the page separates every store (`practice|`); new kinds of storage must be separated there too. No cloud in practice. The branch `try` goes to the test address only on "denemeye koy" (`gh workflow run test-address.yml`), main only on "gönder". Guard test: `tests/practice.py`.
+
+90. **Text size is the viewport (Design process, Sidekick 212).** Settings > Region > Text size (`TZ`, `tzSet`, `tzTap`). Never use CSS `zoom` or a fixed `width` in the viewport; screen numbers in the keyboard code are divided by `TZN`. Guard test: `tests/text-size.py`.
