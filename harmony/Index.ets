@@ -78,9 +78,11 @@ struct Index {
             event.request.grant(event.request.getAccessibleResource());
           }
         })
+        .backgroundColor('#0D4D47') // the green of the opening film, so no white flash while the page loads
         .width('100%')
         .height('100%')
     }
+    .backgroundColor('#0D4D47')
     .width('100%')
     .height('100%')
   }

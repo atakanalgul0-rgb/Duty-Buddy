@@ -636,7 +636,6 @@ body.searching .lsearch input{opacity:1;cursor:text}
 #lsX{flex:none;width:44px;height:44px;border:0;background:none;color:var(--muted);font-size:16px}
 #gsRes .gsr.two{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px}#gsRes .gsr.two>*{max-width:100%;min-width:0;overflow-wrap:anywhere;text-align:left}#gsRes .gsr.two small{white-space:normal;margin-left:0}
 body.searching #chatList.quiet,body.searching #syncBar,body.searching #rest,body.searching #lPanel{display:none!important}
-@media (max-width:374px){#lChips{gap:0}#lChips button{padding:7px 9px;font-size:14px}}
 @media (prefers-reduced-motion:reduce){.lsearch,#tabBar{transition:none!important}}
 .lsearch input{width:100%;height:100%;box-sizing:border-box;padding:0 4px 0 44px;opacity:0;cursor:pointer;border:0;background:none;outline:0;font-size:16px;color:var(--ink);-webkit-user-select:text;user-select:text}
 .chips{display:flex;gap:8px;padding:2px var(--gr) 8px var(--gl);background:var(--surface);overflow-x:auto}
@@ -687,6 +686,8 @@ body.searching #tabBar{transform:translateY(calc(100% + 40px));opacity:0;visibil
 .chips .drop,.psheet .drop{position:absolute;z-index:0;border-radius:20px;pointer-events:none;background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,.12)),var(--tile);box-shadow:inset 0 1px 0 rgba(255,255,255,.8),0 4px 14px rgba(14,79,75,.20)}
 #lPanel{padding:8px var(--gr) 12px var(--gl)}
 #lChips{gap:4px}#lChips button{padding:7px 12px}#lChips button[hidden]{display:none}
+/* after the line above, or it wins: the four chips fit 360 px with a wider system font too */
+@media (max-width:374px){#lChips{gap:0}#lChips button{padding:7px 9px;font-size:14px}}
 .lphd{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:2px 2px 8px;font-size:16px}.lphd span{font-size:14px;color:var(--muted)}
 .lpcard{display:block;width:100%;text-align:left;font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:20px;overflow:hidden;padding:0}
 .lprow{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;padding:9px 14px;border:0;border-top:1px solid var(--line);background:none;color:inherit;font:inherit;text-align:left}.lprow:first-child{border-top:0}
@@ -1331,7 +1332,7 @@ function sheetFromInv(c,ts){
 }
 function normChat(id,c,fb){
   if(!c||!Array.isArray(c.inv)||!Array.isArray(c.msgs)||!c.msgs.length)return fb;
-  c.micros=c.micros||{}; c.mm=(c.mm&&Array.isArray(c.mm.rows))?c.mm:null; if(c.mm&&!c.mm.snap)c.mm.snap=null; c.low=c.low||0; c.noMenu=!(byId[id]&&byId[id].pour>0); c.recipes=Array.isArray(c.recipes)?c.recipes:[]; c.log=Array.isArray(c.log)?c.log:[]; c.rsv=c.rsv||null; c.staff=Array.isArray(c.staff)?c.staff:[]; c.events=Array.isArray(c.events)?c.events:[]; c.guests=Array.isArray(c.guests)?c.guests:[]; c.sales=Array.isArray(c.sales)?c.sales:[]; c.rep=Array.isArray(c.rep)?c.rep:[]; c.waste=Array.isArray(c.waste)?c.waste:[]; c.costs=Array.isArray(c.costs)?c.costs:[]; c.chkCfg=c.chkCfg||null; c.chkDay=c.chkDay||{}; c.todo=Array.isArray(c.todo)?c.todo:[]; c.rem=Array.isArray(c.rem)?c.rem:[]; c.evmenus=Array.isArray(c.evmenus)?c.evmenus:[]; c.cx=Array.isArray(c.cx)?c.cx:[]; c.fp=(c.fp&&c.fp.days)?c.fp:{days:{},cur:''}; c.rota=(c.rota&&c.rota.weeks)?c.rota:null; c.cellar=(c.cellar&&Array.isArray(c.cellar.units))?c.cellar:null; c.stk=(c.stk&&typeof c.stk==='object'&&Array.isArray(c.stk.hist))?c.stk:null; c.puPend=c.puPend||null; c.evDraft=c.evDraft||null; c.menuSnap=c.menuSnap||null; c.cmenu=c.cmenu||null; c.asked=c.asked||{}; c.starterV=c.starterV||0; c.glassFix=c.glassFix||0; c.costRep=c.costRep||null; c.costHist=Array.isArray(c.costHist)?c.costHist:[]; c.costBook=c.costBook||null; c.inv.forEach(function(it){if(!it.id)it.id=uid(); if(it.type==null)it.type=guessType(it.name); else {var g0=guessType(it.name); if(g0==='Sake'||g0==='Non-alcoholic'||(it.type==='Other'&&g0!=='Other'))it.type=g0;} if(it.glass==null)it.glass=false; if(it.menu==null)it.menu=true; if(it.size==null)it.size=750; if(it.size!==750&&!/\(\s*\d+\s*ml\s*\)\s*$/i.test(it.name))it.name=it.name+' ('+it.size+' ml)';}); c.ml=c.ml||{}; c.pool=c.pool||[]; c.alias=c.alias||{}; c.pendingText=c.pendingText||null; c.quiz=c.quiz||null; c.quizOff=c.quizOff||null; c.undo=Array.isArray(c.undo)?c.undo:[]; c.unread=c.unread||0; c.kb=c.kb||[]; c.costList=c.costList||null; c.extra=Array.isArray(c.extra)?c.extra:[]; c.feedback=c.feedback||[]; c.notes=c.notes||[]; c.pour=c.pour||0; c.instr=c.instr||''; c.sheets=Array.isArray(c.sheets)?c.sheets:[]; c.sheetUse=c.sheetUse||null; c.countPend=c.countPend||null; if(!c.sheets.length&&c.kb.length&&c.inv.length){var k0=c.kb.filter(function(d){return d.kind==='list';}).sort(function(x,y){return y.ts-x.ts;})[0]; if(k0&&byId[id]&&(byId[id].pour>0||byId[id].stock)){var sh0=sheetFromInv(c,k0.ts); if(sh0.rows.length){c.sheets.push(sh0); c.sheetUse=sh0.id;}}}
+  c.micros=c.micros||{}; c.mm=(c.mm&&Array.isArray(c.mm.rows))?c.mm:null; if(c.mm&&!c.mm.snap)c.mm.snap=null; c.low=c.low||0; c.noMenu=!(byId[id]&&byId[id].pour>0); c.recipes=Array.isArray(c.recipes)?c.recipes:[]; c.log=Array.isArray(c.log)?c.log:[]; c.rsv=c.rsv||null; c.staff=Array.isArray(c.staff)?c.staff:[]; c.events=Array.isArray(c.events)?c.events:[]; c.guests=Array.isArray(c.guests)?c.guests:[]; c.sales=Array.isArray(c.sales)?c.sales:[]; c.rep=Array.isArray(c.rep)?c.rep:[]; c.waste=Array.isArray(c.waste)?c.waste:[]; c.costs=Array.isArray(c.costs)?c.costs:[]; c.chkCfg=c.chkCfg||null; c.chkDay=c.chkDay||{}; c.todo=Array.isArray(c.todo)?c.todo:[]; c.rem=Array.isArray(c.rem)?c.rem:[]; c.evmenus=Array.isArray(c.evmenus)?c.evmenus:[]; c.cx=Array.isArray(c.cx)?c.cx:[]; c.fp=(c.fp&&c.fp.days)?c.fp:{days:{},cur:''}; c.rota=(c.rota&&c.rota.weeks)?c.rota:null; c.cellar=(c.cellar&&(Array.isArray(c.cellar.units)||(c.cellar.own&&Array.isArray(c.cellar.own.units))))?c.cellar:null; c.stk=(c.stk&&typeof c.stk==='object'&&Array.isArray(c.stk.hist))?c.stk:null; c.puPend=c.puPend||null; c.evDraft=c.evDraft||null; c.menuSnap=c.menuSnap||null; c.cmenu=c.cmenu||null; c.asked=c.asked||{}; c.starterV=c.starterV||0; c.glassFix=c.glassFix||0; c.costRep=c.costRep||null; c.costHist=Array.isArray(c.costHist)?c.costHist:[]; c.costBook=c.costBook||null; c.inv.forEach(function(it){if(!it.id)it.id=uid(); if(it.type==null)it.type=guessType(it.name); else {var g0=guessType(it.name); if(g0==='Sake'||g0==='Non-alcoholic'||(it.type==='Other'&&g0!=='Other'))it.type=g0;} if(it.glass==null)it.glass=false; if(it.menu==null)it.menu=true; if(it.size==null)it.size=750; if(it.size!==750&&!/\(\s*\d+\s*ml\s*\)\s*$/i.test(it.name))it.name=it.name+' ('+it.size+' ml)';}); c.ml=c.ml||{}; c.pool=c.pool||[]; c.alias=c.alias||{}; c.pendingText=c.pendingText||null; c.quiz=c.quiz||null; c.quizOff=c.quizOff||null; c.undo=Array.isArray(c.undo)?c.undo:[]; c.unread=c.unread||0; c.kb=c.kb||[]; c.costList=c.costList||null; c.extra=Array.isArray(c.extra)?c.extra:[]; c.feedback=c.feedback||[]; c.notes=c.notes||[]; c.pour=c.pour||0; c.instr=c.instr||''; c.sheets=Array.isArray(c.sheets)?c.sheets:[]; c.sheetUse=c.sheetUse||null; c.countPend=c.countPend||null; if(!c.sheets.length&&c.kb.length&&c.inv.length){var k0=c.kb.filter(function(d){return d.kind==='list';}).sort(function(x,y){return y.ts-x.ts;})[0]; if(k0&&byId[id]&&(byId[id].pour>0||byId[id].stock)){var sh0=sheetFromInv(c,k0.ts); if(sh0.rows.length){c.sheets.push(sh0); c.sheetUse=sh0.id;}}}
   return c;
 }
 function load(){
@@ -1960,7 +1961,7 @@ function bkParts(){
   var rest=Object.assign({},o); delete rest.chats; parts.push({path:'app.json',txt:JSON.stringify(rest)});
   return parts;
 }
-function bkMonths(){var c=S.chats.sofia, out=[]; if(c&&c.stk&&c.stk.hist)c.stk.hist.forEach(function(h){out.push({key:'Archive/'+h.date.slice(0,4)+'/Month report '+h.date.slice(0,7)+'.pdf',h:h,h2:'Archive/'+h.date.slice(0,4)+'/Count '+h.date.slice(0,7)+'.pdf'});}); return out;}
+function bkMonths(){var out=[]; A.forEach(function(a){var c=S.chats[a.id], n=a.id==='sofia'?'':a.name.replace(/[\\/:*?"<>|]/g,'-')+' '; if(!stkUI(a)||!c||!c.stk||!c.stk.hist)return; c.stk.hist.forEach(function(h){out.push({c:c,key:'Archive/'+h.date.slice(0,4)+'/'+n+'Month report '+h.date.slice(0,7)+'.pdf',h:h,h2:'Archive/'+h.date.slice(0,4)+'/'+n+'Count '+h.date.slice(0,7)+'.pdf'});});}); return out;}
 function bkStatus(){
   var m=bkMap(), out=[]; bkParts().forEach(function(p){out.push({path:p.path,ch:m[p.path]!==bkHash(p.txt),txt:p.txt,hash:bkHash(p.txt)});});
   bkMonths().forEach(function(x){out.push({path:x.key,ch:!m[x.key],pdf:x,hash:'pdf'});});
@@ -1971,7 +1972,7 @@ async function bkWrite(dir,path,data){var segs=path.split('/'), d=dir; for(var i
 async function bkRun(dir){
   var st=bkStatus().filter(function(x){return x.ch;}), m=bkMap(), n=0, files=[];
   for(var i=0;i<st.length;i++){var x=st[i], data;
-    if(x.pdf){var c=S.chats.sofia, r1=await stkReportRes(c,x.pdf.h); data=new Blob([r1.pdf],{type:'application/pdf'});}
+    if(x.pdf){var c=x.pdf.c, r1=await stkReportRes(c,x.pdf.h); data=new Blob([r1.pdf],{type:'application/pdf'});}
     else if(x.lib){data=await kbBlob(x.lib.id); if(!data)continue;}
     else data=new Blob([x.txt],{type:'application/json'});
     if(dir){await bkWrite(dir,x.path,data); m[x.path]=x.hash; n++;}
@@ -6462,7 +6463,7 @@ function pgList(){
   var L=[], ro=CRO||VIEWONLY; function add(t,who,fn,hash){L.push({t:t,s:who,fn:fn||function(){location.hash=hash;},h:hash||'',w:(t+' '+(PGWORDS[t]||'')+' '+who).toLowerCase()});}
   A.forEach(function(a){if(a.off||a.id==='admin')return; var id=a.id, H=function(t,k){add(t,a.name,null,id+'-'+k);};
     if(a.pour>0){H('Wine list','wines'); H('By the glass','glass'); H('Stock','stock'); H('Off menu','off');} else if(stkUI(a)){H('Stock','stock'); if(RCAT[id])H('Recipes','recipes');}
-    if(stkUI(a)){H('Matching','match'); H('Order lists','todo'); H('Reports','reports');}
+    if(stkUI(a)){H('Matching','match'); H('Order lists','todo'); H('Reports','reports'); if(id!=='sofia')H('Counting','counting');}
     if(id==='hana'){H('Reservations','bookings'); H('Guest profiles','gprof'); H('Pre-shift','preshift');}
     (MODBTN[id]||[]).forEach(function(p){if(modOK(p[1],id))H(p[0],p[1]);});
     if(id==='chloe'&&!ro){var tl=[]; try{svcTiles(tl);}catch(e){} tl.forEach(function(x){add(x.label,a.name,x.fn,'');});}});
@@ -7343,7 +7344,7 @@ try{setTimeout(function(){snapNow('Opened the app');},6000); document.addEventLi
   document.addEventListener('click',function(e){if(Date.now()<swallow){e.stopPropagation(); e.preventDefault();}},true);
   document.addEventListener('contextmenu',function(e){if(e.target&&e.target.closest&&!e.target.closest('input,textarea,[contenteditable],.msgs,.msg')){if(Date.now()<swallow+600)e.preventDefault();}});
 })();
-var APPVER='Sidekick 204'; try{themeApply();}catch(e){}
+var APPVER='Sidekick 207'; try{themeApply();}catch(e){}
 var KEYNAME='dutybuddy.apikey'+RSTX, inClaude=false;
 function storedKey(){try{return localStorage.getItem(KEYNAME)||'';}catch(e){return '';}}
 function keyOn(){try{return localStorage.getItem('dutybuddy.keyoff'+RSTX)!=='1';}catch(e){return true;}}
@@ -8354,6 +8355,7 @@ function renderInfo(id,keepScroll){
     var rn=(c.recipes||[]).length; if(RCAT[id])tl.push({icon:'recipe',label:'Recipes',sub:rn?rn+' saved':'',fn:function(){location.hash=id+'-recipes';}});
   }
   if(stkUI(a)){var mst=mmStats(c); tl.push({icon:'match',label:'Matching',sub:mst.ok+' matched · '+mst.todo+' to do',fn:function(){location.hash=id+'-match';}}); var tn=todoOpenN(c)+(c.rem||[]).filter(function(r){return r.state==='open';}).length; tl.push({icon:'todo',label:'Order lists',sub:tn?tn+' open':'Reminders',fn:function(){location.hash=id+'-todo';}});}
+  if(stkUI(a)&&id!=='sofia')tl.push({icon:'counting',label:'Counting',sub:'Count, recount, monthly report',fn:function(){location.hash=id+'-counting';}});
   if(a.seating){var rs0=c.rsv||{list:[],tables:[]}, ln0=S.chats.leo?(S.chats.leo.guests||[]).length:0;
     tl.push({icon:'seat',label:'Reservations',sub:rs0.list.length?rs0.list.length+' bookings':'Today\u2019s bookings, waitlist',fn:function(){location.hash=id+'-bookings';}});
     tl.push({icon:'guests',label:'Guest profiles',sub:ln0?ln0+' profiles':'Profiles, tags, allergies',fn:function(){location.hash=id+'-gprof';}});
@@ -10613,13 +10615,15 @@ function fabExport(title,rows){
   });
   ov.appendChild(bx); document.body.appendChild(ov);
 }
-function cnMatching(c,r){var a=cnAnalyze(c,r); function go(){cnFinish(c,r); modGo('counting','res');} if(a.pct<100)mmAsk('Only '+a.pct+'% of the wine lines are counted. Finish anyway? The rest is asked in the recount.','Finish','Keep counting',go); else go();}
+function cnMatching(c,r){var a=cnAnalyze(c,r); function go(){cnFinish(c,r); modGo('counting','res');} if(a.pct<100)mmAsk('Only '+a.pct+cnT(c,'% of the wine lines are counted. Finish anyway? The rest is asked in the recount.'),'Finish','Keep counting',go); else go();}
 function cnFabHome(c,r){
   var mc=mcStore(r), last=(mc.reps||[]).slice().sort(function(a,b){return b.t-a.t;})[0];
   fabSet([
     {l:'Matching',i:'check',f:function(){cnMatching(c,r);},w:1},
     {l:'Saved reports',i:'hist',f:function(){modGo('counting','hist');}},
-    {l:'Start new count',i:'renew',w:1,f:function(){mmAsk('Clear all counted numbers and start again? Stock is not changed. Saved reports stay.','Clear numbers','Keep',function(){mcUnits(r).forEach(function(u){mc.lists[u.key].forEach(function(x){x.q=null;});}); mc.fin=null; mc.rc=null; save(); renderMod();});}},
+    {l:'Start new count',i:'renew',w:1,f:function(){mmAsk('Clear all counted numbers and start again? Stock is not changed. Saved reports stay.','Clear numbers','Keep',function(){mcUnits(r).forEach(function(u){mc.lists[u.key].forEach(function(x){x.q=null;});}); mc.fin=null; mc.rc=null; mc.xl=null; save(); renderMod();});}},
+    r.own?{l:'Add location',i:'plus',w:1,f:function(){cntName(c,r);}}:null,
+    {l:'Import',i:'imp',w:1,f:function(){xlFile(c,r);}},
     {l:'Export',i:'exp',t:'Export',x:[
       {l:'PDF',s:last?'Last finished count':'Finish the count first',i:'doc',f:function(){if(!last){toast('Finish the count first (Matching).'); return;} printDoc('Count '+dmyShort(last.date),'<p>'+last.pct+'% counted. '+cnTx(last)+'</p>'+tbl(['Stock code','Stock name','Counted','Stock','Difference'],last.all.map(function(x){return [x.c,x.n,cnFmt(x.q),cnFmt(x.e),x.e==null?'':cnFmt(Math.round((x.q-x.e)*100)/100)];}),[2,3,4]),'Count '+last.date);}},
       {l:'Excel',s:'Current count',i:'xls',f:function(){mcExport(c,r);}},
@@ -10628,8 +10632,8 @@ function cnFabHome(c,r){
 }
 function cnFabResult(c,r,sn){
   var mc=mcStore(r), cur=sn.t===mc.fin, items=[
-    {l:'See issues',i:'warn',f:function(){printDoc('Count issues '+dmyShort(sn.date),cnIssuesHtml(sn),'Count issues '+sn.date);}},
-    {l:'Export',i:'exp',t:'Export',x:[{l:'Matching PDF',s:'Only the lines that differ',i:'doc',f:function(){cnMatchPdf(c,r,sn);}},{l:'Matching Excel',s:'With wastage, match and comment',i:'xls',f:function(){cnMatchXlsx(c,r,sn);}},{l:'All counted wines',s:'PDF',i:'doc',f:function(){printDoc('Count '+dmyShort(sn.date),'<p>'+sn.pct+'% counted. '+cnTx(sn)+'</p>'+tbl(['Stock code','Stock name','Counted','Stock','Difference'],sn.all.map(function(x){return [x.c,x.n,cnFmt(x.q),cnFmt(x.e),x.e==null?'':cnFmt(Math.round((x.q-x.e)*100)/100)];}),[2,3,4]),'Count '+sn.date);}}].concat(cur?[{l:'Month-end count',s:'Excel, all cabinets',i:'xls',f:function(){mcExport(c,r);}}]:[])}
+    {l:'See issues',i:'warn',f:function(){printDoc('Count issues '+dmyShort(sn.date),cnIssuesHtml(sn,c),'Count issues '+cnF(c,' ')+sn.date);}},
+    {l:'Export',i:'exp',t:'Export',x:(sn.mr?[{l:'Monthly report PDF',s:'Missing, extra and wastage',i:'doc',f:function(){mrPdf(c,sn);}},{l:'Monthly report Excel',s:'The same lines',i:'xls',f:function(){mrXlsx(c,sn);}}]:[]).concat([{l:'Matching PDF',s:'Only the lines that differ',i:'doc',f:function(){cnMatchPdf(c,r,sn);}},{l:'Matching Excel',s:'With wastage, match and comment',i:'xls',f:function(){cnMatchXlsx(c,r,sn);}},{l:cnT(c,'All counted wines'),s:'PDF',i:'doc',f:function(){printDoc('Count '+dmyShort(sn.date),'<p>'+sn.pct+'% counted. '+cnTx(sn)+'</p>'+tbl(['Stock code','Stock name','Counted','Stock','Difference'],sn.all.map(function(x){return [x.c,x.n,cnFmt(x.q),cnFmt(x.e),x.e==null?'':cnFmt(Math.round((x.q-x.e)*100)/100)];}),[2,3,4]),'Count '+cnF(c,' ')+sn.date);}}],cur?[{l:'Month-end count',s:'Excel, all cabinets',i:'xls',f:function(){mcExport(c,r);}}]:[])}
   ];
   items.push(cur?{l:'Back to count',i:'back',f:function(){modGo('counting');}}:{l:'Saved reports',i:'hist',f:function(){modGo('counting','hist');}});
   fabSet(items);
@@ -10714,7 +10718,7 @@ function puTop(id){var u=puGet(), P=pgList().filter(function(p){return p.h&&p.h.
 /* two columns on a wide screen: the cabinets on the left while a cabinet is open on the right; the stock list on the left while a wine is open on the right */
 function sidePane(){
   var m=modCtx, on=wide()&&$('app').dataset.v==='mod'&&((m.kind==='counting'&&/^c[a-z]/.test(m.sub||''))||(m.kind==='cellar'&&/^[esdwfu]\d/.test(m.sub||''))), o=$('sideP'); if(!on){if(o)o.remove(); return;}
-  var c=S.chats[m.id], r=celStore(c), cnt=m.kind==='counting', keep=0; if(!o){o=el('section'); o.id='sideP'; o.setAttribute('aria-label',cnt?'Locations':'Cabinets'); $('app').appendChild(o);} else keep=o.lastChild?o.lastChild.scrollTop:0; if(o.dataset.k!==m.kind){keep=0; o.dataset.k=m.kind;}
+  var c=S.chats[m.id], cnt=m.kind==='counting', r=cnt?cntStore(c):celStore(c), keep=0; if(!o){o=el('section'); o.id='sideP'; o.setAttribute('aria-label',cnt?'Locations':'Cabinets'); $('app').appendChild(o);} else keep=o.lastChild?o.lastChild.scrollTop:0; if(o.dataset.k!==m.kind){keep=0; o.dataset.k=m.kind;}
   o.textContent=''; var h=el('div','sph'); h.appendChild(el('b',null,cnt?'Locations':'Cabinets')); var ls=el('div','spl'), cur=m.sub.replace(/^c(?=[a-z])/,''); if(!cnt)cur=m.sub.replace(/s\d+$/,'');
   function row(k,n,small,pc,tag,done){var b=el('button',k===cur?'on':''); b.type='button'; if(k===cur)b.setAttribute('aria-current','true'); var t=el('span'); t.appendChild(el('b',null,n)); if(small)t.appendChild(el('small',null,small)); if(pc!=null)t.appendChild(cnBar(pc,5)); b.appendChild(t); var g=el('em',done?'ok':'',tag); b.appendChild(g); b.addEventListener('click',function(){location.replace('#'+m.id+'-'+m.kind+'-'+(cnt?'c':'')+k);}); ls.appendChild(b);}
   if(cnt){var a=cnAnalyze(c,r); h.appendChild(el('span',null,a.pct+'% · '+a.done+' of '+a.rows)); a.cabs.forEach(function(u){var f=u.t&&u.d===u.t; row(u.key,u.n,'',u.t?Math.round(u.d/u.t*100):0,u.t?(f?'Done':u.d+' / '+u.t):'Empty',f);});}
@@ -10975,7 +10979,7 @@ async function readImg(file,prompt){
 }
 function botSay(id,text,extra){hideTyping(); var m={from:'bot',text:text}; if(extra)for(var k in extra)m[k]=extra[k]; push(id,m); save(); refreshChat(id); renderList();}
 function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
-var PRINT_CSS='*{box-sizing:border-box}body{font-family:Georgia,"Times New Roman",serif;color:#1c1c1c;margin:0;padding:28px;max-width:820px}h1{font-size:26px;margin:0 0 4px;font-weight:600}h2{font-size:16px;margin:18px 0 6px;border-bottom:1px solid #999;padding-bottom:3px;font-weight:600}table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:5px 6px;border-bottom:1px solid #ddd;text-align:left;vertical-align:top}th{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:#555}.r{text-align:right}.m{color:#666;font-size:12px}.neg{color:#B3261E}.hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;border-bottom:2px solid #1c1c1c;padding-bottom:10px}.hd img{height:46px}';
+var PRINT_CSS='*{box-sizing:border-box}body{font-family:Georgia,"Times New Roman",serif;color:#1c1c1c;margin:0;padding:28px;max-width:820px}h1{font-size:26px;margin:0 0 4px;font-weight:600}h2{font-size:16px;margin:18px 0 6px;border-bottom:1px solid #999;padding-bottom:3px;font-weight:600}table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:5px 6px;border-bottom:1px solid #ddd;text-align:left;vertical-align:top}th{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:#555}.r{text-align:right}.m{color:#666;font-size:12px}.neg{color:#B3261E}h3{font-size:13px;margin:14px 0 4px}.big{font-size:22px;font-weight:600;margin:6px 0}.tot th{font-size:13px;text-transform:none;letter-spacing:0;color:#1c1c1c;border-top:2px solid #1c1c1c}.hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;border-bottom:2px solid #1c1c1c;padding-bottom:10px}.hd img{height:46px}@media screen and (max-width:500px){body{padding:14px}h1{font-size:18px}h2{font-size:14px}.hd img{height:30px}.big{font-size:18px}table{font-size:11px}th{font-size:9px;letter-spacing:0}.tot th{font-size:11px}td,th{padding:4px 3px}}';
 /* real A4 PDF from a simple printDoc body (headings, paragraphs, tables). null = the layout is not simple. */
 function docPdf(title,body){
   var dp=new DOMParser().parseFromString('<div>'+body+'</div>','text/html').body.firstChild, kids=[].slice.call(dp.children);
@@ -10988,7 +10992,7 @@ function docPdf(title,body){
   function page(){if(cs)pages.push(cs); cs=''; y=H-M;}
   page(); tx(title,M,y-14,16,true); var dt=dmyShort(tdy()), rn=typeof RSTNAME==='string'&&RSTNAME?RSTNAME:'Ling Ling', rt=rn+' \u00b7 '+dt; tx(rt,W-M-tw(rt,9),y-12,9,false,'0.4'); y-=22; cs+='1 w '+M+' '+y+' m '+(W-M)+' '+y+' l S\n'; y-=8;
   kids.forEach(function(k){
-    if(k.tagName!=='TABLE'){var b=k.tagName!=='P', sz=b?12:9.5; if(b){y-=8; if(y-60<M)page();} wrap(k.textContent,W-2*M,sz,b).forEach(function(l){if(y-sz-3<M)page(); y-=sz+3; tx(l,M,y,sz,b);}); y-=6; return;}
+    if(k.tagName!=='TABLE'){var bg=k.className==='big', b=bg||k.tagName!=='P', sz=bg?16:k.tagName==='H3'?10:b?12:9.5; if(b){y-=bg?2:8; if(y-(k.tagName==='H2'?90:60)<M)page();} wrap(k.textContent,W-2*M,sz,b).forEach(function(l){if(y-sz-3<M)page(); y-=sz+3; tx(l,M,y,sz,b);}); y-=6; return;}
     var R=[].map.call(k.rows,function(r){return [].map.call(r.cells,function(c){return {t:c.textContent.trim(),r:c.className==='r',h:c.tagName==='TH'};});}); if(!R.length)return;
     var n=R[0].length, sz=8, pad=4, mx=[], mn=[], full=W-2*M, i;
     for(i=0;i<n;i++){mx[i]=mn[i]=18; R.forEach(function(r){var c=r[i]; if(!c)return; mx[i]=Math.max(mx[i],tw(c.t,sz,c.h)+2*pad+1); c.t.split(' ').forEach(function(w){mn[i]=Math.max(mn[i],Math.min(110,tw(w,sz,c.h)+2*pad+1));});}); if(R.length>1&&R.slice(1).every(function(r){return !r[i]||!r[i].t;}))mx[i]=Math.max(mx[i],110);}
@@ -15557,7 +15561,7 @@ function oomApply(c){
 }
 function celStore(c){
   var r=c.cellar;
-  if(!r||!Array.isArray(r.units)||!r.units.length){r=c.cellar={units:[],cnt:{cq:{},sd:{}},hist:[]}; for(var k=1;k<=8;k++)r.units.push(celMk('e',k)); for(k=1;k<=8;k++)r.units.push(celMk('s',k));}
+  if(!r||!Array.isArray(r.units)||!r.units.length){r=c.cellar=Object.assign({units:[],cnt:{cq:{},sd:{}},hist:[]},r&&r.own?{own:r.own}:{}); for(var k=1;k<=8;k++)r.units.push(celMk('e',k)); for(k=1;k<=8;k++)r.units.push(celMk('s',k));}
   [['d',1],['d',2],['f',1],['u',1],['u',2],['u',3],['u',4],['w',1]].forEach(function(p){if(!celU(r,p[0]+p[1]))r.units.push(celMk(p[0],p[1]));});
   r.units.forEach(function(u){if(u.b==='d'&&(!u.title||/^Dispense fridge/i.test(u.title)))u.title='Dispense bar fridge '+u.no;});
   r.units.forEach(function(u){if(u.b==='w'&&u.sh.length===6&&u.sh.every(function(h){return !h.w.length&&!h.tag&&!h.box;})){var nu=celMk('w',u.no); u.sh=nu.sh;}});
@@ -15677,8 +15681,58 @@ function celTile(r,u){
   b.addEventListener('click',function(){modGo('cellar',u.id);}); return b;
 }
 /* ----- month-end count (flat lists per cabinet) ----- */
+/* ----- rule 79 (step 7 of rule 59): every manager with a stock counts, recounts, imports and gets the monthly report, with the manager's own data.
+   Sofia keeps her cabinets (celStore). The others have their own locations in c.cellar.own: units {b:'l', title, sh:[one shelf]}. The unit 'lall' is kept by the app:
+   every stock item that is in no location of its own, so nothing can be forgotten. None of this changes a stock number. ----- */
+function cnWho(c){return Object.keys(S.chats).filter(function(k){return S.chats[k]===c;})[0]||'';}
+function cnA(c){return byId[cnWho(c)]||byId.sofia;}
+function cnIsWine(c){var a=cnA(c); return a.pour>0||!!a.gm;}
+/* the texts say wine at Sofia and Leo, item at everybody else */
+function cnT(c,s){return cnIsWine(c)?s:s.replace(/\b([Aa]) wine\b/g,'$1n item').replace(/\bits bottles have\b/,'it has').replace(/\bits bottles are\b/,'it is').replace(/\bIts bottles do\b/,'It does').replace(/\btheir bottles\b/,'they').replace(/\bwine list and stock\b/,'stock').replace(/\bwine(s?)\b/g,'item$1').replace(/\bWine(s?)\b/g,'Item$1');}
+/* glasses only where the item is poured by the glass; all else is counted in the manager's own unit, with decimals */
+function cnGl(c,it){var a=cnA(c); return a.pour>0||(a.unit==='bottle'&&(!!it.glass||pnum(it.gprice)>0||(parseFloat(it.open)||0)>0));}
+function cntStore(c){
+  var a=cnA(c); if(a.id==='sofia')return celStore(c); if(!c.cellar||typeof c.cellar!=='object')c.cellar={};
+  var r=c.cellar.own; if(!r||!Array.isArray(r.units))r=c.cellar.own={own:1,units:[],cnt:{cq:{},sd:{}},hist:[],mc:null}; cntSync(c,r); return r;
+}
+function cntSync(c,r){
+  if(!r.own)return; var au=r.units.filter(function(u){return u.auto;})[0], named=r.units.filter(function(u){return !u.auto;}), have={}, inv={}, was={};
+  if(!au){au={id:'lall',b:'l',auto:1,title:'',sh:[{id:'lalls1',tag:'',nw:false,w:[]}]}; r.units.push(au);}
+  au.title=named.length?'Not in a location':'All items'; if(named.length&&r.units[r.units.length-1]!==au){r.units.splice(r.units.indexOf(au),1); r.units.push(au);}
+  c.inv.forEach(function(i){inv[i.id]=i;}); named.forEach(function(u){u.sh[0].w=u.sh[0].w.filter(function(w){return !w.wid||inv[w.wid];}); u.sh[0].w.forEach(function(w){if(w.wid)have[w.wid]=1;});});
+  au.sh[0].w=c.inv.filter(function(i){return !have[i.id];}).map(function(i){return {id:'a'+i.id,wid:i.id,n:i.name,q:null};}).sort(function(p,q){var x=foldS(p.n), y=foldS(q.n); return x<y?-1:x>y?1:p.id<q.id?-1:1;});
+  /* a number typed under "All items" goes along to the location the item is put in, as long as nothing was typed there */
+  var mc=mcStore(r), al=mc.lists[au.id]; al.slice().forEach(function(x){if(!x.wid||!have[x.wid])return; var L=[]; named.forEach(function(u){mc.lists[u.id].forEach(function(y){if(y.wid===x.wid)L.push(y);});}); if(!L.length||L.some(function(y){return y.q!=null;}))return; L[0].q=x.q; al.splice(al.indexOf(x),1);});
+  /* an item that is deleted from the stock leaves the lists, unless somebody counted it */
+  Object.keys(mc.lists).forEach(function(k){mc.lists[k]=mc.lists[k].filter(function(x){return !x.wid||inv[x.wid]||x.q!=null;});});
+}
+function cntName(c,r,u){
+  if(cnRO())return; fpSheet(u?'Rename '+u.title:'New location',function(bx,close){bx.classList.add('keep');
+    if(!u)bx.appendChild(Object.assign(el('div',null,'For example Main bar or Fridge 1. Items you do not put in a location stay under \u201cNot in a location\u201d, so nothing is forgotten.'),{style:'font-size:14px;color:var(--muted);margin:0 2px 10px'}));
+    var i=el('input'); i.type='text'; i.id='cnLocN'; i.maxLength=40; i.value=u?u.title:''; i.placeholder='Name'; i.setAttribute('aria-label','Name of the location'); i.style.cssText='width:100%;padding:12px;border-radius:12px;border:1.5px solid var(--line);font:inherit;font-size:16px;background:var(--surface);color:inherit'; bx.appendChild(i);
+    var b=mkBtn(u?'Save':'Add location','',function(){var v=i.value.replace(/\s+/g,' ').trim(); if(!v){toast('Type a name first.'); return;} if(/^(all items|not in a location)$/i.test(v)||r.units.some(function(x){return x!==u&&!x.auto&&foldS(x.title)===foldS(v);})){toast('There is already a location with this name.'); return;}
+      if(u)u.title=v; else{u={id:'l'+uid(),b:'l',title:v,sh:[{id:'s'+uid(),tag:'',nw:false,w:[]}]}; r.units.push(u);} cntSync(c,r); save(); close(); if(/-counting-c/.test(location.hash))renderMod(); else modGo('counting','c'+u.id);}); b.id='cnLocOk'; b.style.cssText='width:100%;min-height:52px;margin-top:12px'; bx.appendChild(b); setTimeout(function(){try{i.focus();}catch(e){}},60);});
+}
+function cntRemove(c,r,u){
+  var n=(r.mc.lists[u.id]||[]).filter(function(x){return x.q!=null;}).length;
+  mmAsk('Remove the location '+u.title+'? Its items stay in your stock and go to \u201cNot in a location\u201d.'+(n?' '+n+(n===1?' number':' numbers')+' counted here will be cleared.':'')+' Stock is not changed.','Remove','Keep',function(){r.units.splice(r.units.indexOf(u),1); delete r.mc.lists[u.id]; cntSync(c,r); save(); modGo('counting');});
+}
+/* tick the items of a location, many at once. One item can stand in more than one location. */
+function cntAdd(c,r,u,done){
+  fpSheet('Add items to '+u.title,function(bx,close){bx.classList.add('keep'); var on={}, inp=el('input'), out=el('div'), MAX=60; inp.type='search'; inp.placeholder='Name or code'; inp.setAttribute('aria-label','Search your stock'); inp.style.cssText='width:100%;padding:10px;border-radius:12px;border:1.5px solid var(--line);font:inherit;font-size:16px;background:var(--surface);color:inherit'; bx.appendChild(inp);
+    out.id='cnTick'; out.style.cssText='margin-top:8px;max-height:46vh;overflow-y:auto'; bx.appendChild(out);
+    var b=mkBtn('Add','',function(){var k=Object.keys(on); if(!k.length){toast('Tick an item first.'); return;} k.forEach(function(id){var it=c.inv.filter(function(i){return i.id===id;})[0]; if(it)shPut(u.sh[0],it,it.name);}); cntSync(c,r); save(); close(); toast(k.length+(k.length===1?' item':' items')+' added. Stock is not changed.'); done();}); b.id='cnTickOk'; b.style.cssText='width:100%;min-height:52px;margin-top:10px'; bx.appendChild(b);
+    function cnt(){var n=Object.keys(on).length; b.textContent=n?'Add '+n+(n===1?' item':' items'):'Add';}
+    function draw(){out.textContent=''; var q=inp.value.trim(), L=(q?celFind(c,q):c.inv.slice().sort(function(x,y){return foldS(x.name)<foldS(y.name)?-1:1;})).filter(function(i){return !shHas(u.sh[0],i,i.name);});
+      if(!L.length)out.appendChild(Object.assign(el('div',null,c.inv.length?'Nothing found that is not in this location yet.':'Your stock list is empty. Add your stock first.'),{style:'font-size:14px;color:var(--muted);margin:8px 2px'}));
+      L.slice(0,MAX).forEach(function(i){var w=el('label'); w.style.cssText='display:flex;gap:12px;align-items:center;min-height:48px;padding:6px 2px;border-bottom:1px solid var(--line);cursor:pointer'; var k=el('input'); k.type='checkbox'; k.checked=!!on[i.id]; k.setAttribute('data-tick',i.id); k.style.cssText='width:22px;height:22px;flex:none;accent-color:#0b6b5c'; k.addEventListener('change',function(){if(k.checked)on[i.id]=1; else delete on[i.id]; cnt();}); w.appendChild(k);
+        var t=el('div'), at=r.units.filter(function(x){return !x.auto&&shHas(x.sh[0],i,i.name);}).map(function(x){return x.title;}); t.style.cssText='flex:1;min-width:0'; t.appendChild(Object.assign(el('b',null,i.name),{style:'display:block;font-size:14px'})); t.appendChild(Object.assign(el('small',null,(i.code?'Code '+i.code:'No stock code')+(at.length?' \u00b7 also in '+at.join(', '):'')),{style:'font-size:12px;color:var(--muted)'})); w.appendChild(t); out.appendChild(w);});
+      if(L.length>MAX)out.appendChild(Object.assign(el('div',null,'Showing '+MAX+' of '+L.length+'. Type more to find it.'),{style:'font-size:14px;color:var(--muted);margin:8px 2px'}));}
+    inp.addEventListener('input',draw); draw(); cnt();});
+}
 function mcUnits(r){
   var out=[]; r.units.forEach(function(u){
+    if(u.b==='l'){if(!(u.auto&&r.units.length>1&&!u.sh[0].w.length&&!((r.mc&&r.mc.lists&&r.mc.lists[u.id])||[]).some(function(x){return x.q!=null;})))out.push({key:u.id,name:u.title,sub:'',src:u.sh,own:u}); return;}
     if(u.b==='w'){[['Left','l'],['Middle','m'],['Right','r']].forEach(function(p){out.push({key:u.id+p[1],name:'Walk-in · '+p[0],sub:'',src:u.sh.filter(function(s){return s.cab===p[0];})});});}
     else out.push({key:u.id,name:celUName(u),sub:u.name||'',src:u.sh.filter(function(s){return !s.nw;})});
   }); return out;
@@ -15725,19 +15779,7 @@ function mcStore(r){
 }
 function mcItem(c,x){if(!x.wid)return null; return c.inv.filter(function(i){return i.id===x.wid;})[0]||null;}
 function mcProg(l){var d=l.filter(function(x){return x.q!=null;}).length; return {d:d,n:l.length};}
-function mcRows(c,r){
-  var mc=mcStore(r), tot={}, order=[], by=[['Cabinet','Wine','Stock code','Count']];
-  mcUnits(r).forEach(function(mu){(mc.lists[mu.key]||[]).forEach(function(x){
-    if(x.q==null)return; var it=mcItem(c,x), k=it?it.id:'n:'+foldS(x.n), q=parseFloat(x.q)||0;
-    by.push([mu.name,it?it.name:x.n,it&&it.code?String(it.code):'',q]);
-    if(!tot[k]){tot[k]={it:it,n:it?it.name:x.n,q:0,w:[]}; order.push(k);} tot[k].q=Math.round((tot[k].q+q)*100)/100; tot[k].w.push(mu.name.replace('EuroCave','EC').replace('Swisscave','SC')+': '+q);
-  });});
-  var t=[['Stock code','Stock name','Count','System stock','Difference','Where']], sum=0;
-  order.sort(function(a,b){return foldS(tot[a].n)<foldS(tot[b].n)?-1:1;}).forEach(function(k){var e=tot[k], st=e.it?celStockN(e.it):null; sum+=e.q; t.push([e.it&&e.it.code?String(e.it.code):'',e.it?(e.it.sheet||e.it.name):e.n+' (not linked to stock)',e.q,st==null?'':st,st==null?'':Math.round((e.q-st)*100)/100,e.w.join(' | ')]);});
-  t.push(['','TOTAL BOTTLES',Math.round(sum*100)/100,'','','']);
-  return [{name:'Count total',rows:t,w:[13,52,10,13,12,70],total:true},{name:'By cabinet',rows:by,w:[22,50,13,9]}];
-}
-function mcExport(c,r){saveFile('Month_end_count_'+tdy()+'.xlsx',new Blob([celXlsx(mcRows(c,r))],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));}
+function mcExport(c,r){saveFile('Month_end_count_'+cnF(c,'_')+tdy()+'.xlsx',new Blob([celXlsx(mcRows(c,r))],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));}
 function mcOverview(c,r,box){
   var mc=mcStore(r), us=mcUnits(r), done=0, bt=0;
   us.forEach(function(u){var p=mcProg(mc.lists[u.key]); if(p.n&&p.d===p.n)done++; mc.lists[u.key].forEach(function(x){bt+=parseFloat(x.q)||0;});});
@@ -15751,10 +15793,10 @@ function mcOverview(c,r,box){
     b.addEventListener('click',function(){modGo('cellar','mc'+u.key);}); cd.appendChild(b);});
   box.appendChild(cd);
   var xb=mkBtn('Export Excel (stock code, stock name, count)','',function(){mcExport(c,r);}); xb.style.cssText='width:100%;margin-top:14px'; box.appendChild(xb);
-  box.appendChild(Object.assign(el('p',null,'One line per wine, totals of all cabinets. Extra columns: system stock and difference. Only counted wines are listed. Upload the file in the Stock section to update the numbers.'),{style:'font-size:12px;color:var(--muted);margin:6px 4px 0'}));
+  box.appendChild(Object.assign(el('p',null,'One line per wine, totals of all cabinets. Extra columns: system stock and difference. An empty count means not counted. Bring the file back with Import in the Counting menu.'),{style:'font-size:12px;color:var(--muted);margin:6px 4px 0'}));
   var g=el('div','btns'); g.style.marginTop='12px';
-  g.appendChild(mkBtn('Start new count','ghost',function(){mmAsk('Clear all counted numbers? The wine lists stay.','Clear numbers','Keep',function(){us.forEach(function(u){mc.lists[u.key].forEach(function(x){x.q=null;});}); save(); renderMod();});}));
-  g.appendChild(mkBtn('Reload lists from shelves','ghost',function(){mmAsk('Rebuild every cabinet list from the shelves? Counted numbers are cleared.','Rebuild','Keep',function(){r.mc.lists={}; mcStore(r); save(); renderMod();});}));
+  g.appendChild(mkBtn('Start new count','ghost',function(){mmAsk('Clear all counted numbers? The wine lists stay.','Clear numbers','Keep',function(){us.forEach(function(u){mc.lists[u.key].forEach(function(x){x.q=null;});}); mc.xl=null; save(); renderMod();});}));
+  g.appendChild(mkBtn('Reload lists from shelves','ghost',function(){mmAsk('Rebuild every cabinet list from the shelves? Counted numbers are cleared.','Rebuild','Keep',function(){r.mc.lists={}; r.mc.xl=null; mcStore(r); save(); renderMod();});}));
   box.appendChild(g);
 }
 function mcUnit(c,r,key,box){
@@ -16100,18 +16142,18 @@ function celUnit(c,r,u,box){
 /* ----- shelf (count) ----- */
 function celPick(c,r,title,skipSh,onPick){
   fpSheet(title,function(bx,close){
-    var inp=el('input'); inp.type='search'; inp.placeholder='Menu name, stock name or code'; inp.setAttribute('aria-label','Search your wine list and stock'); inp.style.cssText='width:100%;padding:10px;border-radius:12px;border:1.5px solid #0b6b5c;font:inherit'; bx.appendChild(inp);
+    var inp=el('input'); inp.type='search'; inp.placeholder='Menu name, stock name or code'; inp.setAttribute('aria-label',cnT(c,'Search your wine list and stock')); inp.style.cssText='width:100%;padding:10px;border-radius:12px;border:1.5px solid #0b6b5c;font:inherit'; bx.appendChild(inp);
     var out=el('div','keep'); out.id='celPickOut'; out.style.cssText='margin-top:8px;max-height:46vh;overflow-y:auto'; bx.appendChild(out);
     var hand=el('div','keep'); bx.appendChild(hand);
     function pick(it,nm){close(); onPick(it,nm);}
     function note(t){return Object.assign(el('div',null,t),{style:'color:var(--muted);font-size:14px;margin:8px 2px'});}
-    function rowOf(i){var b=el('button'); b.type='button'; b.setAttribute('data-wid',i.id); b.style.cssText='display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:9px 2px;font:inherit;color:inherit;min-height:48px;cursor:pointer'; var t=el('div'); t.style.cssText='flex:1;min-width:0'; t.appendChild(el('b',null,i.name)); t.appendChild(Object.assign(el('div',null,i.code?'Code '+i.code:'No stock code yet'),{style:'font-size:12px;font-weight:700;color:'+(i.code?'#0b6b5c':'#8A5A00')})); if(skipSh)t.appendChild(Object.assign(el('div',null,(celWineFree(c,r,i,null)>0?num(celWineFree(c,r,i,null))+' of '+num(celStockN(i))+' not placed yet':'Stock '+num(celStockN(i))+' · all placed')),{style:'font-size:12px;color:#0B6B5C;font-weight:700'})); if(i.sheet&&foldS(i.sheet)!==foldS(i.name))t.appendChild(Object.assign(el('div',null,'Stock: '+i.sheet),{style:'font-size:12px;color:var(--muted)'})); if(!i.menu)t.appendChild(Object.assign(el('div',null,'Not on the wine list · stock only'),{style:'font-size:12px;color:#8A5A00'})); var wh=celWhere(r,i.id,skipSh); if(wh.length){var s2=el('div',null,'Also on '+wh.slice(0,3).join(', ')); s2.style.cssText='font-size:12px;color:#8A5A00;background:#FFF3D6;border-radius:12px;padding:1px 7px;display:inline-block;margin-top:3px'; t.appendChild(s2);} b.appendChild(t); var st=el('div'); st.style.cssText='text-align:right;font-size:12px;color:var(--muted)'; st.innerHTML='<b style="font-size:14px;color:inherit">'+num(celStockN(i))+'</b><br>in stock'; b.appendChild(st); b.addEventListener('click',function(){pick(i);}); return b;}
-    function manual(q){hand.textContent=''; var h=el('input'); h.type='text'; h.value=q||''; h.placeholder='Type the wine name'; h.setAttribute('aria-label','Wine name typed by hand'); h.style.cssText='width:100%;padding:10px;border-radius:12px;border:1.5px solid #E8A317;font:inherit;margin-top:8px'; hand.appendChild(h); var sure=false, go=mkBtn('Add as typed','',function(){var v=h.value.trim(); if(!v){toast('Type a name first.');return;}
+    function rowOf(i){var b=el('button'); b.type='button'; b.setAttribute('data-wid',i.id); b.style.cssText='display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:9px 2px;font:inherit;color:inherit;min-height:48px;cursor:pointer'; var t=el('div'); t.style.cssText='flex:1;min-width:0'; t.appendChild(el('b',null,i.name)); t.appendChild(Object.assign(el('div',null,i.code?'Code '+i.code:'No stock code yet'),{style:'font-size:12px;font-weight:700;color:'+(i.code?'#0b6b5c':'#8A5A00')})); if(skipSh)t.appendChild(Object.assign(el('div',null,(celWineFree(c,r,i,null)>0?num(celWineFree(c,r,i,null))+' of '+num(celStockN(i))+' not placed yet':'Stock '+num(celStockN(i))+' · all placed')),{style:'font-size:12px;color:#0B6B5C;font-weight:700'})); if(i.sheet&&foldS(i.sheet)!==foldS(i.name))t.appendChild(Object.assign(el('div',null,'Stock: '+i.sheet),{style:'font-size:12px;color:var(--muted)'})); if(!i.menu)t.appendChild(Object.assign(el('div',null,cnT(c,'Not on the wine list · stock only')),{style:'font-size:12px;color:#8A5A00'})); var wh=celWhere(r,i.id,skipSh); if(wh.length){var s2=el('div',null,'Also on '+wh.slice(0,3).join(', ')); s2.style.cssText='font-size:12px;color:#8A5A00;background:#FFF3D6;border-radius:12px;padding:1px 7px;display:inline-block;margin-top:3px'; t.appendChild(s2);} b.appendChild(t); var st=el('div'); st.style.cssText='text-align:right;font-size:12px;color:var(--muted)'; st.innerHTML='<b style="font-size:14px;color:inherit">'+num(celStockN(i))+'</b><br>in stock'; b.appendChild(st); b.addEventListener('click',function(){pick(i);}); return b;}
+    function manual(q){hand.textContent=''; var h=el('input'); h.type='text'; h.value=q||''; h.placeholder=cnT(c,'Type the wine name'); h.setAttribute('aria-label',cnT(c,'Wine name typed by hand')); h.style.cssText='width:100%;padding:10px;border-radius:12px;border:1.5px solid #E8A317;font:inherit;margin-top:8px'; hand.appendChild(h); var sure=false, go=mkBtn('Add as typed','',function(){var v=h.value.trim(); if(!v){toast('Type a name first.');return;}
         var ow=codeOwner(c,v)||c.inv.filter(function(i){return foldS(i.name)===foldS(v)||(i.sheet&&foldS(i.sheet)===foldS(v));})[0]; if(ow){pick(ow); return;}
-        var nr=celFind(c,v).slice(0,8); if(!nr.length)nr=celNear(c,v); if(nr.length&&!sure){sure=true; sg.textContent=''; sg.appendChild(note('This looks like a wine in your stock. Is it one of these? Tap it, so its bottles are counted on the right code.')); nr.forEach(function(i){sg.appendChild(rowOf(i));}); go.textContent='No, it is another wine'; return;}
-        pick(null,v);}); h.addEventListener('input',function(){sure=false; sg.textContent=''; go.textContent='Add as typed';}); var sg=el('div'); sg.id='celPickSure'; sg.style.cssText='max-height:34vh;overflow-y:auto'; hand.appendChild(sg); go.style.cssText='width:100%;margin-top:8px'; hand.appendChild(go); hand.appendChild(Object.assign(el('div',null,'A wine typed by hand has no code. Its bottles do not go into your stock until you link it: tap its name in the count.'),{style:'font-size:12px;color:#8A5A00;margin:6px 0 0'})); try{h.focus();}catch(e){}}
-    function draw(){out.textContent=''; var q=inp.value.trim(); if(q){var hits=celFind(c,q), MAX=60; if(!hits.length){hits=celNear(c,q); out.appendChild(note(hits.length?'No wine has all these words. Closest in your stock:':'Nothing found for "'+q+'" in menu names, stock names or codes.'));}
-      hits.slice(0,MAX).forEach(function(i){out.appendChild(rowOf(i));}); if(hits.length>MAX)out.appendChild(note('Showing '+MAX+' of '+hits.length+'. Type more to find your wine.'));}
+        var nr=celFind(c,v).slice(0,8); if(!nr.length)nr=celNear(c,v); if(nr.length&&!sure){sure=true; sg.textContent=''; sg.appendChild(note(cnT(c,'This looks like a wine in your stock. Is it one of these? Tap it, so its bottles are counted on the right code.'))); nr.forEach(function(i){sg.appendChild(rowOf(i));}); go.textContent=cnT(c,'No, it is another wine'); return;}
+        pick(null,v);}); h.addEventListener('input',function(){sure=false; sg.textContent=''; go.textContent='Add as typed';}); var sg=el('div'); sg.id='celPickSure'; sg.style.cssText='max-height:34vh;overflow-y:auto'; hand.appendChild(sg); go.style.cssText='width:100%;margin-top:8px'; hand.appendChild(go); hand.appendChild(Object.assign(el('div',null,cnT(c,'A wine typed by hand has no code. Its bottles do not go into your stock until you link it: tap its name in the count.')),{style:'font-size:12px;color:#8A5A00;margin:6px 0 0'})); try{h.focus();}catch(e){}}
+    function draw(){out.textContent=''; var q=inp.value.trim(); if(q){var hits=celFind(c,q), MAX=60; if(!hits.length){hits=celNear(c,q); out.appendChild(note(hits.length?cnT(c,'No wine has all these words. Closest in your stock:'):'Nothing found for "'+q+'" in menu names, stock names or codes.'));}
+      hits.slice(0,MAX).forEach(function(i){out.appendChild(rowOf(i));}); if(hits.length>MAX)out.appendChild(note('Showing '+MAX+' of '+hits.length+cnT(c,'. Type more to find your wine.')));}
       var nb=el('button',null,'Not in your stock? Type the name by hand'); nb.type='button'; nb.style.cssText='display:block;width:100%;text-align:left;background:none;border:0;padding:12px 2px;font:inherit;font-weight:700;color:var(--cgrn);cursor:pointer'; nb.addEventListener('click',function(){manual(inp.value.trim());}); out.appendChild(nb);}
     inp.addEventListener('input',function(){hand.textContent=''; draw();}); draw(); setTimeout(function(){try{inp.focus();}catch(e){}},50);
   });
@@ -16412,7 +16454,7 @@ function celXlsx(sheets){
     var sd=rows.map(function(rw,ri){return '<row r="'+(ri+1)+'">'+rw.map(function(v,ci){var ref=colL(ci)+(ri+1), st=ri===0?1:(ri===last-1&&sh.total?3:(rw.st||0)); if(typeof v==='number'&&ri>0&&sh.codeCols&&sh.codeCols.indexOf(ci)>-1)st=0; if(v===''||v==null)return '<c r="'+ref+'" s="'+st+'"/>'; if(typeof v==='number')return '<c r="'+ref+'" s="'+(ri===0?1:(st===3?3:st===4?6:st===5?7:2))+'"><v>'+v+'</v></c>'; return '<c r="'+ref+'" s="'+st+'" t="inlineStr"><is><t xml:space="preserve">'+xe(v)+'</t></is></c>';}).join('')+'</row>';}).join('');
     var wd=sh.w.map(function(w,i){return '<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+w+'" customWidth="1"/>';}).join('');
     return X+'<worksheet xmlns="'+NS+'"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>'+wd+'</cols><sheetData>'+sd+'</sheetData><autoFilter ref="A1:'+colL(sh.w.length-1)+(rows.length-(sh.total?1:0))+'"/></worksheet>';}
-  var styles=X+'<styleSheet xmlns="'+NS+'"><fonts count="3"><font><sz val="10"/><name val="Arial"/></font><font><b/><sz val="10"/><color rgb="FFFFFFFF"/><name val="Arial"/></font><font><b/><sz val="10"/><name val="Arial"/></font></fonts><fills count="6"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF0B6B5C"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE6F2EE"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFBE4DF"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE3F3E9"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="8"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="1" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"><alignment horizontal="center"/></xf><xf numFmtId="1" fontId="2" fillId="3" borderId="0" xfId="0" applyFont="1" applyFill="1" applyNumberFormat="1"/><xf numFmtId="0" fontId="0" fillId="4" borderId="0" xfId="0" applyFill="1"/><xf numFmtId="0" fontId="0" fillId="5" borderId="0" xfId="0" applyFill="1"/><xf numFmtId="0" fontId="0" fillId="4" borderId="0" xfId="0" applyFill="1"><alignment horizontal="center"/></xf><xf numFmtId="0" fontId="0" fillId="5" borderId="0" xfId="0" applyFill="1"><alignment horizontal="center"/></xf></cellXfs></styleSheet>';
+  var styles=X+'<styleSheet xmlns="'+NS+'"><fonts count="3"><font><sz val="10"/><name val="Arial"/></font><font><b/><sz val="10"/><color rgb="FFFFFFFF"/><name val="Arial"/></font><font><b/><sz val="10"/><name val="Arial"/></font></fonts><fills count="6"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF0B6B5C"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE6F2EE"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFBE4DF"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE3F3E9"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="8"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"><alignment horizontal="center"/></xf><xf numFmtId="0" fontId="2" fillId="3" borderId="0" xfId="0" applyFont="1" applyFill="1" applyNumberFormat="1"/><xf numFmtId="0" fontId="0" fillId="4" borderId="0" xfId="0" applyFill="1"/><xf numFmtId="0" fontId="0" fillId="5" borderId="0" xfId="0" applyFill="1"/><xf numFmtId="0" fontId="0" fillId="4" borderId="0" xfId="0" applyFill="1"><alignment horizontal="center"/></xf><xf numFmtId="0" fontId="0" fillId="5" borderId="0" xfId="0" applyFill="1"><alignment horizontal="center"/></xf></cellXfs></styleSheet>';
   if(sheets[0].total===undefined)sheets[0].total=true; if(!sheets[0].codeCols)sheets[0].codeCols=[0];
   var n=sheets.length, ct='', wbs='', rels='', files=[], i;
   for(i=0;i<n;i++){ct+='<Override PartName="/xl/worksheets/sheet'+(i+1)+'.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'; wbs+='<sheet name="'+xe(sheets[i].name)+'" sheetId="'+(i+1)+'" r:id="rId'+(i+1)+'"/>'; rels+='<Relationship Id="rId'+(i+1)+'" Type="'+RN+'/worksheet" Target="worksheets/sheet'+(i+1)+'.xml"/>'; files.push({name:'xl/worksheets/sheet'+(i+1)+'.xml',data:u8(sheetXml(sheets[i]))});}
@@ -16518,12 +16560,18 @@ function cnShelves(r){
 function cnDiff(q,e){var d=Math.round((q-e)*100)/100; return Math.abs(d)<0.02?0:d;}
 function cnSys(c,it){return Math.round(stkSys(c,it)*100)/100;}
 function cnAnalyze(c,r,E){
+  cntSync(c,r);
   var mc=mcStore(r), W={}, order=[], rows=0, done=0;
   mcUnits(r).forEach(function(mu){(mc.lists[mu.key]||[]).forEach(function(x){
     rows++; var it=mcItem(c,x), k=it?it.id:'n:'+foldS(x.n);
     if(!W[k]){W[k]={k:k,it:it,n:it?it.name:x.n,rows:0,done:0,q:0}; order.push(k);}
     var w=W[k]; w.rows++; if(x.q!=null){w.done++; done++; w.q=Math.round((w.q+(parseFloat(x.q)||0))*10000)/10000;}
   });});
+  order.forEach(function(k){W[k].s0=W[k].done+':'+W[k].q;});
+  /* rule 77: a total that came from Excel stands for the shelf numbers it was made with */
+  var xl=mc.xl||{}, xk=Object.keys(xl); if(xk.length){var inv={}; (c.inv||[]).forEach(function(i){inv[i.id]=i;}); xk.forEach(function(id){var it=inv[id], v=xl[id], w=W[id]; if(!it||!v||v.s!==(w?w.s0:'0:0'))return;
+    if(!w){if(v.q==null)return; w=W[id]={k:id,it:it,n:it.name,rows:1,done:0,q:0,nl:true,s0:'0:0'}; order.push(id); rows++;}
+    done+=(v.q==null?0:w.rows)-w.done; w.done=v.q==null?0:w.rows; w.q=v.q==null?0:v.q; w.x=true;});}
   order.forEach(function(k){var w=W[k]; w.e=w.it?(E&&w.it.id in E?E[w.it.id]:cnSys(c,w.it)):null; w.st='open';
     if(w.done&&w.done===w.rows){ if(w.e==null)w.st='ok'; else {var d=cnDiff(w.q,w.e); w.st=!d?'ok':(d>0?'more':'less');}}
     else if(w.done)w.st='part';});
@@ -16531,11 +16579,13 @@ function cnAnalyze(c,r,E){
   var listed={}; order.forEach(function(k){if(W[k].it)listed[W[k].it.id]=1;});
   (c.inv||[]).forEach(function(it){ if(!listed[it.id]&&(E?E[it.id]||0:cnSys(c,it))>0.004)none.push({id:it.id,c:it.code?String(it.code):'',n:it.sheet||it.name}); });
   none.sort(function(a,b){return foldS(a.n)<foldS(b.n)?-1:1;});
-  var cabs=mcUnits(r).map(function(mu){var p=mcProg(mc.lists[mu.key]||[]); return {key:mu.key,n:mu.name,d:p.d,t:p.n};});
+  var cabs=mcUnits(r).map(function(mu){var p=cnProg(c,W,mc.lists[mu.key]||[]); return {key:mu.key,n:mu.name,d:p.d,t:p.n};});
   var cnt={ok:0,more:0,less:0,open:0};
   order.forEach(function(k){var s=W[k].st; if(s==='part')s='open'; cnt[s]++;});
   return {unl:order.filter(function(k){return !W[k].it&&W[k].done;}).map(function(k){return {n:W[k].n,q:W[k].q};}),W:W,order:order,rows:rows,done:done,pct:rows?Math.round(done/rows*100):0,none:none,cabs:cabs,cnt:cnt};
 }
+/* counted lines of a location; a line of an item with an Excel total is done (or open when the file left it empty) */
+function cnProg(c,W,l){return {n:l.length,d:l.filter(function(x){var it=mcItem(c,x), w=it?W[it.id]:null; return w&&w.x?w.done>0:x.q!=null;}).length};}
 function cnFmt(n){return n==null?'':String(Math.round(n*100)/100);}
 function cnSnap(c,r,a){
   var under=[], over=[], all=[];
@@ -16543,11 +16593,11 @@ function cnSnap(c,r,a){
   var srt=function(x,y){return foldS(x.n)<foldS(y.n)?-1:1;}; all.sort(srt); under.sort(srt); over.sort(srt);
   return {t:Date.now(),date:tdy(),pct:a.pct,rows:a.rows,done:a.done,cnt:a.cnt,under:under,over:over,all:all,none:a.none,cabs:a.cabs.filter(function(x){return x.d<x.t;}).map(function(x){return {n:x.n,d:x.d,t:x.t};})};
 }
-function cnPrune(mc){var lim=Date.now()-183*86400000; mc.reps=(mc.reps||[]).filter(function(p){return p.t>=lim;});}
+function cnPrune(mc){var lim=Date.now()-183*86400000; mc.reps=(mc.reps||[]).filter(function(p){return p.t>=lim||p.ap;});}
 function cnFinish(c,r){
   var mc=mcStore(r); cnPrune(mc); var old=cnCur(r), E=cnExp(c,old), a=cnAnalyze(c,r,E), sn=cnSnap(c,r,a); sn.ft=sn.t;
   /* the same count again: keep the stock of the first finish (E), so the report still shows the real differences */
-  if(old){mc.reps.splice(mc.reps.indexOf(old),1); sn.t=old.t; sn.ft=old.ft||old.t; sn.date=old.date; if(old.ap)sn.ap=old.ap;}
+  if(old){mc.reps.splice(mc.reps.indexOf(old),1); sn.t=old.t; sn.ft=old.ft||old.t; sn.date=old.date; if(old.ap)sn.ap=old.ap; if(old.mr)sn.mr=old.mr;}
   sn.E=E; cnRcSnap(c,r,sn,a); sn.sg=cnSg(r,a); mc.reps.push(sn); mc.fin=sn.t; save(); return sn;
 }
 /* ----- rule 62: recount. Only the short, the extra and the not counted items; every one needs an answer before the count can be the stock ----- */
@@ -16563,7 +16613,8 @@ function cnSg(r,a){var t=a.order.map(function(k){var w=a.W[k]; return k+':'+w.do
 /* one record per item that has to be recounted. f = the first count the answer belongs to: when the count changes, the item is asked again */
 function cnRecs(c,r,sn,a){
   var E=cnExp(c,sn), A=cnAns(r,sn), mv=cnMoves(c,sn).m, L={}, out=[]; a=a||cnAnalyze(c,r,E);
-  mcUnits(r).forEach(function(mu){(r.mc.lists[mu.key]||[]).forEach(function(x){var it=mcItem(c,x); if(it)(L[it.id]=L[it.id]||[]).push({n:mu.name+(x.s?', shelf '+x.s:''),q:x.q==null?null:parseFloat(x.q)||0});});});
+  mcUnits(r).forEach(function(mu){(r.mc.lists[mu.key]||[]).forEach(function(x){var it=mcItem(c,x); if(it)(L[it.id]=L[it.id]||[]).push({n:mu.name+(x.s&&!mu.own?', shelf '+x.s:''),q:x.q==null?null:parseFloat(x.q)||0});});});
+  a.order.forEach(function(k){var w=a.W[k]; if(w.x)(L[k]=L[k]||[]).push({n:'Total from Excel',q:w.done?w.q:null});});
   (c.inv||[]).forEach(function(it){
     var w=a.W[it.id], e=E[it.id], g='', part=false; if(w&&e==null)e=0;
     if(w&&w.done&&w.done===w.rows){var d=cnDiff(w.q,e); if(!d)return; g=d<0?'less':'more';}
@@ -16640,7 +16691,7 @@ function cnMoves(c,sn){
 }
 function cnPlan(c,r,sn){
   var E=cnExp(c,sn), a=cnAnalyze(c,r,E), mv=cnMoves(c,sn), R=cnRecs(c,r,sn,a), P={rows:[],unl:a.unl,pend:0,recs:R.length,less:0,more:0,zero:0,chg:0,mv:0,sk:mv.sk}, by={};
-  function add(it,base){var d=mv.m[it.id]||0, g=stkG(c,it), sp=splitCount(Math.max(0,Math.round((base+d)*10000)/10000),g), n=sp.qty+sp.open/g, x=Math.round((n-stkSys(c,it))*100)/100;
+  function add(it,base){var d=mv.m[it.id]||0, gl=cnGl(c,it), g=gl?stkG(c,it):1, tt=Math.max(0,Math.round((base+d)*10000)/10000), sp=gl?splitCount(tt,g):{qty:Math.round(tt*1000)/1000,open:0}, n=sp.qty+sp.open/g, x=Math.round((n-stkSys(c,it))*100)/100;
     if(d)P.mv++; if(x&&n<0.004)P.zero++; else if(x<0)P.less++; else if(x>0)P.more++; if(x||it.qty==null)P.chg++; P.rows.push({it:it,q:sp.qty,o:sp.open});}
   R.forEach(function(x){by[x.it.id]=1; if(x.ans)add(x.it,x.base); else P.pend++;});
   a.order.forEach(function(k){var w=a.W[k]; if(w.it&&w.done&&!by[w.it.id])add(w.it,w.q);});
@@ -16653,32 +16704,32 @@ function cnUseStock(c,r){
   st.cur={date:sn.date,cnt:{}}; P.rows.forEach(function(x){st.cur.cnt[x.it.id]={q:x.q,o:x.o};});
   CHGSRC='Month-end count'; try{stkAccept(c);}finally{CHGSRC='';}
   var h=st.hist[0]; h.cid=sn.t; if(oh){var O={}; oh.rows.forEach(function(x){O[x[0]]=x[1];}); h.mn=h.pl=h.ma=0; h.rows.forEach(function(x){if(x[0] in O)x[1]=O[x[0]]; var d=x[2]-x[1]; if(Math.abs(d)<.005)h.ma++; else if(d<0)h.mn++; else h.pl++;}); h.tot0=oh.tot0;}
-  sn.ap=Date.now(); save(); try{renderList();}catch(e){} return P;
+  sn.ap=Date.now(); try{sn.mr=mrBuild(c,r,sn);}catch(e){} save(); try{renderList();}catch(e){} return P;
 }
 /* a line typed by hand gets its stock wine: every line with the same typed name, in the count and on the shelves. The counted number stays. */
 function cnLost(c,x){return !mcItem(c,x);}
 function cnLink(c,r,name,it){var k=foldS(name), n=0; function fix(x){if(cnLost(c,x)&&foldS(x.n)===k){x.wid=it.id; x.n=it.name; n++;}} var mc=mcStore(r); r.units.forEach(function(u){u.sh.forEach(function(sh){sh.w.forEach(fix);});}); Object.keys(mc.lists).forEach(function(y){mc.lists[y].forEach(fix);}); save(); return n;}
-function cnLinkSheet(c,r,name,done){celPick(c,r,'Which stock wine is \u201c'+name+'\u201d?',null,function(it){if(!it){toast('Pick a wine from your stock, so its bottles have a code.'); return;} cnLink(c,r,name,it); toast('Linked to '+(it.code?it.code+' \u00b7 ':'')+it.name); done&&done();});}
+function cnLinkSheet(c,r,name,done){celPick(c,r,cnT(c,'Which stock wine is \u201c')+name+'\u201d?',null,function(it){if(!it){toast(cnT(c,'Pick a wine from your stock, so its bottles have a code.')); return;} cnLink(c,r,name,it); toast('Linked to '+(it.code?it.code+' \u00b7 ':'')+it.name); done&&done();});}
 function cnUnlSheet(c,r,L,skip){
   fpSheet('Not linked to a stock code',function(bx,close){bx.classList.add('keep');
-    bx.appendChild(Object.assign(el('div',null,'These lines were typed by hand. Without a stock code their bottles cannot go into your stock. Tap a line and pick the wine.'),{style:'font-size:14px;color:var(--muted);margin:0 2px 8px'}));
+    bx.appendChild(Object.assign(el('div',null,cnT(c,'These lines were typed by hand. Without a stock code their bottles cannot go into your stock. Tap a line and pick the wine.')),{style:'font-size:14px;color:var(--muted);margin:0 2px 8px'}));
     L.forEach(function(x){var b=el('button'); b.type='button'; b.setAttribute('data-unl',x.n); b.style.cssText='display:flex;gap:10px;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:11px 2px;font:inherit;color:inherit;cursor:pointer;min-height:48px'; b.appendChild(Object.assign(el('b',null,x.n),{style:'flex:1;min-width:0'})); b.appendChild(Object.assign(el('span',null,x.q==null?'Link \u203a':num(x.q)+' counted \u203a'),{style:'color:#8A5A00;font-weight:700;font-size:14px'})); b.addEventListener('click',function(){close(); cnLinkSheet(c,r,x.n,renderMod);}); bx.appendChild(b);});
     if(skip){var g=mkBtn('Finish without these lines','ghost',function(){close(); skip();}); g.style.cssText='width:100%;margin-top:12px'; bx.appendChild(g);}});
 }
 /* what could make a count wrong, before it is finished */
 function cnChecks(c,r,a){
   var by={}, dup=[], out=[]; c.inv.forEach(function(i){var k=wineKey(i.code); if(k)(by[k]=by[k]||[]).push(i);}); Object.keys(by).forEach(function(k){if(by[k].length>1)dup.push(by[k]);});
-  var seen={}, unl=[]; a.order.forEach(function(k){var w=a.W[k]; if(w.it)seen[w.it.id]=1; else unl.push({n:w.n,q:w.done?w.q:null});});
+  var seen={}, unl=[]; a.order.forEach(function(k){var w=a.W[k]; if(w.it){if(!w.nl)seen[w.it.id]=1;} else unl.push({n:w.n,q:w.done?w.q:null});});
   return {dup:dup,unl:unl,loc:c.inv.filter(function(i){return !seen[i.id]&&celStockN(i)>0.004;}),noc:c.inv.filter(function(i){return !wineKey(i.code)&&celStockN(i)>0.004;})};
 }
 function cnListSheet(title,tx,L,sub,tap){fpSheet(title,function(bx,close){bx.classList.add('keep'); bx.appendChild(Object.assign(el('div',null,tx),{style:'font-size:14px;color:var(--muted);margin:0 2px 8px'})); var w=el('div'); w.style.cssText='max-height:52vh;overflow-y:auto'; L.forEach(function(i){var b=el('button'); b.type='button'; b.style.cssText='display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:10px 2px;font:inherit;color:inherit;min-height:48px'+(tap?';cursor:pointer':''); b.appendChild(Object.assign(el('b',null,i.name),{style:'display:block;font-size:14px'})); b.appendChild(Object.assign(el('small',null,sub(i)),{style:'color:var(--muted);font-size:12px'})); if(tap)b.addEventListener('click',function(){close(); tap(i);}); w.appendChild(b);}); bx.appendChild(w);});}
-function cnPlace(c,r,it){var mc=mcStore(r); fpSheet('Where is '+it.name+'?',function(bx,close){bx.classList.add('keep'); mcUnits(r).forEach(function(mu){var b=mkBtn(mu.name,'ghost',function(){mc.lists[mu.key].push({id:uid(),wid:it.id,n:it.name,q:null,man:true}); save(); close(); toast('Added to '+mu.name+'. Stock is not changed.'); renderMod();}); b.style.cssText='width:100%;margin-bottom:6px'; bx.appendChild(b);});});}
+function cnPlace(c,r,it){var mc=mcStore(r); fpSheet('Where is '+it.name+'?',function(bx,close){bx.classList.add('keep'); mcUnits(r).forEach(function(mu){var b=mkBtn(mu.name,'ghost',function(){if(mu.own)shPut(mu.src[0],it,it.name); else mc.lists[mu.key].push({id:uid(),wid:it.id,n:it.name,q:null,man:true}); cntSync(c,r); save(); close(); toast('Added to '+mu.name+'. Stock is not changed.'); renderMod();}); b.style.cssText='width:100%;margin-bottom:6px'; bx.appendChild(b);});});}
 function cnCheckCard(c,r,a,box){
   var K=cnChecks(c,r,a), ro=cnRO(), cs=function(i){return (i.code?'Code '+i.code:'No stock code')+' \u00b7 '+num(celStockN(i))+' in stock';}, rows=[];
-  if(K.dup.length)rows.push(['Same code on two wines',K.dup.length,1,function(){var L=[]; K.dup.forEach(function(g){L=L.concat(g);}); cnListSheet('Same code on two wines','Every wine needs its own code. Open the wine in Stock and correct the code.',L,cs);}]);
+  if(K.dup.length)rows.push([cnT(c,'Same code on two wines'),K.dup.length,1,function(){var L=[]; K.dup.forEach(function(g){L=L.concat(g);}); cnListSheet(cnT(c,'Same code on two wines'),cnT(c,'Every wine needs its own code. Open the wine in Stock and correct the code.'),L,cs);}]);
   if(K.unl.length)rows.push(['Not linked to a stock code',K.unl.length,1,function(){if(ro)return; cnUnlSheet(c,r,K.unl);}]);
-  if(K.loc.length)rows.push(['In stock, but in no location',K.loc.length,0,function(){cnListSheet('In stock, but in no location','Nobody will count these, because no location lists them. '+(ro?'':'Tap a wine to add it to a location.'),K.loc,cs,ro?null:function(i){cnPlace(c,r,i);});}]);
-  if(K.noc.length)rows.push(['In stock without a stock code',K.noc.length,0,function(){cnListSheet('In stock without a stock code','Open the wine in Stock, tap Edit and type its code.',K.noc,cs);}]);
+  if(K.loc.length)rows.push(['In stock, but in no location',K.loc.length,0,function(){cnListSheet('In stock, but in no location','Nobody will count these, because no location lists them. '+(ro?'':cnT(c,'Tap a wine to add it to a location.')),K.loc,cs,ro?null:function(i){cnPlace(c,r,i);});}]);
+  if(K.noc.length)rows.push(['In stock without a stock code',K.noc.length,0,function(){cnListSheet('In stock without a stock code',cnT(c,'Open the wine in Stock, tap Edit and type its code.'),K.noc,cs);}]);
   if(!rows.length)return; box.appendChild(Object.assign(el('div',null,'Check before you finish'),{style:'font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin:14px 4px 6px'}));
   var cd=el('div','card'); cd.id='cnCheck'; cd.style.cssText='padding:0;overflow:hidden';
   rows.forEach(function(x,i){var b=el('button'); b.type='button'; b.style.cssText='display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0;'+(i?'border-top:1px solid var(--line);':'')+'background:transparent;padding:12px 14px;font:inherit;color:inherit;cursor:pointer;min-height:52px'; b.appendChild(Object.assign(el('b',null,x[0]),{style:'flex:1;font-size:14px'})); b.appendChild(Object.assign(el('span',null,String(x[1])),{style:'border-radius:99px;font-size:12px;font-weight:700;padding:3px 10px;'+(x[2]?'background:#FBE6E3;color:#B3261E':'background:#FFF3D6;color:#8A5A00')})); b.appendChild(Object.assign(el('span',null,'\u203a'),{style:'color:#8a9a96;font-size:22px'})); b.addEventListener('click',x[3]); cd.appendChild(b);}); box.appendChild(cd);
@@ -16688,20 +16739,20 @@ function cnFinishAsk(c,r,go){
   if(!sn){cnMatching(c,r); return;}
   var P=cnPlan(c,r,sn); if(P.pend){toast(P.pend+(P.pend===1?' line still needs':' lines still need')+' an answer.'); if(!/-counting-rec$/.test(location.hash))modGo('counting','rec'); return;}
   if(P.unl.length&&!go){cnUnlSheet(c,r,P.unl,P.rows.length?function(){cnFinishAsk(c,r,true);}:null); return;}
-  if(!P.rows.length){toast('Count at least one wine first.'); return;}
-  var L=['Use this count as your stock?','',P.rows.length+(P.rows.length===1?' wine follows':' wines follow')+' the count: '+P.less+' go down, '+P.more+' go up, '+P.zero+' go to 0.'];
+  if(!P.rows.length){toast(cnT(c,'Count at least one wine first.')); return;}
+  var L=['Use this count as your stock?','',P.rows.length+(P.rows.length===1?cnT(c,' wine follows'):cnT(c,' wines follow'))+' the count: '+P.less+' go down, '+P.more+' go up, '+P.zero+' go to 0.'];
   if(P.unl.length)L.push('Not linked to a stock code, so not in your stock: '+P.unl.slice(0,5).map(function(x){return x.n+' ('+num(x.q)+')';}).join('; ')+(P.unl.length>5?' and '+(P.unl.length-5)+' more':'')+'.');
-  if(P.mv)L.push('Sales and deliveries typed after the count are kept ('+P.mv+(P.mv===1?' wine':' wines')+').');
+  if(P.mv)L.push('Sales and deliveries typed after the count are kept ('+P.mv+(P.mv===1?cnT(c,' wine'):cnT(c,' wines'))+').');
   if(P.sk)L.push('Typed after the count but for a day before '+dmyShort(sn.date)+': '+P.sk+(P.sk===1?' line':' lines')+'. Not taken off again, those bottles were already gone when you counted.');
   L.push('The report is saved.');
-  mmAsk(L.join('\n'),'Use as stock','Not yet',function(){var p=cnUseStock(c,r); if(!p)return; toast('Done. '+p.rows.length+' wines now follow your count.'); if(location.hash.replace('#','')==='sofia-counting-res')renderMod(); else modGo('counting','res');});
+  mmAsk(L.join('\n'),'Use as stock','Not yet',function(){var p=cnUseStock(c,r); if(!p)return; toast('Done. '+p.rows.length+cnT(c,' wines now follow your count.')); if(/-counting-res$/.test(location.hash))renderMod(); else modGo('counting','res');});
 }
 function cnStockCard(c,r,box,sn){
   if(cnRO())return; var P=sn?cnPlan(c,r,sn):null, old=sn&&sn.ap&&Date.now()-(sn.ft||sn.t)>3*864e5, cd=el('div','card'); cd.id='cnStock'; cd.style.cssText='padding:16px;margin-top:12px';
   function bt(t,k,f){var b=mkBtn(t,k,f); b.style.cssText='width:100%;min-height:'+(k?44:52)+'px'+(cd.querySelector('button')?';margin-top:8px':''); cd.appendChild(b);}
   function note(t){cd.appendChild(Object.assign(el('div',null,t),{style:'font-size:14px;color:var(--muted);margin-top:10px'}));}
   function rec(){modGo('counting','rec');}
-  if(!sn){bt('I finished the count','',function(){if(!cnAnalyze(c,r).done){toast('Count at least one wine first.'); return;} var ul=cnPlan(c,r,null).unl; if(ul.length)cnUnlSheet(c,r,ul,function(){cnMatching(c,r);}); else cnMatching(c,r);}); note('Next comes the recount of what is short, extra or not counted. Your stock does not change yet.');}
+  if(!sn){bt('I finished the count','',function(){if(!cnAnalyze(c,r).done){toast(cnT(c,'Count at least one wine first.')); return;} var ul=cnPlan(c,r,null).unl; if(ul.length)cnUnlSheet(c,r,ul,function(){cnMatching(c,r);}); else cnMatching(c,r);}); note('Next comes the recount of what is short, extra or not counted. Your stock does not change yet.');}
   else if(sn.ap){cd.appendChild(Object.assign(el('b',null,'✓ This count is your stock'),{style:'display:block;color:#0b6b5c;font-size:16px'})); cd.appendChild(Object.assign(el('div',null,'Since '+dmyShort(isoL(new Date(sn.ap)))+' '+hm(sn.ap)+'. Sales and deliveries continue from it. For the next month tap Start new count in the + menu.'),{style:'font-size:14px;color:var(--muted);margin:4px 0 12px'}));
     if(!old&&P.pend)bt('Recount \u00b7 '+P.pend,'ghost',rec); else if(!old&&P.chg)bt('Update the stock again','ghost',function(){cnFinishAsk(c,r);});}
   else if(P.pend){bt('Recount \u00b7 '+P.pend,'',rec); bt('Use as stock','ghost',function(){cnFinishAsk(c,r);}); note('Every line needs an answer before the count can become your stock.');}
@@ -16716,12 +16767,12 @@ function cnWine(c,it,x,q,link){
   function ln(k,v,copy){if(v==null||v==='')return; cpl.push([k,String(v)]); var w=el('div'); w.style.cssText='display:flex;justify-content:space-between;gap:14px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px'; w.appendChild(Object.assign(el('span',null,k),{style:'color:var(--muted);flex:none'})); var s=el('span',null,String(v)); s.style.cssText='text-align:right;font-weight:600;min-width:0;overflow-wrap:anywhere;user-select:none;-webkit-user-select:none'; if(copy)cnHold(s,String(copy)); w.appendChild(s); b.appendChild(w);}
   if(it){
     var mx=celMicros(c,it);
-    ln('Stock code',it.code||'—',it.code); ln('Stock name',it.sheet||it.name,it.sheet||it.name); ln('Menu name',it.menu?it.name:'—'); var pr=[]; if(it.type)pr.push(it.type); pr.push((it.size||750)+' ml'); ln('Type · size',pr.join(' · '));
-    if(pnum(it.price)>0)ln('Price, bottle',winePrice(it)); if(!cnRO()&&it.cost>0)ln('Cost, bottle',fm2(it.cost)+' AED');
+    ln('Stock code',it.code||'—',it.code); ln('Stock name',it.sheet||it.name,it.sheet||it.name); ln('Menu name',it.menu?it.name:'—'); var pr=[]; if(it.type)pr.push(it.type); if(cnA(c).unit==='bottle')pr.push((it.size||750)+' ml'); if(cnIsWine(c))ln('Type · size',pr.join(' · '));
+    if(pnum(it.price)>0)ln('Price, '+cnA(c).unit,winePrice(it)); if(!cnRO()&&it.cost>0)ln('Cost, '+cnA(c).unit,fm2(it.cost)+' AED');
     ln('System stock',num(celStockN(it))); if(q!=null)ln('Counted in this list',num(q));
     mx.bt.forEach(function(p){ln('Micros, bottle',p[0]); ln('Micros code, bottle',p[1]||'—',p[1]);}); mx.gl.forEach(function(p){ln('Micros, glass',p[0]); ln('Micros code, glass',p[1]||'—',p[1]);});
-  } else ln('Stock','Not linked to a stock wine');
-  bx.appendChild(b); if(!it&&link){var lk=mkBtn('Link to a stock wine','',function(){ov.remove(); link();}); lk.id='cnLinkBtn'; lk.style.cssText='width:calc(100% - 32px);margin:12px 16px 0'; bx.appendChild(lk);}
+  } else ln('Stock',cnT(c,'Not linked to a stock wine'));
+  bx.appendChild(b); if(!it&&link){var lk=mkBtn(cnT(c,'Link to a stock wine'),'',function(){ov.remove(); link();}); lk.id='cnLinkBtn'; lk.style.cssText='width:calc(100% - 32px);margin:12px 16px 0'; bx.appendChild(lk);}
   var ok=mkBtn('OK','',function(){ov.remove();}); ok.style.cssText='width:calc(100% - 32px);margin:12px 16px 16px'; bx.appendChild(ok);
   ov.appendChild(bx); ov.addEventListener('click',function(e){if(e.target===ov)ov.remove();}); document.body.appendChild(ov);
 }
@@ -16731,7 +16782,7 @@ function cnHome(c,r,box){
   cnShelves(r); var mc=mcStore(r), a=cnAnalyze(c,r);
   var hd=el('div','card'); hd.style.cssText+=';padding:16px';
   hd.appendChild(Object.assign(el('small',null,'Counting'),{style:'color:var(--muted);font-weight:700;letter-spacing:.04em;text-transform:uppercase;font-size:12px'}));
-  var big=el('div'); big.style.cssText='display:flex;align-items:baseline;gap:10px;margin:2px 0 8px'; big.appendChild(Object.assign(el('b',null,a.pct+'%'),{style:'font-size:28px;line-height:1'})); big.appendChild(Object.assign(el('span',null,a.done+' of '+a.rows+' wine lines counted'),{style:'color:var(--muted);font-size:14px'})); hd.appendChild(big); hd.appendChild(cnBar(a.pct,8)); box.appendChild(hd);
+  var big=el('div'); big.style.cssText='display:flex;align-items:baseline;gap:10px;margin:2px 0 8px'; big.appendChild(Object.assign(el('b',null,a.pct+'%'),{style:'font-size:28px;line-height:1'})); big.appendChild(Object.assign(el('span',null,a.done+' of '+a.rows+cnT(c,' wine lines counted')),{style:'color:var(--muted);font-size:14px'})); hd.appendChild(big); hd.appendChild(cnBar(a.pct,8)); box.appendChild(hd);
   box.appendChild(Object.assign(el('div',null,'Locations'),{style:'font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin:14px 4px 6px'}));
   var cd=el('div','card'); cd.style.cssText='padding:0;overflow:hidden';
   a.cabs.forEach(function(u,i){var pc=u.t?Math.round(u.d/u.t*100):0, full=u.t&&u.d===u.t;
@@ -16740,7 +16791,7 @@ function cnHome(c,r,box){
     var pl=el('span',null,u.t?(full?'Done':u.d+' / '+u.t):'Empty'); pl.style.cssText='border-radius:99px;font-size:12px;font-weight:700;padding:3px 10px;flex:none;'+(full?'background:var(--banner);color:var(--banner-ink)':'background:var(--chip);color:var(--muted)'); b.appendChild(pl); b.appendChild(Object.assign(el('span',null,'›'),{style:'color:#8a9a96;font-size:22px'}));
     b.addEventListener('click',function(){modGo('counting','c'+u.key);}); cd.appendChild(b);});
   box.appendChild(cd); cnCheckCard(c,r,a,box); cnStockCard(c,r,box,cnCur(r));
-  box.appendChild(Object.assign(el('div',null,'Open a location, type the number next to each wine. Stock stays the same until you finish the count.'),{style:'font-size:12px;color:var(--muted);margin:10px 4px'}));
+  box.appendChild(Object.assign(el('div',null,cnT(c,'Open a location, type the number next to each wine. Stock stays the same until you finish the count.')),{style:'font-size:12px;color:var(--muted);margin:10px 4px'}));
   cnFabHome(c,r);
 }
 /* Sidekick 186: move a wine up or down inside its shelf group in a count list. The shelf order (sh.w) is the truth, mcSync rebuilds the list from it. */
@@ -16756,71 +16807,73 @@ function cnUnit(c,r,key,box){
   var l=mc.lists[key], ro=cnRO(), A=null, inputs=[];
   var top=el('div','card'); top.appendChild(Object.assign(el('b',null,mu.name),{style:'font-size:18px;display:block'})); if(mu.sub)top.appendChild(Object.assign(el('small',null,mu.sub),{style:'color:var(--muted);display:block'}));
   var pt=el('div'); pt.style.cssText='font-size:12px;font-weight:700;color:#5B6B67;margin:6px 0 4px'; top.appendChild(pt); var bw=el('div'); top.appendChild(bw); box.appendChild(top);
-  function prog(){var p=mcProg(l); pt.textContent=p.d+' of '+p.n+' counted'; bw.textContent=''; bw.appendChild(cnBar(p.n?p.d/p.n*100:0,6));}
-  var hint=Object.assign(el('div',null,'Tap a wine for its details. Use the arrows to move a wine up or down. Swipe left to remove it from this list. Type the number you count.'),{style:'font-size:12px;color:var(--muted);margin:8px 4px 0'}); box.appendChild(hint);
+  function prog(){var p=A?cnProg(c,A.W,l):mcProg(l); pt.textContent=p.d+' of '+p.n+' counted'; bw.textContent=''; bw.appendChild(cnBar(p.n?p.d/p.n*100:0,6));}
+  var ow=mu.own, au=ow&&ow.auto; var hint=Object.assign(el('div',null,au?(r.units.length>1?'These items are in no location yet. Open a location and tap Add items to put them there, or count them here.':'Every item of your stock. Type the number you count. With Add location in the + menu you can count place by place.'):cnT(c,'Tap a wine for its details. Use the arrows to move a wine up or down. Swipe left to remove it from this list. Type the number you count.')),{style:'font-size:12px;color:var(--muted);margin:8px 4px 0'}); box.appendChild(hint);
   var list=el('div'); list.style.margin='6px 12px 0'; box.appendChild(list);
-  cnFabHome(c,r);
+  if(ow&&!au)fabSet([{l:'Add items',i:'plus',w:1,f:function(){cntAdd(c,r,ow,draw);}},{l:'Rename location',i:'renew',w:1,f:function(){cntName(c,r,ow);}},{l:'Remove location',i:'back',w:1,f:function(){cntRemove(c,r,ow);}}]); else cnFabHome(c,r);
   var bk=mkBtn('‹ All locations','ghost',function(){modGo('counting');}); bk.style.cssText='width:100%;margin-top:12px'; box.appendChild(bk);
   var spacer=el('div'); spacer.style.height='0'; box.appendChild(spacer);
   var tm=null; function later(){clearTimeout(tm); tm=setTimeout(function(){save(); sidePane();},400);}
-  function repaint(){A=cnAnalyze(c,r); inputs.forEach(function(p){var it=mcItem(c,p.x), w=A.W[it?it.id:'n:'+foldS(p.x.n)], s=(w&&w.st)||'open', col=CN_ST[s]||CN_ST.open; p.inp.style.background=col.bg; p.inp.style.borderColor=col.bd; p.inp.style.color=col.co; var tint=s==='ok'||s==='more'||s==='less'; p.row.style.background=tint?col.bg:''; p.row.style.color=tint?'#14201F':''; if(tint){p.row.style.setProperty('--ink','#14201F'); p.row.style.setProperty('--muted','#4A5956');} else {p.row.style.removeProperty('--ink'); p.row.style.removeProperty('--muted');} /* the coloured row is light in dark mode too, so its text stays dark */});}
+  function repaint(){A=cnAnalyze(c,r); inputs.forEach(function(p){var it=mcItem(c,p.x), w=A.W[it?it.id:'n:'+foldS(p.x.n)]; p.xt.textContent=w&&w.x?(w.done?'Total from Excel: '+cnFmt(w.q):'Empty in the Excel file: not counted'):''; var s=(w&&w.st)||'open', col=CN_ST[s]||CN_ST.open; p.inp.style.background=col.bg; p.inp.style.borderColor=col.bd; p.inp.style.color=col.co; var tint=s==='ok'||s==='more'||s==='less'; p.row.style.background=tint?col.bg:''; p.row.style.color=tint?'#14201F':''; if(tint){p.row.style.setProperty('--ink','#14201F'); p.row.style.setProperty('--muted','#4A5956');} else {p.row.style.removeProperty('--ink'); p.row.style.removeProperty('--muted');} /* the coloured row is light in dark mode too, so its text stays dark */});}
   function rowFor(x){
     var it=mcItem(c,x), wrap=el('div'); wrap.style.cssText='position:relative;margin:0 0 7px;border-radius:12px;overflow:hidden';
     var rm=el('button',null,'Remove'); rm.type='button'; rm.style.cssText='position:absolute;right:1px;top:1px;bottom:1px;border-radius:12px;width:84px;border:0;background:#d6453a;color:#fff;font:inherit;font-weight:700;cursor:pointer';
     rm.addEventListener('click',function(){var sh=x.s?mu.src[x.s-1]:null, sw=sh?shHas(sh,x.wid?{id:x.wid,name:x.n}:null,x.n):null;
-      if(sw)mmAsk('Remove '+(it?it.name:x.n)+' from the shelf too?\nYes takes it off shelf '+x.s+' in Wine cellar and out of this list. No keeps it in both. Stock is not changed.','Yes, remove','No, keep',function(){sh.w.splice(sh.w.indexOf(sw),1); try{delete r.cnt.cq[sw.id];}catch(e){} l.splice(l.indexOf(x),1); mcSync(mu,l); save(); draw();});
-      else mmAsk('Remove '+(it?it.name:x.n)+' from this list?','Remove','Keep',function(){l.splice(l.indexOf(x),1); save(); draw();});}); if(!ro)wrap.appendChild(rm);
+      if(ow&&sw)mmAsk('Remove '+(it?it.name:x.n)+' from '+ow.title+'? It stays in your stock.'+(x.q==null?'':' The number '+cnFmt(x.q)+' counted here is cleared.'),'Remove','Keep',function(){sh.w.splice(sh.w.indexOf(sw),1); l=mc.lists[key]; l.splice(l.indexOf(x),1); cntSync(c,r); save(); draw();});
+      else if(sw)mmAsk('Remove '+(it?it.name:x.n)+' from the shelf too?\nYes takes it off shelf '+x.s+' in Wine cellar and out of this list. No keeps it in both. Stock is not changed.','Yes, remove','No, keep',function(){sh.w.splice(sh.w.indexOf(sw),1); try{delete r.cnt.cq[sw.id];}catch(e){} l.splice(l.indexOf(x),1); mcSync(mu,l); save(); draw();});
+      else mmAsk('Remove '+(it?it.name:x.n)+' from this list?','Remove','Keep',function(){l.splice(l.indexOf(x),1); save(); draw();});}); if(!ro&&!au)wrap.appendChild(rm);
     var row=el('div','card'); row.style.cssText='position:relative;display:flex;align-items:center;gap:10px;padding:8px 10px;margin:0;border-radius:12px;touch-action:pan-y;transition:transform .15s cubic-bezier(.2,1,.3,1),background .15s'; row.setAttribute('data-cline',x.id);
-    if(!ro){var G=l.filter(function(y){return (y.s||0)===(x.s||0);}); row.appendChild(celArrows(G.indexOf(x),G.length,function(d){cnMove(mu,l,x,d); draw();}));}
-    var nm=el('div'); nm.style.cssText='flex:1;min-width:0;cursor:pointer'; nm.appendChild(Object.assign(el('b',null,it?it.name:x.n),{style:'display:block;font-size:14px;line-height:1.25'})); nm.appendChild(Object.assign(el('small',null,it?(it.code?'Code '+it.code:'No stock code'):'Not linked to a stock code. Tap to link'),{style:'color:'+(it?'var(--muted)':'#B3261E;font-weight:700')+';font-size:12px'})); nm.addEventListener('click',function(){cnWine(c,mcItem(c,x),x,x.q,ro?null:function(){cnLinkSheet(c,r,x.n,draw);});}); row.appendChild(nm);
+    if(!ro&&!au){var G=l.filter(function(y){return (y.s||0)===(x.s||0);}); row.appendChild(celArrows(G.indexOf(x),G.length,function(d){cnMove(mu,l,x,d); draw();}));}
+    var nm=el('div'); nm.style.cssText='flex:1;min-width:0;cursor:pointer'; nm.appendChild(Object.assign(el('b',null,it?it.name:x.n),{style:'display:block;font-size:14px;line-height:1.25'})); nm.appendChild(Object.assign(el('small',null,it?(it.code?'Code '+it.code:'No stock code'):'Not linked to a stock code. Tap to link'),{style:'color:'+(it?'var(--muted)':'#B3261E;font-weight:700')+';font-size:12px'})); nm.addEventListener('click',function(){cnWine(c,mcItem(c,x),x,x.q,ro?null:function(){cnLinkSheet(c,r,x.n,draw);});}); var xt=Object.assign(el('small'),{style:'display:block;font-size:12px;font-weight:700'}); xt.className='cnxt'; nm.appendChild(xt); row.appendChild(nm);
     var inp=el('input'); inp.type='text'; inp.inputMode='decimal'; inp.placeholder='—'; inp.readOnly=ro; inp.value=x.q==null?'':String(x.q); inp.setAttribute('aria-label','Counted number for '+(it?it.name:x.n)); inp.style.cssText='width:68px;height:42px;border:1.5px solid;border-radius:11px;text-align:center;font:inherit;font-size:18px;font-weight:700;flex:none';
     inp.addEventListener('input',function(){var v=inp.value.replace(',','.').trim(); if(v==='')x.q=null; else {var n=parseFloat(v); x.q=isNaN(n)||n<0?null:n;} repaint(); prog(); later();});
     inp.addEventListener('focus',function(){spacer.style.height='55vh'; try{inp.select();}catch(e){} setTimeout(function(){try{wrap.scrollIntoView({block:'center',behavior:'smooth'});}catch(e){}},320);});
     inp.addEventListener('blur',function(){setTimeout(function(){if(document.activeElement&&document.activeElement.tagName==='INPUT')return; spacer.style.height='0';},120);});
     inp.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault(); var k=inputs.map(function(p){return p.inp;}).indexOf(inp), nx=inputs[k+1]; if(nx)nx.inp.focus(); else inp.blur();}});
-    row.appendChild(inp); wrap.appendChild(row); inputs.push({inp:inp,x:x,row:row});
-    if(!ro){var sx=0,sy=0,dx=0,drag=false,open=false;
+    row.appendChild(inp); wrap.appendChild(row); inputs.push({inp:inp,x:x,row:row,xt:xt});
+    if(!ro&&!au){var sx=0,sy=0,dx=0,drag=false,open=false;
       row.addEventListener('pointerdown',function(e){if(e.target===inp)return; sx=e.clientX; sy=e.clientY; dx=0; drag=true;});
       row.addEventListener('pointermove',function(e){if(!drag)return; var mx=e.clientX-sx, my=e.clientY-sy; if(Math.abs(my)>Math.abs(mx)+6){drag=false; return;} dx=Math.max(-84,Math.min(0,mx+(open?-84:0))); row.style.transition='none'; row.style.transform='translateX('+dx+'px)';});
       var end=function(){if(!drag)return; drag=false; row.style.transition=''; open=dx<-42; row.style.transform=open?'translateX(-84px)':'';};
       row.addEventListener('pointerup',end); row.addEventListener('pointercancel',end);}
     return wrap;
   }
-  function addTo(s){celPick(c,r,'Add wine to '+mu.name+(s?' · shelf '+s:''),null,function(it,nm){
+  function addTo(s){celPick(c,r,cnT(c,'Add wine to ')+mu.name+(s?' · shelf '+s:''),null,function(it,nm){
     var sh=s?mu.src[s-1]:null;
     if(sh){var p=shPut(sh,it,nm); mcSync(mu,l); var ln=l.filter(function(x){return (x.s||0)===s&&mcKey(x)===mcKey(p.w);})[0]; SHHL=ln?ln.id:null; if(p.had)toast('Already on this shelf. Type the number here.'); save(); draw(); return;}
     var k=mcKey({wid:it?it.id:'',n:it?it.name:nm}), ex=l.filter(function(x){return !(x.s>0)&&mcKey(x)===k;})[0];
     if(ex){SHHL=ex.id; toast('Already in this list. Type the number here.'); draw(); return;}
     var nl={id:uid(),wid:it?it.id:'',n:it?it.name:nm,q:null,man:true}; l.push(nl); SHHL=nl.id; l.sort(function(p,q){return (p.s||0)-(q.s||0);}); save(); draw();});}
   function draw(){list.textContent=''; inputs=[];
-    var asks=cnJoin(mu,l);
+    if(ow){cntSync(c,r); l=mc.lists[key];} var asks=cnJoin(mu,l);
     asks.forEach(function(a){var v=a.qn.map(function(x){return x.q;}), sum=Math.round(v.reduce(function(t,y){return t+y;},0)*100)/100, cd=el('div','card cnjoin'); cd.setAttribute('data-join',a.k); cd.style.cssText='border:1.5px solid #E8A317;background:#FFF3D6;color:#14201F';
-      var ait=mcItem(c,a.ls[0]); cd.appendChild(Object.assign(el('b',null,(ait?ait.name:a.n)+' · shelf '+(a.si+1)),{style:'display:block;font-size:14px'}));
-      cd.appendChild(Object.assign(el('div',null,v.map(function(y){return num(y);}).join(' and ')+' were typed for this wine. Is it '+num(v[0])+' or '+num(sum)+'?'),{style:'font-size:14px;margin:4px 0 8px'}));
+      var ait=mcItem(c,a.ls[0]); cd.appendChild(Object.assign(el('b',null,(ait?ait.name:a.n)+(ow?'':' · shelf '+(a.si+1))),{style:'display:block;font-size:14px'}));
+      cd.appendChild(Object.assign(el('div',null,v.map(function(y){return num(y);}).join(' and ')+cnT(c,' were typed for this wine. Is it ')+num(v[0])+' or '+num(sum)+'?'),{style:'font-size:14px;margin:4px 0 8px'}));
       if(!ro){var bs=el('div','btns'); var b1=mkBtn(num(v[0]),'ghost',function(){cnJoinPick(mu,l,a,v[0]); save(); draw();}); b1.setAttribute('data-jv','one'); var b2=mkBtn(num(sum),'',function(){cnJoinPick(mu,l,a,sum); save(); draw();}); b2.setAttribute('data-jv','sum'); bs.appendChild(b1); bs.appendChild(b2); cd.appendChild(bs);}
       list.appendChild(cd);});
-    if(!l.length)list.appendChild(Object.assign(el('div',null,'No wines in this location yet.'),{style:'color:var(--muted);font-size:14px;margin:8px 2px'}));
+    if(!l.length)list.appendChild(Object.assign(el('div',null,cnT(c,'No wines in this location yet.')),{style:'color:var(--muted);font-size:14px;margin:8px 2px'}));
     var groups=[], seen={}; l.forEach(function(x){var s=x.s||0; if(seen[s]==null){seen[s]=groups.length; groups.push({s:s,rows:[]});} groups[seen[s]].rows.push(x);});
-    var shelfed=groups.some(function(g){return g.s>0;});
+    var shelfed=!ow&&groups.some(function(g){return g.s>0;});
     groups.forEach(function(g){
-      if(shelfed){var h=el('div'); h.style.cssText='display:flex;align-items:center;justify-content:space-between;margin:12px 4px 6px'; h.appendChild(Object.assign(el('span',null,g.s?'Shelf '+g.s:'Added'),{style:'font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)'})); if(!ro){var ad=el('button',null,'+ Add wine'); ad.type='button'; ad.style.cssText='border:0;background:none;color:#0b6b5c;font:inherit;font-size:14px;font-weight:700;cursor:pointer;padding:4px'; ad.addEventListener('click',function(){addTo(g.s);}); h.appendChild(ad);} list.appendChild(h);}
+      if(shelfed){var h=el('div'); h.style.cssText='display:flex;align-items:center;justify-content:space-between;margin:12px 4px 6px'; h.appendChild(Object.assign(el('span',null,g.s?'Shelf '+g.s:'Added'),{style:'font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)'})); if(!ro){var ad=el('button',null,cnT(c,'+ Add wine')); ad.type='button'; ad.style.cssText='border:0;background:none;color:#0b6b5c;font:inherit;font-size:14px;font-weight:700;cursor:pointer;padding:4px'; ad.addEventListener('click',function(){addTo(g.s);}); h.appendChild(ad);} list.appendChild(h);}
       g.rows.forEach(function(x){var w=rowFor(x); list.appendChild(w); if(SHHL===x.id){SHHL=null; var rw=w.querySelector('[data-cline]'); rw.classList.add('shhl'); rw.style.background='#FFF3D6'; setTimeout(function(){try{w.scrollIntoView({block:'center'}); var ii=w.querySelector('input'); if(ii)ii.focus();}catch(e){}},60); setTimeout(function(){rw.style.background='';},1900);}});});
-    if(!shelfed&&!ro){var ab=mkBtn('+ Add wine from stock','ghost',function(){addTo(0);}); ab.style.cssText='width:100%;margin-top:6px;border:1.5px dashed #0b6b5c'; list.appendChild(ab);}
+    if(ow&&!au&&!ro){var ib=mkBtn('+ Add items','ghost',function(){cntAdd(c,r,ow,draw);}); ib.id='cnAddItems'; ib.style.cssText='width:100%;min-height:44px;margin-top:6px'; list.appendChild(ib);}
+    if(!ow&&!shelfed&&!ro){var ab=mkBtn(cnT(c,'+ Add wine from stock'),'ghost',function(){addTo(0);}); ab.style.cssText='width:100%;margin-top:6px;border:1.5px dashed #0b6b5c'; list.appendChild(ab);}
     repaint(); prog();}
   draw();
 }
-function cnIssuesHtml(sn){
-  var h='<p>'+esc(dmyShort(sn.date))+' · '+sn.pct+'% of the wine lines counted ('+sn.done+' of '+sn.rows+'). '+cnTx(sn)+'</p>';
-  h+='<h2>Possibly under-counted wines ('+sn.under.length+')</h2>'; h+=sn.under.length?tbl(['Stock code','Wine','Stock','Counted'],sn.under.map(function(x){return [x.c,x.n,cnFmt(x.e),cnFmt(x.q)];}),[2,3]):'<p>None.</p>';
-  h+='<h2>Counted more than stock ('+sn.over.length+')</h2>'; h+=sn.over.length?tbl(['Stock code','Wine','Stock','Counted'],sn.over.map(function(x){return [x.c,x.n,cnFmt(x.e),cnFmt(x.q)];}),[2,3]):'<p>None.</p>';
+function cnIssuesHtml(sn,c){
+  var h='<p>'+esc(dmyShort(sn.date))+' · '+sn.pct+cnT(c,'% of the wine lines counted (')+sn.done+' of '+sn.rows+'). '+cnTx(sn)+'</p>';
+  h+=cnT(c,'<h2>Possibly under-counted wines (')+sn.under.length+')</h2>'; h+=sn.under.length?tbl(['Stock code',cnT(c,'Wine'),'Stock','Counted'],sn.under.map(function(x){return [x.c,x.n,cnFmt(x.e),cnFmt(x.q)];}),[2,3]):'<p>None.</p>';
+  h+='<h2>Counted more than stock ('+sn.over.length+')</h2>'; h+=sn.over.length?tbl(['Stock code',cnT(c,'Wine'),'Stock','Counted'],sn.over.map(function(x){return [x.c,x.n,cnFmt(x.e),cnFmt(x.q)];}),[2,3]):'<p>None.</p>';
   h+='<h2>Not counted at all ('+sn.none.length+')</h2>'; h+=sn.none.length?tbl(['Stock code','Stock name'],sn.none.map(function(x){return [x.c,x.n];})):'<p>None.</p>';
-  var rc=sn.all.filter(function(x){return x.rc;}); if(rc.length)h+='<h2>Recounted ('+rc.length+')</h2>'+tbl(['Stock code','Wine','Stock','First count','Recount'],rc.map(function(x){return [x.c,x.n,cnFmt(x.e),x.f==null?'not counted':cnFmt(x.f),x.rc==='ok'?cnFmt(x.q)+' (confirmed)':cnFmt(x.q)];}),[2,3,4]);
-  h+='<h2>Locations not finished ('+sn.cabs.length+')</h2>'; h+=sn.cabs.length?tbl(['Location','Counted','Wines'],sn.cabs.map(function(x){return [x.n,x.d,x.t];}),[1,2]):'<p>None.</p>';
+  var rc=sn.all.filter(function(x){return x.rc;}); if(rc.length)h+='<h2>Recounted ('+rc.length+')</h2>'+tbl(['Stock code',cnT(c,'Wine'),'Stock','First count','Recount'],rc.map(function(x){return [x.c,x.n,cnFmt(x.e),x.f==null?'not counted':cnFmt(x.f),x.rc==='ok'?cnFmt(x.q)+' (confirmed)':cnFmt(x.q)];}),[2,3,4]);
+  h+='<h2>Locations not finished ('+sn.cabs.length+')</h2>'; h+=sn.cabs.length?tbl(['Location','Counted',cnT(c,'Wines')],sn.cabs.map(function(x){return [x.n,x.d,x.t];}),[1,2]):'<p>None.</p>';
   return h;
 }
 function cnExportSheet(c,r,sn){
   fpSheet('Export count',function(bx,close){
-    var b1=mkBtn('PDF, all counted wines','',function(){close(); printDoc('Count '+dmyShort(sn.date),'<p>'+sn.pct+'% counted. '+cnTx(sn)+'</p>'+tbl(['Stock code','Stock name','Counted','Stock','Difference'],sn.all.map(function(x){return [x.c,x.n,cnFmt(x.q),cnFmt(x.e),x.e==null?'':cnFmt(Math.round((x.q-x.e)*100)/100)];}),[2,3,4]),'Count '+sn.date);}); b1.style.cssText='width:100%;margin-bottom:8px'; bx.appendChild(b1);
+    var b1=mkBtn(cnT(c,'PDF, all counted wines'),'',function(){close(); printDoc('Count '+dmyShort(sn.date),'<p>'+sn.pct+'% counted. '+cnTx(sn)+'</p>'+tbl(['Stock code','Stock name','Counted','Stock','Difference'],sn.all.map(function(x){return [x.c,x.n,cnFmt(x.q),cnFmt(x.e),x.e==null?'':cnFmt(Math.round((x.q-x.e)*100)/100)];}),[2,3,4]),'Count '+cnF(c,' ')+sn.date);}); b1.style.cssText='width:100%;margin-bottom:8px'; bx.appendChild(b1);
     if(sn.t===mcStore(r).fin){var b2=mkBtn('Excel','ghost',function(){close(); mcExport(c,r);}); b2.style.cssText='width:100%'; bx.appendChild(b2);}
   });
 }
@@ -16828,27 +16881,231 @@ function cnResult(c,r,box,sn){
   var mc=mcStore(r); sn=sn||(mc.reps||[]).filter(function(p){return p.t===mc.fin;})[0]; if(!sn)return cnHome(c,r,box);
   if(sn.t===mc.fin&&!sn.ap&&!cnRO()){cnShelves(r); if(sn.sg!==cnSg(r,cnAnalyze(c,r,cnExp(c,sn))))sn=cnFinish(c,r);}
   var cd=el('div','card'); cd.style.padding='18px'; cd.appendChild(Object.assign(el('small',null,'Count finished · '+dmyShort(sn.date)),{style:'color:var(--muted);font-weight:700'}));
-  var big=el('div'); big.style.cssText='font-size:28px;font-weight:700;line-height:1.05;margin:4px 0 6px;color:#0b6b5c'; big.textContent=sn.pct+'%'; cd.appendChild(big); cd.appendChild(Object.assign(el('div',null,sn.done+' of '+sn.rows+' wine lines counted'),{style:'color:var(--muted);font-size:14px;margin-bottom:10px'})); cd.appendChild(cnBar(sn.pct,8)); box.appendChild(cd);
+  var big=el('div'); big.style.cssText='font-size:28px;font-weight:700;line-height:1.05;margin:4px 0 6px;color:#0b6b5c'; big.textContent=sn.pct+'%'; cd.appendChild(big); cd.appendChild(Object.assign(el('div',null,sn.done+' of '+sn.rows+cnT(c,' wine lines counted')),{style:'color:var(--muted);font-size:14px;margin-bottom:10px'})); cd.appendChild(cnBar(sn.pct,8)); box.appendChild(cd);
   var g=el('div'); g.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px';
   [['Matches stock',sn.cnt.ok,'ok'],['Counted more',sn.cnt.more,'more'],['Counted less',sn.cnt.less,'less'],['Not counted',sn.none.length+sn.all.filter(function(x){return x.s==='part';}).length,'open']].forEach(function(p){var col=CN_ST[p[2]], d=el('div'); d.style.cssText='border:1.5px solid '+col.bd+';background:'+col.bg+';border-radius:12px;padding:10px 12px'; d.appendChild(Object.assign(el('span',null,String(p[1])),{style:'font-weight:700;font-size:22px;display:block;color:'+col.co})); d.appendChild(Object.assign(el('small',null,p[0]),{style:'color:var(--muted)'})); g.appendChild(d);}); box.appendChild(g);
   if(sn.t===mc.fin)cnStockCard(c,r,box,sn);
+  mrCard(c,sn,box);
   if(!sn.ap)box.appendChild(Object.assign(el('div',null,'Your stock numbers were not changed'+(sn.t===mc.fin?' yet.':' by this count.')),{style:'font-size:12px;color:var(--muted);margin:12px 4px'}));
   cnFabResult(c,r,sn);
 }
 function cnHist(c,r,box){
   var mc=mcStore(r); cnPrune(mc); var L=mc.reps.slice().sort(function(a,b){return b.t-a.t;});
-  var hd=el('div','card'); hd.appendChild(Object.assign(el('b',null,'Saved reports'),{style:'font-size:18px;display:block'})); hd.appendChild(Object.assign(el('small',null,'Kept for 6 months, then removed.'),{style:'color:var(--muted)'})); box.appendChild(hd);
+  var hd=el('div','card'); hd.appendChild(Object.assign(el('b',null,'Saved reports'),{style:'font-size:18px;display:block'})); hd.appendChild(Object.assign(el('small',null,'A count that became your stock is kept. Other counts are removed after 6 months.'),{style:'color:var(--muted)'})); box.appendChild(hd);
   if(!L.length){box.appendChild(Object.assign(el('div',null,'No finished count yet.'),{style:'color:var(--muted);font-size:14px;margin:10px 4px'}));}
-  var cd=el('div','card'); cd.style.cssText='padding:0;overflow:hidden;margin-top:10px'; L.forEach(function(p,i){
-    var b=el('button'); b.type='button'; b.style.cssText='display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0;'+(i?'border-top:1px solid var(--line);':'')+'background:transparent;padding:13px 14px;font:inherit;color:inherit;cursor:pointer;min-height:58px';
-    var mid=el('div'); mid.style.flex='1'; mid.appendChild(Object.assign(el('b',null,dmyShort(p.date)),{style:'display:block;font-size:16px'})); mid.appendChild(Object.assign(el('small',null,p.under.length+' under-counted · '+p.none.length+' not counted'+(p.ap?' · used as stock':'')),{style:'color:var(--muted)'})); b.appendChild(mid);
-    b.appendChild(Object.assign(el('span',null,p.pct+'%'),{style:'font-weight:700;color:#0b6b5c'})); b.appendChild(Object.assign(el('span',null,'›'),{style:'color:#8a9a96;font-size:22px'})); b.addEventListener('click',function(){modGo('counting','h'+p.t);}); cd.appendChild(b);}); if(L.length)box.appendChild(cd);
+  var ym='', cd=null; L.forEach(function(p){
+    var k=p.date.slice(0,7), nw=k!==ym; if(nw){ym=k; box.appendChild(Object.assign(el('div',null,wsMonthLabel(k)),{className:'mrm',style:'font-size:14px;font-weight:700;margin:18px 4px 8px'})); cd=el('div','card'); cd.style.cssText='padding:0;overflow:hidden;margin-top:0'; box.appendChild(cd);}
+    var b=el('button'); b.type='button'; b.setAttribute('data-rep',p.t); b.style.cssText='display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0;'+(nw?'':'border-top:1px solid var(--line);')+'background:transparent;padding:13px 14px;font:inherit;color:inherit;cursor:pointer;min-height:58px';
+    var mid=el('div'); mid.style.cssText='flex:1;min-width:0'; mid.appendChild(Object.assign(el('b',null,p.mr?'Monthly report \u00b7 '+dmyShort(p.date):dmyShort(p.date)),{style:'display:block;font-size:16px'})); var bg=p.mr?mrBig(p.mr):[];
+    mid.appendChild(Object.assign(el('small',null,bg.length?bg.map(function(x){return x.t+' '+x.v;}).join(' \u00b7 '):p.under.length+' under-counted \u00b7 '+p.none.length+' not counted'+(p.ap?' \u00b7 used as stock':'')),{style:'color:var(--muted)'})); b.appendChild(mid);
+    if(!p.mr)b.appendChild(Object.assign(el('span',null,p.pct+'%'),{style:'font-weight:700;color:var(--cgrn)'})); b.appendChild(Object.assign(el('span',null,'\u203a'),{style:'color:#8a9a96;font-size:22px'})); b.addEventListener('click',function(){modGo('counting','h'+p.t);}); cd.appendChild(b);});
   var bk=mkBtn('‹ Counting','ghost',function(){modGo('counting');}); bk.style.cssText='width:100%;margin-top:12px'; box.appendChild(bk);
 }
-MODS.counting={who:'sofia',title:'Counting',render:function(id,sub,box){
-  var c=S.chats[id], r=celStore(c); mcStore(r); r.mc.reps=r.mc.reps||[];
+/* ----- rule 77 (step 5 of rule 59): the count goes out to Excel and comes back by stock code. The file has one total per item, the app counts per shelf:
+   the total stays beside the shelf numbers in cellar.mc.xl {item id: {q: total or null = not counted, s: the shelf numbers it belongs to}} and never writes over them.
+   As soon as a shelf number of that item changes, the shelves count again (cnAnalyze). Stock is not touched here. ----- */
+var XLI=null;
+function cnXl(r){var mc=mcStore(r); if(!mc.xl||typeof mc.xl!=='object')mc.xl={}; return mc.xl;}
+/* the number of every item as it goes into the file: the recount answer when there is one. null = not counted */
+function cnXlNow(c,r){
+  var sn=cnCur(r), E=sn?cnExp(c,sn):null, a=cnAnalyze(c,r,E), v={}; a.order.forEach(function(k){var w=a.W[k]; v[k]=w.done?Math.round(w.q*100)/100:null;});
+  if(sn)cnRecs(c,r,sn,a).forEach(function(x){if(x.ans)v[x.it.id]=Math.round(x.base*100)/100;}); return {a:a,E:E,v:v};
+}
+function cnXlSame(a,b){return a==null||b==null?a==null&&b==null:Math.abs(a-b)<0.0051;}
+function mcRows(c,r){
+  var mc=mcStore(r), N=cnXlNow(c,r), at={}, by=[['Cabinet','Wine','Stock code','Count']], R=[];
+  mcUnits(r).forEach(function(mu){(mc.lists[mu.key]||[]).forEach(function(x){
+    var it=mcItem(c,x), k=it?it.id:'n:'+foldS(x.n), q=x.q==null?null:parseFloat(x.q)||0, nm=mu.name.replace('EuroCave','EC').replace('Swisscave','SC')+(x.s&&!mu.own?' shelf '+x.s:'');
+    (at[k]=at[k]||[]).push(nm+': '+(q==null?'not counted':cnFmt(q))); if(q!=null)by.push([mu.name,it?it.name:x.n,it&&it.code?String(it.code):'',q]);});});
+  N.a.order.forEach(function(k){var w=N.a.W[k]; if(w.x)(at[k]=at[k]||[]).push('Excel total: '+(w.done?cnFmt(w.q):'not counted')); R.push({it:w.it,n:w.n,q:N.v[k],w:at[k]||[]});});
+  (c.inv||[]).forEach(function(it){if(!N.a.W[it.id]&&((N.E?N.E[it.id]||0:cnSys(c,it))>0.004||N.v[it.id]!=null))R.push({it:it,n:it.name,q:N.v[it.id]==null?null:N.v[it.id],w:['In no location']});});
+  R.sort(function(p,q){return foldS(p.n)<foldS(q.n)?-1:1;});
+  var t=[['Stock code','Stock name','Menu name','Count','System stock','Difference','Where']], sum=0;
+  R.forEach(function(e){var st=e.it?(N.E?N.E[e.it.id]||0:cnSys(c,e.it)):null; sum+=e.q||0; t.push([e.it&&e.it.code?String(e.it.code):'',e.it?(e.it.sheet||e.it.name):e.n+' (not linked to stock)',e.it&&!e.it.nmAuto?e.it.name:'',e.q==null?'':e.q,st==null?'':Math.round(st*100)/100,st==null||e.q==null?'':cnDiff(e.q,st),e.w.join(' | ')]);});
+  t.push(['',cnA(c).unit==='bottle'?'TOTAL BOTTLES':'TOTAL','',Math.round(sum*100)/100,'','','']);
+  return [{name:'Count total',rows:t,w:[13,48,44,10,13,12,70],total:true},{name:'By cabinet',rows:by,w:[22,50,13,9]}];
+}
+function xlNum(v){if(typeof v==='number')return isFinite(v)&&v>=0&&v<10000?{q:Math.round(v*10000)/10000}:{bad:String(v)}; var s=String(v==null?'':v).trim(); if(s==='')return {q:null}; var t=s.replace(',','.'); return /^(\d{1,4}(\.\d+)?|\.\d+)$/.test(t)?{q:parseFloat(t)}:{bad:s};}
+/* rows: what the cells show (codes keep their zeros), raw: the real numbers of the cells (nothing rounded) */
+function xlRead(rows,raw){
+  var i, h=-1, C={}; for(i=0;i<Math.min(rows.length,12)&&h<0;i++){var H=(rows[i]||[]).map(function(x){return foldS(String(x==null?'':x)).trim();}), f=function(re){for(var j=0;j<H.length;j++)if(re.test(H[j]))return j; return -1;}, ct=f(/^count(ed)?\b/), cd=f(/^(stock|item|product) ?(code|no|number|id)\b/); if(cd<0)cd=f(/^code\b/); if(ct>-1&&cd>-1){h=i; C={cd:cd,ct:ct,sn:f(/^(stock|item|product) ?(name|description)|^sheet|^description/),mn:f(/^(menu|wine|name)\b/)};}}
+  if(h<0)return null; var out=[];
+  for(i=h+1;i<rows.length;i++){var g=function(j){return j<0||!rows[i]||rows[i][j]==null?'':String(rows[i][j]).trim();}, code=g(C.cd), sn=g(C.sn), mn=g(C.mn), rv=raw&&raw[i]?raw[i][C.ct]:null, n=xlNum(typeof rv==='number'?rv:g(C.ct));
+    if(/e\+?\d+$/i.test(code)&&raw&&raw[i]&&typeof raw[i][C.cd]==='number')code=String(raw[i][C.cd]);
+    if(!code&&(/^total\b/i.test(sn)||/^total\b/i.test(mn)))continue; if(!code&&!sn&&!mn&&n.q==null&&!n.bad)continue;
+    out.push({ln:i+1,code:code,sn:sn.replace(/ \(not linked to stock\)$/,''),mn:mn,q:n.q==null?null:n.q,bad:n.bad||''});}
+  return out;
+}
+/* sorts the lines: ok = known code, p = has to be solved first (it = the item, q = the number, skip) */
+function xlPlan(c,r,rows){
+  var now=cnXlNow(c,r).v, X={ok:[],p:[],left:0}, G={}, ord=[];
+  function cands(x,own){var nm=x.sn||x.mn, f=foldS(nm).trim(), out=own?own.slice():[]; if(!f)return out; var ex=c.inv.filter(function(i){return foldS(i.sheet||'').trim()===f||foldS(i.name).trim()===f;}); (ex.length?ex:celNear(c,nm).filter(function(i){return !nameDiffers(nm,i);})).forEach(function(i){if(out.indexOf(i)<0&&out.length<4)out.push(i);}); return out;}
+  function prob(k,L,o){X.p.push(Object.assign({k:k,L:L,it:null,q:L[0].bad?undefined:L[0].q,own:null,c:[],skip:false},o));}
+  function clash(x,own){var nm=x.sn||x.mn; if(!nm)return false; if(nameDiffers(nm,own))return true; var f=foldS(nm).trim(); if(foldS(own.sheet||'').trim()===f||foldS(own.name).trim()===f)return false; return c.inv.some(function(i){return i!==own&&foldS(i.sheet||'').trim()===f;});}
+  rows.forEach(function(x){
+    if(!x.code){var f=foldS(x.sn||x.mn).trim(), m=c.inv.filter(function(i){return !wineKey(i.code)&&(foldS(i.sheet||'').trim()===f||foldS(i.name).trim()===f);}), cur=m.length===1?now[m[0].id]:now['n:'+foldS(x.sn||x.mn)];
+      if(!x.bad&&cnXlSame(cur==null?null:cur,x.q))return; if(x.q==null&&!x.bad&&!m.length){X.left++; return;} prob('nocode',[x],{c:cands(x,m)}); return;}
+    var k=wineKey(x.code), ow=c.inv.filter(function(i){return wineKey(i.code)===k;});
+    if(!ow.length&&x.q==null&&!x.bad){X.left++; return;}
+    if(ow.length>1){var sm=ow.filter(function(i){return foldS(i.sheet||i.name).trim()===foldS(x.sn||x.mn).trim();}); if(!x.bad&&(sm.length===1?cnXlSame(now[sm[0].id]==null?null:now[sm[0].id],x.q):x.q==null&&ow.every(function(i){return now[i.id]==null;})))return; prob('own2',[x],{c:ow.slice(0,4)}); return;}
+    if(ow.length&&clash(x,ow[0])){if(x.q==null&&!x.bad&&now[ow[0].id]==null)return; prob('diff',[x],{own:ow[0],c:cands(x,ow)}); return;}
+    if(!G[k]){G[k]={ow:ow[0]||null,L:[]}; ord.push(k);} G[k].L.push(x);});
+  ord.forEach(function(k){var g=G[k], x=g.L[0]; if(g.L.length>1)prob('two',g.L,{own:g.ow,it:g.ow,q:undefined,c:g.ow?[]:cands(x)}); else if(!g.ow)prob('code',[x],{c:cands(x)}); else if(x.bad)prob('num',[x],{own:g.ow,it:g.ow,q:undefined}); else X.ok.push({it:g.ow,q:x.q,ln:x.ln});});
+  X.now=now; return X;
+}
+function xlDone(p){return p.skip||(!!p.it&&p.q!==undefined);}
+function xlTake(X){return X.ok.concat(X.p.filter(function(p){return !p.skip&&xlDone(p);}).map(function(p){return {it:p.it,q:p.q,ln:p.L[0].ln};}));}
+function xlDiffs(X){return xlTake(X).filter(function(t){return !cnXlSame(X.now[t.it.id]==null?null:X.now[t.it.id],t.q);});}
+/* use=true: what the file says about short and extra items is the answer, so only the items nobody counted are still asked */
+function xlApply(c,r,X,use){
+  if(X.p.some(function(p){return !xlDone(p);}))return null; var D=xlDiffs(X), xl=cnXl(r), mc=mcStore(r), a=cnAnalyze(c,r), had={};
+  try{var z=snapNow('Before the Excel count',true); if(z&&z.catch)z.catch(function(){});}catch(e){}
+  D.forEach(function(t){var w=a.W[t.it.id]; xl[t.it.id]={q:t.q,s:w?w.s0:'0:0'}; if(mc.rc&&mc.rc.a)delete mc.rc.a[t.it.id];});
+  var sn=cnFinish(c,r); if(use){xlTake(X).forEach(function(t){if(t.q!=null)had[t.it.id]=1;}); var A=cnAns(r,sn); cnRecs(c,r,sn).forEach(function(x){if(had[x.it.id]&&!x.ans&&!x.part&&x.q!=null)A[x.it.id]={f:x.f,t:Date.now(),ok:1};}); sn=cnFinish(c,r);}
+  save(); return {n:D.length,sn:sn};
+}
+function cnClosed(sn){return !!(sn&&sn.ap&&Date.now()-(sn.ft||sn.t)>7*864e5);}
+function xlFile(c,r){
+  if(cnRO())return; if(cnClosed(cnCur(r))){toast('This count is already closed. Tap Start new count first.'); return;}
+  var fi=document.createElement('input'); fi.type='file'; fi.id='cnXlFile'; fi.accept='.xlsx,.xls,.csv'; fi.style.display='none'; var o=$('cnXlFile'); if(o)o.remove(); document.body.appendChild(fi);
+  fi.addEventListener('change',async function(){var f=fi.files&&fi.files[0]; fi.remove(); if(!f)return;
+    try{var L=null; if(/\.csv$/i.test(f.name))L=xlRead(celParseCsv((await f.text()).replace(/^\ufeff/,'')),null);
+      else{try{await loadLib(XLSXL);}catch(e){toast('The Excel reader could not load. Check the internet, or save the file as .csv.'); return;} var wb=window.XLSX.read(await f.arrayBuffer(),{type:'array'}); wb.SheetNames.some(function(n){var u=window.XLSX.utils, s=wb.Sheets[n]; L=xlRead(u.sheet_to_json(s,{header:1,defval:'',raw:false,blankrows:true}),u.sheet_to_json(s,{header:1,defval:'',raw:true,blankrows:true})); return !!L;});}
+      if(!L){toast('I could not find the columns Stock code and Count in this file.'); return;} if(!L.length){toast('There are no lines in this file.'); return;}
+      XLI={c:c,n:f.name,X:xlPlan(c,r,L)}; if(/-counting-xl$/.test(location.hash))renderMod(); else modGo('counting','xl');}
+    catch(e){toast('Could not read this file. Save it as .xlsx or .csv and try again.');}});
+  fi.click();
+}
+var XLT={code:'This code is not in your stock',nocode:'No stock code on this line',diff:'Code and name do not belong together',two:'This code is in the file more than once',own2:'Two items in your stock have this code',num:'The count is not a number'};
+function cnImport(c,r,box){
+  if(cnRO())return cnHome(c,r,box); var S0=XLI&&XLI.c===c?XLI:null, hd=el('div','card'); hd.style.padding='16px'; hd.appendChild(Object.assign(el('b',null,'Import a count'),{style:'font-size:22px;display:block'}));
+  function tx(p,t,s){var d=Object.assign(el('div',null,t),{style:'font-size:14px;'+(s||'color:var(--muted);margin-top:4px')}); p.appendChild(d); return d;}
+  function wide(b,m){b.style.cssText='width:100%;min-height:'+(m||44)+'px;margin-top:8px'; return b;}
+  if(!S0){tx(hd,'Choose the Excel or CSV file. It needs the columns Stock code and Count. An empty count means not counted, 0 means 0.'); box.appendChild(hd); var cb=wide(mkBtn('Choose file','',function(){xlFile(c,r);}),52); hd.appendChild(cb); box.appendChild(wide(mkBtn('\u2039 All locations','ghost',function(){modGo('counting');}))); return;}
+  var X=S0.X, sum=tx(hd,''), foot=el('div'), chg=el('div'); sum.id='cnXlSum'; tx(hd,'Your stock does not change on this page.','color:var(--muted);margin-top:8px'); hd.insertBefore(tx(hd,S0.n,'color:var(--muted);margin-top:2px;overflow-wrap:anywhere'),sum); box.appendChild(hd);
+  function taken(it,p){return X.ok.some(function(o){return o.it===it;})||X.p.some(function(o){return o!==p&&!o.skip&&o.it===it;});}
+  if(X.p.length){var h=el('div'); h.style.cssText='display:flex;justify-content:space-between;font-size:14px;font-weight:700;margin:18px 4px 8px'; h.appendChild(el('span',null,'Solve first')); h.appendChild(el('span',null,String(X.p.length))); box.appendChild(h);
+    X.p.forEach(function(p){var cd=el('div','card'); cd.setAttribute('data-xp',p.k); cd.style.cssText='padding:12px 14px;margin-top:0;margin-bottom:8px'; box.appendChild(cd); card(p,cd);});
+    if(X.p.length>3){var sk=wide(mkBtn('Skip all that are open','ghost',function(){X.p.forEach(function(p){if(!xlDone(p))p.skip=true;}); renderMod();})); sk.id='cnXlSkip'; box.appendChild(sk);}}
+  function card(p,cd){
+    cd.textContent=''; var x=p.L[0], nm=x.sn||x.mn, dn=xlDone(p); cd.style.background=dn?'rgba(31,156,110,.16)':'';
+    cd.appendChild(Object.assign(el('div',null,XLT[p.k]),{style:'font-size:14px;font-weight:700;color:'+(dn?'inherit':'var(--camb)')}));
+    cd.appendChild(Object.assign(el('b',null,nm||'No name'),{style:'display:block;font-size:16px;line-height:1.25;margin-top:4px;overflow-wrap:anywhere'}));
+    tx(cd,(x.code?'Code '+x.code+' \u00b7 ':'')+(p.L.length>1?'lines ':'line ')+p.L.map(function(l){return l.ln;}).join(', ')+' \u00b7 count '+p.L.map(function(l){return l.bad||(l.q==null?'empty':cnFmt(l.q));}).join(' and '),'color:var(--muted);margin-top:2px');
+    if(p.k==='diff')tx(cd,x.code+' is '+(p.own.sheet||p.own.name)+' in your stock. Which one was counted?','margin-top:6px');
+    function re(){card(p,cd); paint();}
+    if(dn){tx(cd,p.skip?'\u2713 Skipped. Nothing changes for this line.':'\u2713 '+(p.it.sheet||p.it.name)+(p.it.code?' ('+p.it.code+')':'')+': '+(p.q==null?'not counted':cnFmt(p.q)),'font-weight:700;margin-top:6px;overflow-wrap:anywhere'); cd.appendChild(wide(mkBtn('Change','ghost',function(){p.skip=false; if(p.k!=='num'&&!(p.k==='two'&&p.own))p.it=null; if(p.k==='two'||x.bad)p.q=undefined; re();}))); return;}
+    if(!p.it){p.c.forEach(function(i){var b=wide(mkBtn((i.code?i.code+' \u00b7 ':'')+(i.sheet||i.name),'ghost',function(){pick(i);})); b.setAttribute('data-xi',i.id); cd.appendChild(b);}); cd.appendChild(wide(mkBtn(p.c.length?'Another item':'Choose the item','ghost',function(){celPick(c,r,'Which item is \u201c'+(nm||x.code)+'\u201d?',null,function(it){if(!it){toast('Pick an item from your stock, so its bottles have a code.'); return;} pick(it);});})));}
+    else if(p.k!=='num'&&!(p.k==='two'&&p.own))tx(cd,(p.it.code?p.it.code+' \u00b7 ':'')+(p.it.sheet||p.it.name),'font-weight:700;margin-top:6px');
+    function pick(i){if(taken(i,p)){toast((i.sheet||i.name)+' is already in this file. Choose another item or skip this line.'); return;} p.it=i; re();}
+    if(p.q===undefined){var V=p.L.filter(function(l){return !l.bad&&l.q!=null;}).map(function(l){return l.q;}), row=el('div'); row.style.cssText='display:flex;gap:8px;flex-wrap:wrap;margin-top:8px';
+      if(p.k==='two'){var O=[]; V.forEach(function(v){if(!O.some(function(o){return o[1]===v;}))O.push(['Use '+cnFmt(v),v]);}); if(V.length>1){var s=Math.round(V.reduce(function(t,v){return t+v;},0)*10000)/10000; O.unshift(['Add: '+V.map(cnFmt).join(' + ')+' = '+cnFmt(s),s]);} O.forEach(function(o){var b=mkBtn(o[0],'ghost',function(){p.q=o[1]; re();}); b.style.cssText='flex:1 1 auto;min-height:44px;margin:0'; row.appendChild(b);});}
+      if(!V.length){var inp=el('input'); inp.type='text'; inp.inputMode='decimal'; inp.placeholder='Count'; inp.setAttribute('aria-label','Count for '+(nm||x.code)); inp.style.cssText='flex:1;min-width:0;height:44px;border:1.5px solid var(--line);border-radius:12px;text-align:center;font:inherit;font-size:16px;font-weight:700;background:var(--surface);color:inherit'; var ok=mkBtn('OK','ghost',function(){var n=xlNum(inp.value); if(n.bad||n.q==null){toast('Type the number that was counted.'); return;} p.q=n.q; re();}); ok.style.cssText='flex:none;min-height:44px;margin:0'; row.appendChild(inp); row.appendChild(ok);}
+      cd.appendChild(row);}
+    cd.appendChild(wide(mkBtn('Skip this line','ghost',function(){p.skip=true; re();})));
+  }
+  box.appendChild(chg); box.appendChild(foot);
+  function paint(){
+    var T=xlTake(X), D=xlDiffs(X), left=X.p.filter(function(p){return !xlDone(p);}).length, skip=X.p.filter(function(p){return p.skip;}).length, same=T.length-D.length;
+    sum.style.cssText='font-size:14px;font-weight:600;margin-top:8px'; sum.textContent=D.length+(D.length===1?' count changes':' counts change')+' \u00b7 '+same+' the same'+(skip?' \u00b7 '+skip+' skipped':'')+(X.left?' \u00b7 '+X.left+' without a count, not in your stock, left out':'');
+    chg.textContent=''; if(D.length){var h=el('div'); h.style.cssText='display:flex;justify-content:space-between;font-size:14px;font-weight:700;margin:18px 4px 8px'; h.appendChild(el('span',null,'What changes')); h.appendChild(el('span',null,String(D.length))); chg.appendChild(h);
+      var cd=el('div','card'); cd.id='cnXlChg'; cd.style.cssText='padding:0 14px;margin-top:0'; D.slice(0,XLALL?D.length:60).forEach(function(t,i){var w=el('div'), o=X.now[t.it.id]; w.setAttribute('data-xc',t.it.id); w.style.cssText='display:flex;gap:12px;align-items:center;padding:10px 0;font-size:14px;'+(i?'border-top:1px solid var(--line)':''); var n=el('div'); n.style.cssText='flex:1;min-width:0'; n.appendChild(Object.assign(el('b',null,t.it.name),{style:'display:block'})); n.appendChild(Object.assign(el('small',null,ssSub(t.it)),{style:'color:var(--muted);font-size:12px;overflow-wrap:anywhere'})); w.appendChild(n); w.appendChild(Object.assign(el('b',null,(o==null?'not counted':cnFmt(o))+' \u2192 '+(t.q==null?'not counted':cnFmt(t.q))),{style:'flex:none;text-align:right;max-width:46%'})); cd.appendChild(w);}); chg.appendChild(cd);
+      if(D.length>60&&!XLALL)chg.appendChild(wide(mkBtn('Showing 60 of '+D.length+'. Show all','ghost',function(){XLALL=true; paint();})));}
+    foot.textContent=''; if(left){var nb=wide(mkBtn(left+(left===1?' line still needs':' lines still need')+' an answer','ghost',function(){var q=box.querySelectorAll('[data-xp]'), i=X.p.findIndex(function(p){return !xlDone(p);}); if(q[i])q[i].scrollIntoView({block:'center'});}),52); nb.id='cnXlLeft'; foot.appendChild(nb);}
+    else{var b1=wide(mkBtn('Import, then recount','',function(){go(false);}),52), b2=wide(mkBtn('Import and use as stock','ghost',function(){go(true);})); b1.id='cnXlRec'; b2.id='cnXlUse'; foot.appendChild(b1); foot.appendChild(b2);}
+    foot.appendChild(wide(mkBtn('Cancel','ghost',function(){XLI=null; modGo('counting');})));
+  }
+  function go(use){
+    if(cnClosed(cnCur(r))){toast('This count is already closed. Tap Start new count first.'); return;}
+    /* somebody counted while this page was open (or on another phone): look at the numbers again before anything is written */
+    var n=cnXlNow(c,r).v, old=JSON.stringify(X.now); if(JSON.stringify(n)!==old){X.now=n; paint(); toast('The count changed in the meantime. Please check the list again.'); return;}
+    var z=xlApply(c,r,X,use); if(!z)return; XLI=null; toast(z.n+(z.n===1?' count':' counts')+' taken from the file. Stock is not changed yet.');
+    if(!use){modGo('counting','rec'); return;} var P=cnPlan(c,r,z.sn); modGo('counting',P.pend?'rec':'res'); if(!P.pend)setTimeout(function(){cnFinishAsk(c,r);},300);}
+  XLALL=false; paint();
+}
+var XLALL=false;
+/* ----- rule 78 (step 6 of rule 59): the monthly report. Made once, when a count becomes the stock, and kept in the count itself (sn.mr) with the prices and costs of that day, so an old report never changes.
+   Keys with "cost" never reach a view link, keys with "price" only a link that shows prices (strip_cost, strip_price in supabase/). Reading a report never changes stock. ----- */
+function mrDay(ts){return isoL(new Date(ts));}
+/* bottles as he says it: 0.4 of a 5-glass bottle = 2 glasses */
+function mrSplit(q,per){if(!per)return {w:Math.round(q*1000)/1000,g:0}; var w=Math.floor(q+1e-6), g=(q-w)*per, n=Math.round(g); if(Math.abs(g-n)<=0.15)g=n; else g=Math.round(g*10)/10; if(g>=per){w++; g=0;} return {w:w,g:g};}
+function mrPer(c,it){return cnGl(c,it)?stkG(c,it):0;}
+function mrQty(q,per,a){var s=mrSplit(q,per), t=[]; if(s.w)t.push(cnFmt(s.w)+' '+(s.w===1?(a?a.unit:'bottle'):(a?a.units:'bottles'))); if(s.g)t.push(cnFmt(s.g)+(s.g===1?' glass':' glasses')); return t.join(' and ')||'0';}
+/* the money of one line. null = no price / no cost, never 0 */
+function mrMoney(c,it,q){
+  if(!it)return {price:null,cost:null}; var per=mrPer(c,it), s=mrSplit(q,per), pb=pnum(it.price), pg=pnum(it.gprice)||(pb&&per?pb/per:0), cb=pnum(it.cost), r=function(n){return Math.round(n*100)/100;};
+  return {price:(s.w&&!pb)||(s.g&&!pg)?null:r(s.w*pb+s.g*pg),cost:cb?r((s.w+(per?s.g/per:0))*cb):null};
+}
+function mrItem(c,w){return (w.sid&&c.inv.filter(function(i){return i.id===w.sid;})[0])||(w.code&&c.inv.filter(function(i){return wineKey(i.code)===wineKey(w.code);})[0])||null;}
+function mrBt(c,it,w){var u=w.unit, q=+w.qty||0; if(!it)return null; if(u==='bottle'||u==='pcs')return q; if(u==='glass')return q/stkG(c,it); if(cnA(c).unit!=='bottle')return null; var ml=u==='ml'?q:u==='cl'?q*10:u==='l'?q*1000:null; return ml==null?null:ml/(it.size||750);}
+/* the last time the stock was set by a count: a report that became the stock, or a stock check of the Stock page */
+function mrPrev(c,r,sn){
+  var ft=sn.ft||sn.t, b=null; (r.mc.reps||[]).forEach(function(p){if(p.ap&&p.t!==sn.t&&(p.ft||p.t)<ft&&(!b||(p.ft||p.t)>b.ts))b={ts:p.ft||p.t,date:p.date};});
+  ((c.stk&&c.stk.hist)||[]).forEach(function(h){if(!h.cid&&h.ts<ft&&(!b||h.ts>b.ts))b={ts:h.ts,date:h.date};}); return b;
+}
+function mrBuild(c,r,sn){
+  var ft=sn.ft||sn.t, end=sn.ap||Date.now(), pv=mrPrev(c,r,sn), from=pv?pv.ts:0, used={}, gap={}, exp={}, M={v:1,t:Date.now(),from:pv?pv.date:'',to:sn.date,by:(sn.mr&&sn.mr.by)||(CP&&CP.full_name)||'',miss:[],extra:[],waste:[],wu:[],unl:sn.all.filter(function(x){return !x.id;}).map(function(x){return {n:x.n,q:x.q};})};
+  (r.mc.reps||[]).forEach(function(p){if(p.t!==sn.t&&p.mr)(p.mr.wu||[]).forEach(function(k){used[k]=1;});});
+  var rows=sn.all.filter(function(x){return x.id&&x.e!=null&&x.q!=null;}); rows.forEach(function(x){gap[x.id]=x.e-x.q;});
+  /* a bottle written as corked only after the count was finished explains this count while something is still missing; if not, it waits for the next one */
+  var W=(c.waste||[]).filter(function(w){return w.ts>from&&w.ts<=end&&!used[w.id];}).sort(function(p,q){return p.ts-q.ts;}).filter(function(w){
+    var it=mrItem(c,w), q=mrBt(c,it,w), late=w.ts>ft; if(w.take)return !late; if(late&&!(it&&q&&gap[it.id]>0.02))return false; if(it&&q!=null){exp[it.id]=(exp[it.id]||0)+q; if(it.id in gap)gap[it.id]-=q;} return true;});
+  M.wu=W.map(function(w){return w.id;});
+  function line(it,id,k,q,o){return Object.assign({id:k,i:id,c:it&&it.code?String(it.code):'',n:it?(it.sheet||it.name):'',q:Math.round(q*10000)/10000,u:it?mrQty(q,mrPer(c,it),cnA(c)):''},mrMoney(c,it,q),o||{});}
+  rows.forEach(function(x){var g=gap[x.id], it=c.inv.filter(function(i){return i.id===x.id;})[0]||null; if(Math.abs(g)<0.02)return; (g>0?M.miss:M.extra).push(line(it,x.id,x.id,Math.abs(g),{c:x.c,n:x.n,w:exp[x.id]?Math.round(exp[x.id]*100)/100:0}));});
+  var G={}, ord=[]; W.forEach(function(w){var it=mrItem(c,w), bt=/^(bottle|glass|pcs)$/.test(w.unit), k=[w.why,w.take?1:0,it?it.id:foldS(w.name),it&&bt?'b':w.unit].join('|'); if(!G[k]){G[k]={w:w,it:it,bt:it&&bt,q:0,e:0}; ord.push(k);} G[k].q+=+w.qty||0; G[k].e+=mrBt(c,it,w)||0;});
+  ord.forEach(function(k){var g=G[k], w=g.w, l=line(g.it,g.it?g.it.id:'',k,g.e,{why:w.why,take:w.take?1:0}); if(!g.it){l.n=w.name; l.c=w.code?String(w.code):'';} if(!g.bt){l.u=cnFmt(g.q)+' '+(w.unit==='pcs'?(g.q===1?'piece':'pieces'):w.unit==='bottle'||w.unit==='glass'?w.unit+(g.q===1?'':w.unit==='glass'?'es':'s'):w.unit); if(!g.e){l.price=null; l.cost=null;}} M.waste.push(l);});
+  var srt=function(p,q){return foldS(p.n)<foldS(q.n)?-1:foldS(p.n)>foldS(q.n)?1:String(p.c)<String(q.c)?-1:1;}; [M.miss,M.extra,M.waste].forEach(function(L){L.sort(srt);}); return M;
+}
+function mrSum(L,k){var s=0, no=0; L.forEach(function(x){if(x[k]==null)no++; else s+=x[k];}); return {s:Math.round(s*100)/100,no:no};}
+function mrTot(L,k){var z=mrSum(L,k); return z.no===L.length?(k==='price'?'no price':'no cost'):mrAed(z.s);}
+function mrLoss(m){return m.miss.concat(m.waste);}
+function mrAed(n){return 'AED '+n.toLocaleString('en-US',{minimumFractionDigits:n%1?2:0,maximumFractionDigits:2});}
+/* what this viewer may see: a view link never has the cost, and the menu price only when the link shows prices */
+function mrCols(){return VIEWONLY?(VPR?['price']:[]):['price','cost'];}
+var MRL={price:'at menu price',cost:'at cost'};
+function mrWhen(m){return m.from?dmyShort(m.from)+' to '+dmyShort(m.to):'First count, up to '+dmyShort(m.to);}
+function mrBig(m){return mrCols().map(function(k){return {k:k,t:'Loss '+MRL[k],v:mrAed(mrSum(mrLoss(m),k).s)};});}
+function mrNote(L){var t=[]; mrCols().forEach(function(k){var n=mrSum(L,k).no; if(n)t.push(n+(n===1?' line has':' lines have')+' no '+(k==='price'?'price':'cost')+' and '+(n===1?'is':'are')+' not in the total '+MRL[k]+'.');}); return t.join(' ');}
+function mrCell(x,k){return x[k]==null?(k==='price'?'no price':'no cost'):mrAed(x[k]);}
+function mrTbl(L){
+  var K=mrCols(), h=['Stock code','Stock name','Quantity'].concat(K.map(function(k){return 'Total '+MRL[k];})), rt=K.map(function(k,i){return 3+i;}), t=tbl(h,L.map(function(x){return [x.c||'no code',x.n,x.u].concat(K.map(function(k){return mrCell(x,k);}));}),rt), n=mrNote(L);
+  if(K.length)t=t.replace('</table>','<tr class="tot"><th></th><th>Total</th><th></th>'+K.map(function(k){return '<th class="r">'+esc(mrTot(L,k))+'</th>';}).join('')+'</tr></table>'); return t+(n?'<p class="m">'+esc(n)+'</p>':'');
+}
+function mrBlocks(m){var o=[]; WS_R.forEach(function(R){[0,1].forEach(function(t){var L=m.waste.filter(function(x){return x.why===R.k&&x.take===t;}); if(L.length)o.push({l:R.l,s:t?'Taken from stock':'Not taken from stock',L:L});});}); var k={}; WS_R.forEach(function(R){k[R.k]=1;}); var z=m.waste.filter(function(x){return !k[x.why];}); if(z.length)o.push({l:'No reason',s:'Not taken from stock',L:z}); return o;}
+function mrHtml(c,sn){
+  var m=sn.mr, big=mrBig(m), who=cnA(c), h='<p>'+esc((who?who.name+', '+roleLine(who)+' \u00b7 ':'')+mrWhen(m))+'</p><p>Counted by: '+esc(m.by||'______________________')+'</p>';
+  big.forEach(function(b){h+='<p class="big">'+esc(b.v)+' \u00b7 '+esc(b.t.toLowerCase())+'</p>';});
+  if(!m.from)h+='<p class="m">There is no earlier count in the app, so all wastage written until this count is in the report.</p>';
+  h+='<h2>Unknown, missing ('+m.miss.length+')</h2><p class="m">In the stock, not in the room, and not written as wastage.</p>'+(m.miss.length?mrTbl(m.miss):'<p>Nothing is missing.</p>');
+  h+='<h2>Unknown, extra ('+m.extra.length+')</h2><p class="m">More in the room than in the stock. Not set off against what is missing.</p>'+(m.extra.length?mrTbl(m.extra):'<p>Nothing extra.</p>');
+  var B=mrBlocks(m); h+='<h2>Wastage ('+m.waste.length+')</h2>'+(B.length?'':'<p>No wastage was written.</p>'); B.forEach(function(b){h+='<h3>'+esc(b.l+' \u00b7 '+b.s)+'</h3>'+mrTbl(b.L);});
+  if(m.unl&&m.unl.length)h+='<h2>Counted, but not linked to a stock code ('+m.unl.length+')</h2><p>'+esc(m.unl.map(function(x){return x.n+' ('+cnFmt(x.q)+')';}).join('; '))+'</p>';
+  h+='<h2>Total loss: missing and wastage</h2>'; big.forEach(function(b){h+='<p class="big">'+esc(b.v)+' \u00b7 '+esc(b.t.toLowerCase())+'</p>';}); var n=mrNote(mrLoss(m)); if(n)h+='<p class="m">'+esc(n)+'</p>'; return h;
+}
+function mrPdf(c,sn){printDoc('Monthly report '+wsMonthLabel(sn.date.slice(0,7)),mrHtml(c,sn),'Monthly report '+cnF(c,' ')+sn.date);}
+/* the file of another manager carries the name, so two reports of one day are never mixed up */
+function cnF(c,sep){var a=cnA(c); return a.id==='sofia'?'':a.name.replace(/[^\w\u00c0-\u024f-]+/g,sep)+sep;}
+function mrRows(sn){
+  var m=sn.mr, K=mrCols(), t=[['Part','Stock code','Stock name','Quantity','Number','Stock'].concat(K.map(function(k){return 'Total '+MRL[k]+' (AED)';}))];
+  function put(p,L,s){L.forEach(function(x){t.push([p,x.c,x.n,x.u,x.q||'',s].concat(K.map(function(k){return x[k]==null?(k==='price'?'no price':'no cost'):x[k];})));});}
+  put('Unknown, missing',m.miss,''); put('Unknown, extra (not in the total)',m.extra,''); mrBlocks(m).forEach(function(b){put('Wastage: '+b.l,b.L,b.s);});
+  t.push(['Total loss: missing and wastage','','','','',''].concat(K.map(function(k){return mrSum(mrLoss(m),k).s;}))); return t;
+}
+function mrXlsx(c,sn){saveFile('Monthly_report_'+cnF(c,'_')+sn.date+'.xlsx',new Blob([celXlsx([{name:'Monthly report',rows:mrRows(sn),w:[32,13,48,24,11,22,22,22],total:true,codeCols:[1]}])],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));}
+function mrCard(c,sn,box){
+  if(!sn.ap)return; var m=sn.mr, cd=el('div','card'); cd.id='cnMr'; cd.style.cssText='padding:16px;margin-top:12px'; box.appendChild(cd); cd.appendChild(Object.assign(el('b',null,'Monthly report'),{style:'display:block;font-size:16px'}));
+  function sm(t){cd.appendChild(Object.assign(el('div',null,t),{style:'font-size:14px;color:var(--muted);margin-top:4px'}));}
+  if(!m){sm('This count became the stock before monthly reports existed. Matching in the + menu shows its differences.'); return;} sm(mrWhen(m));
+  var g=el('div'); g.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0'; mrBig(m).forEach(function(b){var d=el('div'); d.appendChild(Object.assign(el('b',null,b.v),{style:'display:block;font-size:22px;line-height:1.2;overflow-wrap:anywhere'})); d.appendChild(Object.assign(el('small',null,b.t),{style:'font-size:12px;color:var(--muted)'})); g.appendChild(d);}); cd.appendChild(g);
+  sm(m.miss.length+' missing \u00b7 '+m.extra.length+' extra \u00b7 '+m.waste.length+' wastage'); var n=mrNote(mrLoss(m)); if(n)sm(n);
+  var b=mkBtn('Open report','',function(){mrPdf(c,sn);}); b.id='cnMrOpen'; b.style.cssText='width:100%;min-height:52px;margin-top:12px'; cd.appendChild(b);
+}
+MODS.counting={all:1,title:'Counting',render:function(id,sub,box){
+  var c=S.chats[id], r=cntStore(c); mcStore(r); r.mc.reps=r.mc.reps||[];
   if(sub==='res')return cnResult(c,r,box);
   if(sub==='rec')return cnRecount(c,r,box);
+  if(sub==='xl')return cnImport(c,r,box);
   if(sub==='hist')return cnHist(c,r,box);
   if(sub&&/^h\d+$/.test(sub)){var sn=r.mc.reps.filter(function(p){return 'h'+p.t===sub;})[0]; if(sn)return cnResult(c,r,box,sn); return cnHist(c,r,box);}
   if(sub&&/^c[a-z0-9]+$/.test(sub))return cnUnit(c,r,sub.slice(1),box);
@@ -17029,8 +17286,8 @@ function stkN(v){return String(stkR1(v));}
 function stkD(v){var r=stkR1(v); return r>0?'+'+stkN(r):r<0?'−'+stkN(-r):'0';}
 function stkRows(c,hist){
   var map={}; if(hist)hist.rows.forEach(function(r){map[r[0]]={sys:r[1],cnt:r[2]};});
-  var out=[]; STK_ORD.forEach(function(t){[true,false].forEach(function(m){c.inv.forEach(function(it){
-    if(it.type!==t||!!it.menu!==m)return; var sys,cnt=null;
+  var out=[]; STK_ORD.concat(null).forEach(function(t){[true,false].forEach(function(m){c.inv.forEach(function(it){
+    if((t==null?STK_ORD.indexOf(it.type)>-1:it.type!==t)||!!it.menu!==m)return; var sys,cnt=null;
     if(hist){var h=map[it.id]; if(!h)return; sys=h.sys; cnt=h.cnt;}
     else{sys=stkSys(c,it); var e=c.stk&&c.stk.cur&&c.stk.cur.cnt[it.id]; if(e)cnt=stkVal(c,it,e);}
     var df=cnt==null?null:stkR1(cnt-sys);
@@ -17423,8 +17680,9 @@ async function shareFetch(tok){
   var j=await cRaw('POST','/rest/v1/rpc/shared_chat',{p_token:tok}); if(!j||!j.a||!byId[j.a]||!j.chat)throw new Error('inactive');
   return {a:j.a,t:Date.parse(j.t)||Date.now(),pr:j.pr?1:0,rev:+j.rev||0,chat:j.chat};
 }
+var VPR=false; /* the link shows menu prices */
 function viewApply(o,msgs){
-  var ch=o.chat; ch.msgs=msgs; var c=normChat(o.a,ch,null); if(!c)throw new Error('inactive'); c.undo=[]; c.rev=o.rev; S.chats[o.a]=c; return c;
+  var ch=o.chat; ch.msgs=msgs; var c=normChat(o.a,ch,null); if(!c)throw new Error('inactive'); c.undo=[]; c.rev=o.rev; S.chats[o.a]=c; VPR=!!o.pr; return c;
 }
 function viewGuard(text,id){
   var t=String(text||'');
@@ -17951,11 +18209,11 @@ var CN_MH=['Stock code','Stock name','Should be','Counted','±','Wastage','Match
 function cnMatchRowData(x){return [x.c,x.n,cnFmt(x.e),cnFmt(x.q),(x.d>0?'+':'')+cnFmt(x.d),x.w,x.m,''];}
 function cnMatchPdf(c,r,sn){
   var R=cnMatchRows(c,r,sn);
-  printDoc('Matching '+dmyShort(sn.date),'<p>'+esc(dmyShort(sn.date))+' · '+R.length+' lines where the count is different from stock. '+cnTx(sn)+' Write notes in the Comment column.</p>'+(R.length?tbl(CN_MH,R.map(cnMatchRowData),[2,3,4]):'<p>Every counted wine matches stock.</p>'),'Matching '+sn.date);
+  printDoc('Matching '+dmyShort(sn.date),'<p>'+esc(dmyShort(sn.date))+' · '+R.length+' lines where the count is different from stock. '+cnTx(sn)+' Write notes in the Comment column.</p>'+(R.length?tbl(CN_MH,R.map(cnMatchRowData),[2,3,4]):'<p>Every counted wine matches stock.</p>'),'Matching '+cnF(c,' ')+sn.date);
 }
 function cnMatchXlsx(c,r,sn){
   var R=cnMatchRows(c,r,sn); if(!R.length){toast('Every counted wine matches stock. Nothing to export.'); return;}
-  saveFile('Matching_'+sn.date+'.xlsx',new Blob([celXlsx([{name:'Matching',rows:[CN_MH].concat(R.map(function(x){return [x.c,x.n,x.e,x.q,x.d,x.w,x.m,''];})),w:[13,48,10,10,8,52,12,44]}])],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+  saveFile('Matching_'+cnF(c,'_')+sn.date+'.xlsx',new Blob([celXlsx([{name:'Matching',rows:[CN_MH].concat(R.map(function(x){return [x.c,x.n,x.e,x.q,x.d,x.w,x.m,''];})),w:[13,48,10,10,8,52,12,44]}])],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
 }
 function repList(c){if(!Array.isArray(c.rep))c.rep=[]; return c.rep;}
 function repKindOf(s){
@@ -18201,7 +18459,7 @@ A.forEach(function(x){kbLoad(x.id).then(function(){kbResumeAll(x.id); kbBarUpdat
 kbLoad('lib').then(function(){kbResumeAll('lib'); kbBarUpdate(); if(libId==='lib'&&!$('libView').hidden)renderLib('lib');});
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'){A.forEach(function(x){kbResumeAll(x.id);}); kbWake(); kbBarUpdate();}});
 setTimeout(bkNag,6000);
-if(window.__DB_TEST__)window.__DB_TEST__({cnFinish:cnFinish,cnRecs:cnRecs,pgFind:pgFind,pgList:pgList,gsCmd:gsCmd,mgMerge:mgMerge,glassesPer:glassesPer,diskFold:diskFold,serial:serial,noSave:function(){return NOSAVE;},stockSearch:stockSearch,ssKeep:ssKeep,trFind:trFind,profileSearch:profileSearch,sqItems:sqItems,stockAddSheet:stockAddSheet,wineEditSheet:wineEditSheet,wineOpen:wineOpen,mcLookup:mcLookup,stockRowsP:stockRowsPaste,nameDiffers:nameDiffers,cntDupes:cntDupes,countSave:countSave,celFind:celFind,celMatch:celMatch,cnPlan:cnPlan,cnLink:cnLink,cnUseStock:cnUseStock,mcItem:mcItem,findMatch:findMatch,applyChg:applyChg,buildPlan:buildPlan,PHPEND:PHPEND,ocrPhotoFlow:ocrPhotoFlow,aiSet:function(o,t,n){aiOff=o;AIOFFT=t;AINOTE=n;},wsParse:wsParse,wsHandle:wsHandle,wsApply:wsApply,wsInfo:wsInfo,cnMatchRows:cnMatchRows,respond:respond,mcStore:mcStore,mcUnits:mcUnits,celU:celU,celCap:celCap,wlFind:wlFind,WL26:WL26,CELLAY:CELLAY,rsSeat:rsSeat,rsvCheck:rsvCheck,saveFile:saveFile,shareOut:shareOut,seatFull:seatFull,fsV:fsV,fsRender:fsRender,setUnlock:function(v){rsUnlock=v;},pzAttach:pzAttach,repParse:repParse,repHandle:repHandle,repApply:repApply,repFavSet:repFavSet,rpData:rpData,rpLayout:rpLayout,rpPdf:rpPdf,rpHtml:rpHtml,bkAuto:bkAuto,bkSt:bkSt,bkHealth:bkHealth,reqPull:reqPull,reqMineSync:reqMineSync,reqList:reqList,reqDecide:reqDecide,reqAsk:reqAsk,mxFix26:mxFix26,shareMake:shareMake,cloudSignIn:cloudSignIn,cloudSync:cloudSync,save:save,shareLive:shareLive,shareFetch:shareFetch,cmGet:cmGet,emDoc:emDoc,emPdf:emPdf,emPull:emPull,emMenu:emMenu,emPick:emPick,cmPrice:cmPrice,emExport:emExport,emHas:emHas,wlPdf:wlPdf,wlHtml:wlHtml,wlCmd:wlCmd,wlRows:wlRows,wlOpt:wlOpt,sendPhoto:sendPhoto,send:send,getSample:getSample,beginDraft:beginDraft,dsave:dsave,getDraft:function(){return draft;},KEY:KEY,wineEditSheet:wineEditSheet,celDiffs:celDiffs,photoFollow:photoFollow,PHPEND:PHPEND,push:push,save:save,modGo:modGo,mcRows:mcRows,celOutIt:celOutIt,celIn:celIn,celLocs:celLocs,celApply:celApply,renderSettings:renderSettings,renderInfo:renderInfo,celStore:celStore,celShFree:celShFree,celWineFree:celWineFree,celShTot:celShTot,SS:function(){return S;},kbBest:kbBest,kbClean:kbClean,kbBuild:kbBuild,studySend:studySend,rsPlan:rsPlan,tbDim:tbDim,tbShape:tbShape,tbMerge:tbMerge,tbSnap:tbSnap,tbSplit:tbSplit,wineAny:wineAny,mxInit:mxInit,mxLearn:mxLearn,wineOpen:wineOpen,photoOrOcr:photoOrOcr,gqCount:gqCount,kbSlot:kbSlot,libAll:libAll,renderLib:renderLib,libPicker:libPicker,kbShare:kbShare,celInvTotals:celInvTotals,stkPdfRes:stkPdfRes,stkReportRes:stkReportRes,bkStatus:bkStatus,openBackup:openBackup,packData:packData,unpackData:unpackData,applyPacked:applyPacked,bkNag:bkNag,todoPoke:todoPoke,save:save,barPlan:barPlan,celSale:celSale,wineOpen:wineOpen,chgLoad:chgLoad,openSettings:openSettings,chgStore:chgStore,chgDiff:chgDiff,stkRows:stkRows,stkCounts:stkCounts,stkParse:stkParse,stkApplyImport:stkApplyImport,stkAccept:stkAccept,stkSheets:stkSheets,stkStore:stkStore,celParseCsv:celParseCsv,celStore:celStore,celParseRows:celParseRows,celParseCsv:celParseCsv,celApplyImport:celApplyImport,celRows:celRows,celXlsx:celXlsx,celCollect:celCollect,celApply:celApply,celSwap:celSwap,rtSeed:rtSeed,evMenuItems:evMenuItems,evFind:evFind,evAddDish:evAddDish,rtGridArr:rtGridArr,rtXlsx:rtXlsx,rtDiff:rtDiff,rtPages:rtPages,rtGrid:rtGrid,rtParseGrid:rtParseGrid,rtHandle:rtHandle,rtApplyImport:rtApplyImport,fpImportBuf:fpImportBuf,fpPut:fpPut,fpPlan:fpPlan,fpHandle:fpHandle,fpTablesOf:fpTablesOf,getS:function(){return S;},cmGet:cmGet,fileRoute:fileRoute,costRefresh:costRefresh,pbL:pbL,pbSearch:pbSearch,cmRecipeSheets:cmRecipeSheets,cmDishCost:cmDishCost,pcTeam:pcTeam,cxList:cxList,pbSet:pbSet,cmTouch:cmTouch,emMenu:emMenu,emPick:emPick,emCount:emCount,emPages:emPages,emDoc:emDoc,emOpenDiff:emOpenDiff,emApply:emApply,emTeam:emTeam,emCmd:emCmd,evIntentRx:evIntentRx,save:save,send:send,openChat:openChat,teamFlow:teamFlow,foreignGuard:foreignGuard,kbDetail:kbDetail,baseApply:baseApply,BASE:BASE,kbAdd:kbAdd,kbEnqueue:kbEnqueue,kbSearch:kbSearch,kbLoad:kbLoad,kbRemove:kbRemove,kbCloze:kbCloze,kbSlot:kbSlot,kbAnswer:kbAnswer,readAny:readAny,exportRows:exportRows,xlsxBuild:xlsxBuild,pdfBuild:pdfBuild,csvBuild:csvBuild,handleExport:handleExport,exportStock:exportStock,needsRules:needsRules,buildPrompt:buildPrompt,teamSpeakersFor:teamSpeakersFor,dataBlock:dataBlock,stockRows:stockRows,parseCount:parseCount,splitCount:splitCount,idfWeights:idfWeights,rankMatches:rankMatches,aliasSet:aliasSet,handleMatches:handleMatches,respond:respond,respondTeam:respondTeam,parseList:parseList,applyList:applyList,avatarSVG:avatarSVG,glassCard:glassCard,parseMenuText:parseMenuText,looksMenu:looksMenu,autoMatch:autoMatch,searchPool:searchPool,scoreName:scoreName,sendGlassEdit:sendGlassEdit,guessType:guessType,getS:function(){return S;},A:A});
+if(window.__DB_TEST__)window.__DB_TEST__({cntStore:cntStore,mrBuild:mrBuild,mrHtml:mrHtml,mrRows:mrRows,mrMoney:mrMoney,mrQty:mrQty,cnPrune:cnPrune,wsHandle:wsHandle,mcRows:mcRows,xlRead:xlRead,xlPlan:xlPlan,xlApply:xlApply,cnAnalyze:cnAnalyze,cnFinish:cnFinish,cnRecs:cnRecs,pgFind:pgFind,pgList:pgList,gsCmd:gsCmd,mgMerge:mgMerge,glassesPer:glassesPer,diskFold:diskFold,serial:serial,noSave:function(){return NOSAVE;},stockSearch:stockSearch,ssKeep:ssKeep,trFind:trFind,profileSearch:profileSearch,sqItems:sqItems,stockAddSheet:stockAddSheet,wineEditSheet:wineEditSheet,wineOpen:wineOpen,mcLookup:mcLookup,stockRowsP:stockRowsPaste,nameDiffers:nameDiffers,cntDupes:cntDupes,countSave:countSave,celFind:celFind,celMatch:celMatch,cnPlan:cnPlan,cnLink:cnLink,cnUseStock:cnUseStock,mcItem:mcItem,findMatch:findMatch,applyChg:applyChg,buildPlan:buildPlan,PHPEND:PHPEND,ocrPhotoFlow:ocrPhotoFlow,aiSet:function(o,t,n){aiOff=o;AIOFFT=t;AINOTE=n;},wsParse:wsParse,wsHandle:wsHandle,wsApply:wsApply,wsInfo:wsInfo,cnMatchRows:cnMatchRows,respond:respond,mcStore:mcStore,mcUnits:mcUnits,celU:celU,celCap:celCap,wlFind:wlFind,WL26:WL26,CELLAY:CELLAY,rsSeat:rsSeat,rsvCheck:rsvCheck,saveFile:saveFile,shareOut:shareOut,seatFull:seatFull,fsV:fsV,fsRender:fsRender,setUnlock:function(v){rsUnlock=v;},pzAttach:pzAttach,repParse:repParse,repHandle:repHandle,repApply:repApply,repFavSet:repFavSet,rpData:rpData,rpLayout:rpLayout,rpPdf:rpPdf,rpHtml:rpHtml,bkAuto:bkAuto,bkSt:bkSt,bkHealth:bkHealth,reqPull:reqPull,reqMineSync:reqMineSync,reqList:reqList,reqDecide:reqDecide,reqAsk:reqAsk,mxFix26:mxFix26,shareMake:shareMake,cloudSignIn:cloudSignIn,cloudSync:cloudSync,save:save,shareLive:shareLive,shareFetch:shareFetch,cmGet:cmGet,emDoc:emDoc,emPdf:emPdf,emPull:emPull,emMenu:emMenu,emPick:emPick,cmPrice:cmPrice,emExport:emExport,emHas:emHas,wlPdf:wlPdf,wlHtml:wlHtml,wlCmd:wlCmd,wlRows:wlRows,wlOpt:wlOpt,sendPhoto:sendPhoto,send:send,getSample:getSample,beginDraft:beginDraft,dsave:dsave,getDraft:function(){return draft;},KEY:KEY,wineEditSheet:wineEditSheet,celDiffs:celDiffs,photoFollow:photoFollow,PHPEND:PHPEND,push:push,save:save,modGo:modGo,mcRows:mcRows,celOutIt:celOutIt,celIn:celIn,celLocs:celLocs,celApply:celApply,renderSettings:renderSettings,renderInfo:renderInfo,celStore:celStore,celShFree:celShFree,celWineFree:celWineFree,celShTot:celShTot,SS:function(){return S;},kbBest:kbBest,kbClean:kbClean,kbBuild:kbBuild,studySend:studySend,rsPlan:rsPlan,tbDim:tbDim,tbShape:tbShape,tbMerge:tbMerge,tbSnap:tbSnap,tbSplit:tbSplit,wineAny:wineAny,mxInit:mxInit,mxLearn:mxLearn,wineOpen:wineOpen,photoOrOcr:photoOrOcr,gqCount:gqCount,kbSlot:kbSlot,libAll:libAll,renderLib:renderLib,libPicker:libPicker,kbShare:kbShare,celInvTotals:celInvTotals,stkPdfRes:stkPdfRes,stkReportRes:stkReportRes,bkStatus:bkStatus,openBackup:openBackup,packData:packData,unpackData:unpackData,applyPacked:applyPacked,bkNag:bkNag,todoPoke:todoPoke,save:save,barPlan:barPlan,celSale:celSale,wineOpen:wineOpen,chgLoad:chgLoad,openSettings:openSettings,chgStore:chgStore,chgDiff:chgDiff,stkRows:stkRows,stkCounts:stkCounts,stkParse:stkParse,stkApplyImport:stkApplyImport,stkAccept:stkAccept,stkSheets:stkSheets,stkStore:stkStore,celParseCsv:celParseCsv,celStore:celStore,celParseRows:celParseRows,celParseCsv:celParseCsv,celApplyImport:celApplyImport,celRows:celRows,celXlsx:celXlsx,celCollect:celCollect,celApply:celApply,celSwap:celSwap,rtSeed:rtSeed,evMenuItems:evMenuItems,evFind:evFind,evAddDish:evAddDish,rtGridArr:rtGridArr,rtXlsx:rtXlsx,rtDiff:rtDiff,rtPages:rtPages,rtGrid:rtGrid,rtParseGrid:rtParseGrid,rtHandle:rtHandle,rtApplyImport:rtApplyImport,fpImportBuf:fpImportBuf,fpPut:fpPut,fpPlan:fpPlan,fpHandle:fpHandle,fpTablesOf:fpTablesOf,getS:function(){return S;},cmGet:cmGet,fileRoute:fileRoute,costRefresh:costRefresh,pbL:pbL,pbSearch:pbSearch,cmRecipeSheets:cmRecipeSheets,cmDishCost:cmDishCost,pcTeam:pcTeam,cxList:cxList,pbSet:pbSet,cmTouch:cmTouch,emMenu:emMenu,emPick:emPick,emCount:emCount,emPages:emPages,emDoc:emDoc,emOpenDiff:emOpenDiff,emApply:emApply,emTeam:emTeam,emCmd:emCmd,evIntentRx:evIntentRx,save:save,send:send,openChat:openChat,teamFlow:teamFlow,foreignGuard:foreignGuard,kbDetail:kbDetail,baseApply:baseApply,BASE:BASE,kbAdd:kbAdd,kbEnqueue:kbEnqueue,kbSearch:kbSearch,kbLoad:kbLoad,kbRemove:kbRemove,kbCloze:kbCloze,kbSlot:kbSlot,kbAnswer:kbAnswer,readAny:readAny,exportRows:exportRows,xlsxBuild:xlsxBuild,pdfBuild:pdfBuild,csvBuild:csvBuild,handleExport:handleExport,exportStock:exportStock,needsRules:needsRules,buildPrompt:buildPrompt,teamSpeakersFor:teamSpeakersFor,dataBlock:dataBlock,stockRows:stockRows,parseCount:parseCount,splitCount:splitCount,idfWeights:idfWeights,rankMatches:rankMatches,aliasSet:aliasSet,handleMatches:handleMatches,respond:respond,respondTeam:respondTeam,parseList:parseList,applyList:applyList,avatarSVG:avatarSVG,glassCard:glassCard,parseMenuText:parseMenuText,looksMenu:looksMenu,autoMatch:autoMatch,searchPool:searchPool,scoreName:scoreName,sendGlassEdit:sendGlassEdit,guessType:guessType,getS:function(){return S;},A:A});
 })();
 </script>
 

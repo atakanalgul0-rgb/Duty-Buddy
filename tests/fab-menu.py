@@ -26,7 +26,7 @@ with sync_playwright() as p:
     pg.evaluate("()=>{const o=[...document.body.children].filter(n=>n.style&&n.style.position==='fixed'); o[o.length-1].remove()}")
     # counting
     pg.evaluate("()=>{location.hash='sofia-counting'}"); pg.wait_for_timeout(500)
-    it=items(pg); assert it==['Matching','Saved reports','Start new count','Export'], it; close(pg)
+    it=items(pg); assert it==['Matching','Saved reports','Start new count','Import','Export'], it; close(pg)
     # the profile page holds the main pages itself (short page, More tools), so it has no round menu; Stock has its actions in the round menu
     pg.evaluate("()=>{location.hash='sofia-info'}"); pg.wait_for_timeout(500)
     assert pg.evaluate("()=>document.getElementById('pfab').hidden"); assert pg.locator('.pu4 button').count()==4 and pg.locator('.moreb').count()==1

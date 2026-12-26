@@ -21,4 +21,6 @@ def one(f):
     print('FAIL   '+f,flush=True); return (f,out)
 with ThreadPoolExecutor(2) as ex: bad=[x for x in ex.map(one,T) if x]
 for f,o in bad: print('\n=====',f,'\n'+o[-3000:])
+if os.environ.get('GITHUB_ACTIONS'):
+    for f,o in bad: print('::error title=%s::%s'%(f,' | '.join(o.strip().split('\n')[-4:])[-900:].replace('%','%25')))
 print('\n%d tests, %d failed'%(len(T),len(bad))); sys.exit(1 if bad else 0)

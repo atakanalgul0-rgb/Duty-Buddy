@@ -20,9 +20,11 @@ with sync_playwright() as p:
     pg.evaluate("()=>{location.hash='sofia-counting'}"); pg.wait_for_timeout(700); fab(pg,'Matching')
     pg.evaluate("()=>{const b=[...document.querySelectorAll('.mmbox button')].filter(b=>/Finish/.test(b.innerText))[0]; if(b)b.click()}"); pg.wait_for_timeout(700)
     before=pg.evaluate(STATE)
-    links={}
+    links={}; codes={}
     def grab(key):
         pg.wait_for_selector('#fileSheet',timeout=4000); links[key]=pg.evaluate("()=>[...document.querySelectorAll('#fileSheet button')].filter(b=>b._link)[0]._link")
+        if '#' not in links[key]: # a big file: page address first, then the code in the box of get.html
+            pg.evaluate("()=>{window.__cp=''; const x=document.execCommand.bind(document); document.execCommand=function(c){window.__cp=document.activeElement.value; return true;}; [...document.querySelectorAll('#fileSheet button')].filter(b=>b.innerText.trim()==='2. Copy file code')[0].click(); document.execCommand=x;}"); codes[key]=pg.evaluate('window.__cp'); assert len(codes[key])>30000,len(codes[key])
         if key=='all': pg.screenshot(path=OUT+'fl_sheet.png')
         pg.evaluate("()=>[...document.querySelectorAll('#fileSheet button')].filter(b=>b.innerText.trim()==='Close')[0].click()"); pg.wait_for_timeout(200)
     def pdf(key):
@@ -32,14 +34,17 @@ with sync_playwright() as p:
     for lab,key in (('Matching PDF','match'),('All counted wines','all'),('Matching Excel','matchx'),('Month-end count','month')):
         fab(pg,'Export'); pg.evaluate("(l)=>[...document.querySelectorAll('button')].filter(b=>b.offsetParent&&b.innerText.trim().indexOf(l)===0)[0].click()",lab); pg.wait_for_timeout(500)
         pdf(key) if key in('match','all') else grab(key)
+    assert set(codes)<={'month'},codes.keys()
     assert pg.evaluate(STATE)==before,'an export changed the count or the stock'
     # the browser side: open the link, tap Download, get the real file
     c2=b.new_context(accept_downloads=True,viewport={'width':412,'height':700})
     for k,l in links.items():
-        g=c2.new_page(); g.goto(l); g.wait_for_selector('#b:has-text("Download")',timeout=5000)
+        g=c2.new_page(); g.goto(l)
+        if k in codes: g.fill('#t',codes[k]); g.click('#b')
+        g.wait_for_selector('#b:has-text("Download")',timeout=5000)
         if k=='all': g.screenshot(path=OUT+'fl_get.png')
         with g.expect_download() as d: g.click('#b')
-        f=OUT+'fl_'+k+('.pdf' if k in('issues','match','all') else '.xlsx'); d.value.save_as(f); raw=open(f,'rb').read(); print(k,d.value.suggested_filename,len(raw),'link',len(l))
+        f=OUT+'fl_'+k+('.pdf' if k in('issues','match','all') else '.xlsx'); d.value.save_as(f); raw=open(f,'rb').read(); print(k,d.value.suggested_filename,len(raw),'link',len(codes.get(k) or l))
         if f.endswith('.pdf'):
             tx=subprocess.run(['pdftotext','-layout',f,'-'],capture_output=True,text=True).stdout; assert raw[:5]==b'%PDF-' and 'Stock code' in tx and 'Page 1 of' in tx,tx[:300]
         else:

@@ -20,6 +20,7 @@ with sync_playwright() as p:
     chips=pg.evaluate("[].map.call(document.querySelectorAll('#lChips button'),function(b){return b.innerText;})")
     assert chips==['All','Unread','Reservations','Sales'],chips
     assert pg.evaluate("(function(){var c=document.getElementById('lChips');return c.scrollWidth<=c.clientWidth;})()"),'chips do not fit 360 px'
+    assert pg.evaluate("(function(){var c=document.getElementById('lChips');c.style.fontFamily='Verdana,DejaVu Sans,sans-serif';var o=c.scrollWidth<=c.clientWidth;c.style.fontFamily='';return o;})()"),'chips do not fit 360 px with a wide font'
     pg.click('#lChips [data-f=res]'); pg.wait_for_timeout(500); t=pg.inner_text('#lPanel')
     assert '2 bookings' in t and '6 guests' in t and t.index('Early Guest')<t.index('Late Guest'),t
     assert 'Gone Guest' not in t and 'Other Day' not in t,t
