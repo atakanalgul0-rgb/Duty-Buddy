@@ -13,7 +13,7 @@ with sync_playwright() as p:
         (g_ or g).wait_for_timeout(700)
     def away(ms):
         g.evaluate("()=>{window.__vis='hidden'; document.dispatchEvent(new Event('visibilitychange'))}"); g.wait_for_timeout(100); assert g.locator('#lockScr').is_visible(),'content visible in the app switcher'
-        g.evaluate("ms=>{const d=Date.now; const t=d()+ms; Date.now=()=>t; window.__vis='visible'; document.dispatchEvent(new Event('visibilitychange')); Date.now=d}",ms); g.wait_for_timeout(200); return g.locator('#lockScr').count()==1
+        g.evaluate("ms=>{const d=Date.now; const t=d()+ms; Date.now=()=>t; window.__vis='visible'; document.dispatchEvent(new Event('visibilitychange')); Date.now=d}",ms); g.wait_for_timeout(200); assert g.locator('#lockScr [data-gb]').count()==0,'a back button lets everyone pass the lock'; return g.locator('#lockScr').count()==1
     def lockview():
         g.evaluate("location.hash=''"); g.wait_for_timeout(300); g.locator('#tabBar button',has_text='Settings').click(); g.wait_for_timeout(400); g.locator('.srow',has_text='App lock').click(); g.wait_for_timeout(300)
     lockview(); assert 'The lock is off' in g.locator('#setPg').inner_text(); g.screenshot(path='/tmp/l0.png')

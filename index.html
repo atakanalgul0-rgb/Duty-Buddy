@@ -666,7 +666,7 @@ input.dtk{min-height:44px;-webkit-appearance:none;appearance:none;position:relat
 .msg .btns.one{display:flex!important;flex-direction:column;align-items:stretch}.msg .btns.one .btn{width:100%;max-width:none;text-align:left;justify-content:flex-start;padding:11px 16px;line-height:1.3}
 .lab{display:block;font-size:14px;font-weight:700;color:var(--muted);margin:14px 0 6px}
 .wbtn{display:block;width:100%;min-height:50px;border-radius:25px;margin-top:12px}
-.hns{display:block;color:var(--muted);font-size:14px;margin:2px 0 8px}.hnr{display:flex;align-items:center;gap:10px;border-top:1px solid var(--line);padding:8px 0;min-height:60px}.hnr .btn{flex:none;min-width:84px;min-height:44px}.hnt{flex:1;min-width:0;border:0;background:none;color:var(--ink);font:inherit;text-align:left;padding:4px 0;cursor:pointer}.hnt b,.hnt span{display:block}.hnt b{font-size:16px}.hnt span{font-size:14px;color:var(--muted);margin-top:1px}.hnt .hna{color:var(--cred);font-weight:700}.hnm{border:0;border-top:1px solid var(--line);background:none;color:var(--cgrn);font:inherit;font-weight:700;width:100%;text-align:left;min-height:48px;padding:0;cursor:pointer}.hnc{min-width:250px}.cgok>.t:first-child,.cgok>p:first-child{font-weight:700}.cgu{justify-content:flex-end;margin-bottom:-6px}.cgu .btn{color:var(--cgrn);font-weight:700;min-height:44px}.cgn{font-size:14px;margin:8px 0 0;white-space:pre-line}.chg .cgr{display:block;padding:12px 0}.chg .cgb{display:flex;align-items:center;gap:8px;margin-top:4px}.chg .cgb>.lft{flex:1;min-width:0;font-size:14px;font-weight:600}.chg .cgb .lft b{font-variant-numeric:tabular-nums}.chg .cgb .rmv{width:40px;height:44px;border:0;background:none;color:var(--muted);font-size:16px;cursor:pointer}
+.hns{display:block;color:var(--muted);font-size:14px;margin:2px 0 8px}.hnr{display:flex;align-items:center;gap:10px;border-top:1px solid var(--line);padding:8px 0;min-height:60px}.hnr .btn{flex:none;min-width:84px;min-height:44px}.hnt{flex:1;min-width:0;border:0;background:none;color:var(--ink);font:inherit;text-align:left;padding:4px 0;cursor:pointer}.hnt b,.hnt span{display:block}.hnt b{font-size:16px}.hnt span{font-size:14px;color:var(--muted);margin-top:1px}.hnt .hna{color:var(--cred);font-weight:700}.hnm{border:0;border-top:1px solid var(--line);background:none;color:var(--cgrn);font:inherit;font-weight:700;width:100%;text-align:left;min-height:48px;padding:0;cursor:pointer}.hnc{min-width:250px}.cgok>.t:first-child,.cgok>p:first-child{font-weight:700}.accr{display:flex;align-items:center;gap:10px;width:100%;min-height:60px;padding:10px 14px;margin:0 0 8px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font:inherit;text-align:left;cursor:pointer}.accr span{flex:1}.accr b,.accr small{display:block}.accr small{color:var(--muted);margin-top:2px}.accr i{color:var(--cgrn);font-style:normal;font-weight:700}.accr[aria-pressed=true]{border-color:var(--cgrn)}.chgc .sd b{color:var(--ink)}.cgu{justify-content:flex-end;margin-bottom:-6px}.cgu .btn{color:var(--cgrn);font-weight:700;min-height:44px}.cgn{font-size:14px;margin:8px 0 0;white-space:pre-line}.chg .cgr{display:block;padding:12px 0}.chg .cgb{display:flex;align-items:center;gap:8px;margin-top:4px}.chg .cgb>.lft{flex:1;min-width:0;font-size:14px;font-weight:600}.chg .cgb .lft b{font-variant-numeric:tabular-nums}.chg .cgb .rmv{width:40px;height:44px;border:0;background:none;color:var(--muted);font-size:16px;cursor:pointer}
 .sxl{display:flex;align-items:center;gap:8px;min-height:48px;font-size:14px;border-top:1px solid var(--line)}.sxl span{flex:1}.sxl button{min-height:44px;border:0;background:none;color:var(--cgrn);font:inherit;font-weight:700;cursor:pointer;padding:0 4px}
 #tabBar{flex:none;display:flex;justify-content:space-around;align-items:center;background:var(--surface);border-top:1px solid var(--line);padding:6px 6px calc(8px + max(var(--sab),16px));position:relative;z-index:7}
 #tabBar button{flex:1;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--muted);font-size:12px;font-weight:600;padding:0}
@@ -1401,11 +1401,36 @@ function chgDiff(id){
   chgSnapOne(id);
   if(!out.length)return;
   var src=chgSrc(), g=0; if(out.length>=6){g=now.toString(36)+Math.random().toString(36).slice(2,5); L.g[g]={t:now,s:src,a:id};}
-  out.forEach(function(e){e.push(g||0,src);}); /* e[9]=group, e[10]=source */
-  L.e.push.apply(L.e,out); chgStore();
+  out.forEach(function(e){e.push(g||0,src,chgMe(),chgUid());}); /* e[9]=group, e[10]=source, e[11]=who, e[12]=whose account */
+  L.e.push.apply(L.e,out); chgStore(); try{chgQueue(id,out,g?L.g[g]:null);}catch(x){}
+}
+/* M1: Last changes says who did it, and every device of the restaurant shows the same list. Each change goes once to the table "changes" (kind "log") and is read from there. */
+var CHGQK='dutybuddy.chgq', CHGPK='dutybuddy.chgp';
+function chgUid(){return CS&&CS.u||'';}
+function chgMe(){if(!CS)return ''; var n=CP&&CP.full_name||CS.nm||''; if(!n)n=String(CS.em||'').split('@')[0]; return cap(n.trim());}
+function chgWho(e){return !e[12]&&!e[11]?'':(e[12]&&e[12]===chgUid())?'You':(e[11]||'Somebody');}
+function lsGet(k,d){try{return JSON.parse(localStorage.getItem(k))||d;}catch(e){return d;}}
+function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v)); return true;}catch(e){return false;}}
+function chgQueue(id,out,g){
+  if(!CS||VIEWONLY||RSTNEW||CRO||!localStorage.getItem('dutybuddy.cloudsync'))return; var Q=lsGet(CHGQK,[]);
+  for(var i=0;i<out.length;i+=300)Q.push({k:uid()+DEVICE,u:CS.u,a:id,n:chgMe(),g:g||null,e:out.slice(i,i+300)}); if(!lsSet(CHGQK,Q))logErr('Storage','Last changes could not be prepared for the cloud','');
+}
+async function chgSync(){
+  if(!CS||VIEWONLY||RSTNEW||!CP||!CP.approved)return; var P=lsGet(CHGPK,{}); if(P.u!==CS.u)P={u:CS.u,id:0,k:[]}; if(!P.k)P.k=[];
+  var Q=lsGet(CHGQK,[]).filter(function(q){return q.u===CS.u;}).slice(0,20);
+  if(Q.length&&!CRO){
+    await cApi('POST','changes',Q.map(function(q){return {assistant_id:q.a,kind:'log',payload:{k:q.k,n:q.n,g:q.g,e:q.e}};}),{Prefer:'return=minimal'});
+    var sent={}; Q.forEach(function(q){sent[q.k]=1; P.k.push(q.k);}); P.k=P.k.slice(-600); lsSet(CHGPK,P); lsSet(CHGQK,lsGet(CHGQK,[]).filter(function(q){return !sent[q.k];}));
+  }
+  var first=!P.id, rows=await cApi('GET','changes?select=id,assistant_id,payload,by,at&kind=eq.log&'+(first?'order=id.desc&limit=200':'id=gt.'+Math.max(0,P.id-20)+'&order=id.asc&limit=200')); if(!Array.isArray(rows)||!rows.length)return;
+  var L=chgLoad(), n=0, seen={}; P.k.forEach(function(k){seen[k]=1;});
+  rows.forEach(function(r){var y=r.payload||{}; if(r.id>P.id)P.id=r.id; if(!y.k||seen[y.k]||!Array.isArray(y.e))return; seen[y.k]=1; P.k.push(y.k);
+    y.e.forEach(function(e){if(!Array.isArray(e)||!S.chats[e[1]])return; e=e.slice(0,11); while(e.length<11)e.push(0); e[8]=0; e.push(String(y.n||'').slice(0,60),r.by||''); L.e.push(e); n++; if(e[9]&&y.g&&!L.g[e[9]])L.g[e[9]]=y.g;});});
+  P.k=P.k.slice(-600); if(n){L.e.sort(function(a,b){return a[0]-b[0];}); chgStore();} lsSet(CHGPK,P);
 }
 function chgCat(f){return /^(qty|open)$/.test(f)?'Stock':/^(price|gprice|cost)$/.test(f)?'Prices':'Names';}
-function chgApply(e){
+/* named chgBack, not chgApply: a second chgApply further down (changes typed in the chat) replaced it, so Undo here did nothing */
+function chgBack(e){
   var c=S.chats[e[1]]; if(!c||e[8])return 'gone'; var f=e[5];
   if(e[2]==='i'){
     var it=c.inv.filter(function(x){return x.id===e[3];})[0];
@@ -1421,7 +1446,7 @@ function chgApply(e){
   e[8]=1; return 'ok';
 }
 function chgUndoMany(list,after){
-  CHGSRC='Undo'; var ok=0, mv=0; list.forEach(function(e){var r=chgApply(e); if(r==='ok')ok++; else mv++;});
+  CHGSRC='Undo'; var ok=0, mv=0; list.forEach(function(e){var r=chgBack(e); if(r==='ok')ok++; else mv++;});
   try{save();}catch(x){} CHGSRC=''; chgStore();
   toast(ok+' undone'+(mv?'. '+mv+' not undone because they changed again or no longer exist.':'.')); after();
 }
@@ -1461,7 +1486,7 @@ function chgMoves(){
   return out;
 }
 function chgRender(body,redraw){
-  var L=chgLoad(); body.appendChild(el('div','ssec','Last changes'));
+  var L=chgLoad(); 
   var all=L.e.concat(chgMoves()).sort(function(a,b){return a[0]-b[0];});
   if(!all.length){sCard('No changes yet',['Every change to a stock name, code, number or price from now on is listed here, in full, with the old and the new value.'],body); return;}
   var st=chgRender.st=chgRender.st||{cat:'all',who:'all',open:{},n:100,when:'all',from:'',to:'',q:''};
@@ -1495,7 +1520,7 @@ function chgRender(body,redraw){
     if(R.g){
       var G2=L.g[R.g]||{s:e0[10]}, top=el('div','chgt'); top.appendChild(el('b',null,G2.s+' · '+who)); top.appendChild(el('span','chgp',String(R.es.length))); card.appendChild(top);
       var cn={}; R.es.forEach(function(e){var k=(e[5]==='+')?'added':(e[5]==='-')?'removed':CHGLAB[e[5]].toLowerCase(); cn[k]=(cn[k]||0)+1;});
-      card.appendChild(el('div','sd',hm(R.t)+' · '+Object.keys(cn).map(function(k){return cn[k]+' '+k;}).join(' · ')));
+      var wh0=chgWho(e0), sg=el('div','sd'); if(wh0)sg.appendChild(el('b',null,wh0+' · ')); sg.appendChild(document.createTextNode(hm(R.t)+' · '+Object.keys(cn).map(function(k){return cn[k]+' '+k;}).join(' · '))); card.appendChild(sg);
       var op=!!st.open[R.g], lst=el('div','chgl');
       var tg=el('button','chgb',op?'Hide ▴':'Show all '+R.es.length+' ▾'); tg.type='button'; tg.addEventListener('click',function(){st.open[R.g]=!op; redraw();}); card.appendChild(tg);
       if(op){R.es.slice(0,(st.open[R.g+'n']||100)).forEach(function(e){var r=el('div','chgr'); r.appendChild(el('span',null,e[4]||'(no name)')); r.appendChild(el('span',e[8]?'chgu':'',e[8]?'Undone':chgLine(e))); lst.appendChild(r);}); if(R.es.length>(st.open[R.g+'n']||100)){var mb=el('button','chgb','Show 100 more'); mb.type='button'; mb.addEventListener('click',function(){st.open[R.g+'n']=(st.open[R.g+'n']||100)+100; redraw();}); lst.appendChild(mb);} card.appendChild(lst);}
@@ -1504,7 +1529,7 @@ function chgRender(body,redraw){
     } else {
       var e=e0, k=chgKind(e), top2=el('div','chgt'); top2.appendChild(el('b',null,e[4]||'(no name)'));
       var w=chgWhy(e), tagT=(w&&CHGWL[w])||(k==='minus'?'Minus':k==='plus'?'Plus':k==='price'?'Price':k==='new'?'New wine':k==='removed'?'Removed':k==='moves'?'Moved':''), tg2=el('span','chgtag',tagT); var bad=(k==='minus'||k==='waste'||k==='removed'), good=(k==='plus'||k==='new'); tg2.style.cssText='flex:none;align-self:flex-start;font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;white-space:nowrap;background:'+(bad?'#fde4df':good?'#dff3e6':'#e8ecea')+';color:'+(bad?'#a3281a':good?'#17693a':'#4a5a54'); if(tagT)top2.appendChild(tg2); card.appendChild(top2);
-      card.appendChild(el('div','sd',hm(e[0])+' · '+(who?who+' · ':'')+(e[10]||'')));
+      var wh1=chgWho(e), sd1=el('div','sd'); if(wh1)sd1.appendChild(el('b',null,wh1+' · ')); sd1.appendChild(document.createTextNode(hm(e[0])+' · '+(who?who+' · ':'')+(e[10]||''))); card.appendChild(sd1);
       card.appendChild(el('div','chgv',e[8]?'Undone: '+chgLine(e):chgLine(e)));
       if(!e[8]&&e[2]!=='v'){var b1=el('button','chgb','↶ Undo'); b1.type='button'; b1.addEventListener('click',function(){
         var go=function(){chgUndoMany([e],redraw);};
@@ -1513,7 +1538,7 @@ function chgRender(body,redraw){
     body.appendChild(card);
   });
   if(rows.length>st.n){var mb2=el('button','chgb','Show more ('+(rows.length-st.n)+' left)'); mb2.type='button'; mb2.style.margin='10px 12px'; mb2.addEventListener('click',function(){st.n+=100; redraw();}); body.appendChild(mb2);}
-  var kp=el('div','sd','Everything is kept. Nothing is deleted automatically. Saved on this phone only.'); kp.style.margin='12px 16px 24px'; body.appendChild(kp);
+  var kp=el('div','sd','Everything is kept. Nothing is deleted automatically. '+(CS&&!RSTNEW?'All devices of your team show the same list.':'Saved on this phone only.')); kp.style.margin='12px 16px 24px'; body.appendChild(kp);
 }
 var PCT=0, PCB=false;
 function parCheck(){
@@ -1796,7 +1821,7 @@ function ensureBase(){
 function settle(){if(SETTLED)return; SETTLED=true; ensureBase();}
 async function syncStart(){
   if(RSTNEW){SETTLED=true; syncMsg='Sync: this restaurant is stored on this phone only'; try{syncLabel();}catch(e){} return;}
-  cloudLoad(); if(CS){cloudStart(); return;}
+  cloudLoad(); try{if(accOver())accShow();}catch(e){} if(CS){cloudStart(); return;}
   if(isMain())settle();
   try{
     if(!(window.claude&&window.claude.use)){syncMsg='Saved on this device only. Cloud account is off.'; syncLabel(); settle(); return;}
@@ -3154,6 +3179,26 @@ function handleOrder(a,c,text){
   return [recoMsg(a,c,glassOnly,'')];
 }
 var LENIENT=false, CARDL=null; /* CARDL: the confirmed card lines. The change goes to the wine shown on the card, by its id, never by reading its name again. */
+/* M3: a number that looks wrong is asked before anything happens: more than there is, or a delivery that is far more than usual */
+function oddNote(c,mode,lines){
+  var L=[]; lines.forEach(function(l){var it=l.id&&c.inv.filter(function(x){return x.id===l.id;})[0];
+    if(mode==='sub'&&l.want>l.qty)L.push('You typed '+num(l.want)+(l.gl?(l.want===1?' glass':' glasses'):'')+', but '+(l.qty>0?(l.qty===1?'there is only ':'there are only ')+num(l.qty):'there is nothing')+' in stock'+(lines.length>1?': '+l.name:'')+'.');
+    else if(mode==='add'&&it&&!l.gl&&!c.noMenu&&l.qty>=60&&l.qty>5*Math.max(+it.qty||0,+it.pmax||0))L.push(num(l.qty)+' bottles is a lot'+(lines.length>1?' for '+l.name:'')+'. You have '+num(+it.qty||0)+' now.');});
+  return L.length?L.slice(0,4).join('\n')+(L.length>4?'\nand '+(L.length-4)+' more.':'')+'\nIs the number right?':'';
+}
+/* a stock line with 0, a minus, or a day that has not come yet never becomes a card */
+function oddAsk(text){
+  var t=String(text||'').split('\n')[0]; if(String(text).trim().indexOf('\n')>-1||t.length>120||!/\b(sold|received|delivered)\b|\badd(?:ed)?\b.*\bstock\b|\btransfer(?:red)?\b|^\s*add\b/i.test(t))return null;
+  if(/(?:\bx\s*(?:0+(?:[.,]0+)?|[-\u2212]\s*\d+)|(?:^|\s)(?:sold|add|received)\s+(?:0+|[-\u2212]\s*\d+))(?![\d.,])/i.test(t))return [{text:'That is 0 bottles, so nothing changed. Type how many, for example \u201cx 2\u201d.'}];
+  var td=sxToday(), MN=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'], d=null, m;
+  if(/\btomorrow\b/i.test(t))d=addDays(td,1);
+  else if((m=/\b(\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?(?:,?\s*(\d{4}))?\s*$/i.exec(t)||(m=/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})(?:st|nd|rd|th)?\s*$/i.exec(t))&&(m=[m[0],m[2],m[1]]))){
+    var y=m[3]?+m[3]:+td.slice(0,4), f=function(y){return y+'-'+String(MN.indexOf(m[2].toLowerCase().slice(0,3))+1).padStart(2,'0')+'-'+String(m[1]).padStart(2,'0');}; d=f(y); if(+m[1]>31||+m[1]<1)d=null; else if(!m[3]&&d>addDays(td,60))d=null; /* a far month without a year means last year */
+    if(d&&!m[3]&&d<=td&&f(y+1)<=addDays(td,60))d=f(y+1);
+  }
+  if(d&&d>td)return [{text:dmyShort(d)+' has not come yet, so nothing changed. Type it on that day, or without the date if it is for today.'}];
+  return null;
+}
 function previewChange(a,c,text,mode){
   var sxm=null; if(mode==='sub'&&/\b(?:sold|sales?)\b/i.test(String(text).split('\n')[0])){var ex0=sxExtract(text); if(ex0.date||ex0.outlet){text=ex0.text; sxm={outlet:ex0.outlet||'',date:ex0.date||''};}}
   var pv=previewChange0(a,c,text,mode); if(mode==='sub'&&pv&&pv.chg&&pv.chg.why==='sold'){pv.chg.sx=1; pv.chg.sxOpt=1; pv.chg.outlet=(sxm&&sxm.outlet)||''; pv.chg.date=(sxm&&sxm.date)||sxToday();} return pv;
@@ -3167,11 +3212,12 @@ function previewChange0(a,c,text,mode){
     var gl=/ gl$/.test(x.delta||''), q=Math.abs(parseFloat(String(x.delta||'0').replace('\u2212','-').replace('+',''))||0), it=null;
     c.inv.forEach(function(i){if((x.id&&i.id===x.id)||(!it&&!x.id&&((x.code&&i.code===x.code)||i.name===x.label)))it=i;});
     var cands=rankMatches(c.inv,x.raw||x.label,W0,5).map(function(y){return y.it.id;}).filter(function(i){return !it||i!==it.id;});
-    return {id:it?it.id:'',name:x.label,code:x.code||'',qty:q,gl:gl,isNew:x.k==='new'||(x.value==='new item'&&!it),k:x.k||'ok',raw:x.raw||'',sheet:it&&it.sheet||'',size:it&&it.size||'',have:it?(it.qty==null?'no count yet':num(it.qty)):0,cands:cands};
+    return {id:it?it.id:'',want:x.want||0,name:x.label,code:x.code||'',qty:q,gl:gl,isNew:x.k==='new'||(x.value==='new item'&&!it),k:x.k||'ok',raw:x.raw||'',sheet:it&&it.sheet||'',size:it&&it.size||'',have:it?(it.qty==null?'no count yet':num(it.qty)):0,cands:cands};
   });
   lines.sort(function(x,y){return (x.k==='ok'?1:0)-(y.k==='ok'?1:0);});
   var notes=r.text.split('\n').slice(1).join('\n').trim();
-  return {text:(mode==='sub'?'Check, then I take it out of stock.':'Check, then I add it to stock.')+(notes?'\n'+notes:''),chg:{mode:mode,lines:lines,done:0,why:(mode==='sub'?(/\bflat\b/i.test(text.split('\n')[0])?'flat':/\b(wasted|removed?)\b/i.test(text.split('\n')[0])?'waste':/\b(used|served|consumed)\b/i.test(text.split('\n')[0])?'used':'sold'):'')}};
+  var od=oddNote(c,mode,lines);
+  return {text:(od||(mode==='sub'?'Check, then I take it out of stock.':'Check, then I add it to stock.'))+(notes?'\n'+notes:''),chg:{odd:od?1:0,mode:mode,lines:lines,done:0,why:(mode==='sub'?(/\bflat\b/i.test(text.split('\n')[0])?'flat':/\b(wasted|removed?)\b/i.test(text.split('\n')[0])?'waste':/\b(used|served|consumed)\b/i.test(text.split('\n')[0])?'used':'sold'):'')}};
 }
 function doChange(a,c,text,mode){
   var own=false; if(mode==='sub'&&!SXCTX&&/\b(?:sold|sales?)\b/i.test(String(text).split('\n')[0])){var ex=sxExtract(text); if(ex.date||ex.outlet){text=ex.text; SXCTX={date:ex.date,outlet:ex.outlet||''}; own=true;}}
@@ -3208,11 +3254,11 @@ function doChange0(a,c,text,mode){
         var pour=pourOf(a,c,it);
         if(!pour){notes.push('I do not have a glass size for '+it.name+'. Glass sizes are only set for wines.'); return;}
         var served=sellGlasses(it,q,pour);
-        if(served<Math.floor(q))notes.push('I only had '+served+' glasses of '+it.name+' available, so it is now at 0.');
-        logL.push({code:it.code||'',name:it.name,qty:served,gl:1,why:why,flat:flatMode?1:0}); rows.push({label:it.name,code:it.code||'',delta:'\u2212'+num(served)+' gl',value:fmt(it),low:isLow(a,it),id:it.id,k:kd,raw:p.name});
+        if(served<Math.floor(q)&&!LENIENT)notes.push('I only had '+served+' glasses of '+it.name+' available, so it is now at 0.');
+        logL.push({code:it.code||'',name:it.name,qty:served,gl:1,why:why,flat:flatMode?1:0}); rows.push({label:it.name,want:served<Math.floor(q)?q:0,code:it.code||'',delta:'\u2212'+num(served)+' gl',value:fmt(it),low:isLow(a,it),id:it.id,k:kd,raw:p.name});
       }else{
-        if(q>it.qty){notes.push('I only had '+num(it.qty)+' of '+it.name+', so it is now 0.'); q=it.qty;}
-        it.qty-=q; celOutIt(it,q); logL.push({code:it.code||'',name:it.name,qty:q,why:why,flat:flatMode?1:0}); rows.push({label:it.name,code:it.code||'',delta:'\u2212'+num(q),value:fmt(it),low:isLow(a,it),id:it.id,k:kd,raw:p.name});
+        var want9=0; if(q>it.qty){want9=q; if(!LENIENT)notes.push('I only had '+num(it.qty)+' of '+it.name+', so it is now 0.'); q=it.qty;}
+        it.qty-=q; celOutIt(it,q); logL.push({code:it.code||'',name:it.name,qty:q,why:why,flat:flatMode?1:0}); rows.push({label:it.name,want:want9,code:it.code||'',delta:'\u2212'+num(q),value:fmt(it),low:isLow(a,it),id:it.id,k:kd,raw:p.name});
       }
     }else{
       if(it.qty==null)it.qty=0;
@@ -5008,6 +5054,7 @@ function respondInner(id,text){
   text=listFix(text);
   var a=byId[id], c=S.chats[id];
   text=voiceFix(a,c,text);
+  if(c&&c.inv){var od0=oddAsk(text); if(od0)return od0;}
   if(a.gm&&!/\b(shelf|shelves|cellar|transfer)\b/i.test(text))text=text.replace(/\bmoved?\b/ig,'sold');
   var lines=text.split(/\n+/).map(function(s){return s.trim();}).filter(Boolean);
   var first=lines[0]||'';
@@ -5368,11 +5415,6 @@ function xlsxZip(sheet,sname,hr){
   return zipStore(files);
 }
 function sheetXlsx(rows){return xlsxBuild({simple:true},rows);}
-function pdfEnc(t){
-  var map={'’':"'",'‘':"'",'“':'"','”':'"','–':'-','—':'-','…':'...'}, o='';
-  String(t).split('').forEach(function(ch){var k=map[ch]||ch, n=k.charCodeAt(0); o+=(n<256?k:'?');});
-  return o.replace(/[\\()]/g,function(m){return '\\'+m;});
-}
 function pdfBuild(a,rows){
   var per=54, pages=Math.max(1,Math.ceil(rows.length/per)), objs=[];
   objs[1]='<< /Type /Catalog /Pages 2 0 R >>';
@@ -6891,9 +6933,11 @@ function bubble0(m){
         applyChg(cid,m);
       }
       var blkL=(!cc.noMenu&&cg.mode!=='par')?cg.lines.filter(function(l){return l.k==='new'&&!l.nwOk&&l.qty>0;}):[], blk=blkL.length>0;
-      var pb1=mkBtn('✓ '+(cg.mode==='add'&&cg.lines.length>6?'Add all '+cg.lines.length+' to stock':MD[0]),'',function(){
+      var od1=cg.odd&&cg.lines.length===1&&cg.lines[0], n1=od1&&num(od1.qty), odT=od1?(cg.mode==='add'?'Yes, add '+n1:'Yes, '+(cg.why==='sold'||!cg.why?'sell':'take out')+' '+n1):'', none1=od1&&cg.mode==='sub'&&!(od1.qty>0);
+      var pb1=mkBtn(odT||'✓ '+(cg.mode==='add'&&cg.lines.length>6?'Add all '+cg.lines.length+' to stock':MD[0]),'',function(){
+        if(none1){toast('There is nothing in stock. Count it first.'); return;}
         if(blk){toast(blkL.length+(blkL.length===1?' wine is':' wines are')+' not found. Search for it, or skip it.'); var rr=cbox.querySelector('.tg.new'); if(rr&&rr.scrollIntoView)try{rr.scrollIntoView({block:'center',behavior:'smooth'});}catch(e){} return;}
-        goSx();}); if(blk)pb1.style.opacity='.55'; pb1.classList.add('wbtn'); pb1.style.marginTop='0'; cb.appendChild(pb1);
+        goSx();}); if(blk)pb1.style.opacity='.55'; if(none1)pb1.hidden=true; pb1.classList.add('wbtn'); pb1.style.marginTop='0'; cb.appendChild(pb1);
       if(blk){
         cb.appendChild(el('span','cdn',blkL.length+(blkL.length===1?' wine is':' wines are')+' not found (marked “not found”).'));
         cb.appendChild(mkBtn('Skip '+(blkL.length===1?'it':'them')+' and add the rest','ghost sm',function(){
@@ -6901,7 +6945,7 @@ function bubble0(m){
           if(!cg.lines.some(function(l){return l.qty>0;})){cg.done='cancel'; cgSave(); refreshChat(cid); return;}
           goSx();}));
       }
-      cb.appendChild(mkBtn('Cancel','ghost sm',function(){cg.done='cancel'; cgSave(); refreshChat(cid);}));
+      cb.appendChild(mkBtn(cg.odd&&cg.mode==='sub'?'Count first':'Cancel','ghost sm',function(){cg.done='cancel'; cgSave(); refreshChat(cid);}));
     }
     d.appendChild(cb);
   }
@@ -7293,7 +7337,7 @@ try{setTimeout(function(){snapNow('Opened the app');},6000); document.addEventLi
 /* every overlay and sheet gets a back button in the top-left corner */
 (function(){
   function addBack(ov){
-    if(!ov||ov.nodeType!==1||ov.id==='setPg'||ov.querySelector(':scope > [data-gb]'))return;
+    if(!ov||ov.nodeType!==1||ov.id==='setPg'||ov.id==='lockScr'||ov.id==='accScr'||ov.querySelector(':scope > [data-gb]'))return;
     var isP=ov.id==='printOv', cs=(ov.style&&ov.style.cssText)||''; if(!isP&&!/position:\s*fixed;\s*inset:\s*0/.test(cs))return; if(!isP&&/align-items:\s*flex-end/.test(cs))return;
     ov.__gb=1; var b=document.createElement('button'); b.type='button'; b.setAttribute('aria-label','Back'); b.textContent='\u2039'; b.setAttribute('data-gb','1');
     b.style.cssText='position:fixed;left:max(10px,env(safe-area-inset-left,0px));top:max(8px,calc(var(--sat,0px) - 4px));z-index:2147483000;width:44px;height:44px;border-radius:22px;border:0;background:rgba(20,30,30,.82);color:#fff;font-size:28px;line-height:40px;padding:0 0 4px;box-shadow:0 2px 8px rgba(0,0,0,.3)';
@@ -7360,7 +7404,7 @@ try{setTimeout(function(){snapNow('Opened the app');},6000); document.addEventLi
   document.addEventListener('click',function(e){if(Date.now()<swallow){e.stopPropagation(); e.preventDefault();}},true);
   document.addEventListener('contextmenu',function(e){if(e.target&&e.target.closest&&!e.target.closest('input,textarea,[contenteditable],.msgs,.msg')){if(Date.now()<swallow+600)e.preventDefault();}});
 })();
-var APPVER='Sidekick 209'; try{themeApply();}catch(e){}
+var APPVER='Sidekick 210'; try{themeApply();}catch(e){}
 var KEYNAME='dutybuddy.apikey'+RSTX, inClaude=false;
 function storedKey(){try{return localStorage.getItem(KEYNAME)||'';}catch(e){return '';}}
 function keyOn(){try{return localStorage.getItem('dutybuddy.keyoff'+RSTX)!=='1';}catch(e){return true;}}
@@ -7741,11 +7785,11 @@ function legacySend(id,text){
 var HARMONY=/HarmonyOS|OpenHarmony|ArkWeb/i.test((typeof navigator!=='undefined'&&navigator.userAgent)||'');
 /* Sidekick 192 (rule 51): the Huawei app shell has no download of its own. New shell: window.DutyShell writes the file. Old shell: a link that carries the file and opens in the phone's browser. */
 var NOFILE=HARMONY&&!/HuaweiBrowser/i.test(navigator.userAgent||'');
-function b64u(u){var o=''; for(var i=0;i<u.length;i+=8190)o+=btoa(String.fromCharCode.apply(null,u.subarray(i,i+8190))); return o;}
+function b64std(u){var o=''; for(var i=0;i<u.length;i+=8190)o+=btoa(String.fromCharCode.apply(null,u.subarray(i,i+8190))); return o;}
 async function toU8(data){return data instanceof Uint8Array?data:new Uint8Array(await (data instanceof Blob?data:new Blob([data])).arrayBuffer());}
 async function fileLink(name,u){
   var z=0, d=u; try{if(window.CompressionStream){d=new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer()); z=1;}}catch(e){z=0; d=u;}
-  return new URL('get.html',location.href.split('#')[0].split('?')[0]).href+'#z='+z+'&c='+crc32(u).toString(16)+'&n='+encodeURIComponent(name)+'&d='+b64u(d).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+  return new URL('get.html',location.href.split('#')[0].split('?')[0]).href+'#z='+z+'&c='+crc32(u).toString(16)+'&n='+encodeURIComponent(name)+'&d='+b64std(d).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 }
 function copyNow(t){var ta=document.createElement('textarea'), ok=false; ta.value=t; ta.setAttribute('readonly',''); ta.style.cssText='position:fixed;left:0;top:0;width:1px;height:1px;opacity:0'; document.body.appendChild(ta); ta.focus(); ta.select(); try{ta.setSelectionRange(0,t.length); ok=document.execCommand('copy');}catch(e){} ta.remove(); return ok;}
 async function fileSheet(name,data,o){
@@ -7766,7 +7810,7 @@ async function fileSheet(name,data,o){
 }
 window.dutyShellSaved=function(ok,why){toast(ok?'File saved.':(why==='cancel'?'Not saved.':'The file could not be saved.'));};
 async function saveFile(name,data){
-  if(window.DutyShell&&typeof window.DutyShell.saveFile==='function'){try{window.DutyShell.saveFile(name,b64u(await toU8(data))); return true;}catch(eS){}}
+  if(window.DutyShell&&typeof window.DutyShell.saveFile==='function'){try{window.DutyShell.saveFile(name,b64std(await toU8(data))); /* plain base64: the Huawei app cannot read the one for web addresses */ return true;}catch(eS){}}
   var d=null; try{d=window.claude&&window.claude.use?await window.claude.use('downloads'):null;}catch(e){d=null;}
   if(d){
     try{await d.save({filename:name,data:data}); toast('Saved '+name+'.'); return true;}
@@ -12502,7 +12546,7 @@ function parentHash(h){
 }
 var KEEPOV=Array.prototype.slice.call(document.body.children);
 function openOverlays(){
-  var L=Array.prototype.slice.call(document.body.children).filter(function(n){return KEEPOV.indexOf(n)<0&&n.id!=='lockScr'&&n.id!=='noSave'&&n.style&&n.style.position==='fixed';}); /* the lock and the red storage bar are never closed by going back */
+  var L=Array.prototype.slice.call(document.body.children).filter(function(n){return KEEPOV.indexOf(n)<0&&n.id!=='lockScr'&&n.id!=='accScr'&&n.id!=='noSave'&&n.style&&n.style.position==='fixed';}); /* the lock and the red storage bar are never closed by going back */
   var po=document.getElementById('printOv'); if(po&&!po.hidden)L.push(po); var z=function(n){return parseInt(getComputedStyle(n).zIndex,10)||0;}; return L.map(function(n,i){return [z(n),i,n];}).sort(function(x,y){return x[0]-y[0]||x[1]-y[1];}).map(function(x){return x[2];}); /* the one on top is closed first */
 }
 function closeTopOverlay(){
@@ -17606,6 +17650,40 @@ async function cloudSignUp(email,pw,name){
   if(j&&j.access_token){cSession(j,email); await cloudStart(true); return true;}
   return false;
 }
+/* M2: the owner ends the access of a person. The database closes at once (is_approved); that person's phone locks at its next contact and hides everything. Nothing is deleted, "Give back" opens it again. */
+var ACK='dutybuddy.access';
+function accOver(){var A=lsGet(ACK,{}); return !!A.over&&!RSTNEW&&!VIEWONLY;}
+function accSeen(p){
+  if(!p||!CS||RSTNEW||VIEWONLY)return; var A=lsGet(ACK,{}), was=!!A.over;
+  if(p.approved===true){if(!A.ok||A.ok!==CS.u||was)lsSet(ACK,{ok:CS.u}); if(was)accShow();}
+  else if(p.approved===false&&p.role!=='owner'&&A.ok===CS.u&&!was){lsSet(ACK,{ok:CS.u,over:CS.u,t:Date.now()}); accShow();}
+}
+function accShow(){
+  var o=$('accScr'); if(!accOver()){if(o){o.remove(); try{$('app').inert=false;}catch(e){} toast('Welcome back. Your access is open again.');} return;}
+  if(o)return; o=el('div'); o.id='accScr'; o.setAttribute('role','dialog'); o.setAttribute('aria-modal','true'); o.setAttribute('aria-label','Access ended'); o.style.cssText='position:fixed;inset:0;z-index:89000;background:var(--surface);color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:28px;text-align:center';
+  Array.prototype.forEach.call(document.querySelectorAll('.mmov,.c3'),function(x){x.remove();}); try{$('app').inert=true;}catch(e){}
+  o.appendChild(dbMark(80)); o.appendChild(Object.assign(el('h2',null,'Your access has ended'),{style:'font-size:22px;margin:12px 0 0'})); o.appendChild(Object.assign(el('p',null,'The owner closed this account for Ling Ling. If this is a mistake, ask the owner to give it back. Nothing was deleted.'),{className:'keep',style:'color:var(--muted);max-width:300px;margin:0 0 8px;line-height:1.5'}));
+  var b=mkBtn('Check again','',async function(){b.disabled=true; if(!CS){accLogin(o); return;} try{await cloudSync(true);}catch(e){} b.disabled=false; if(accOver())toast('Still closed.');}); b.style.minWidth='220px'; o.appendChild(b);
+  try{RSTL.filter(function(r){return r.id!=='main';}).forEach(function(r){o.appendChild(mkBtn('Open '+r.name,'ghost',function(){rstGo(r.id);}));});}catch(e){}
+  document.body.appendChild(o);
+}
+function accLogin(o){
+  var w=el('form'); w.style.cssText='display:flex;flex-direction:column;gap:8px;width:100%;max-width:300px'; function f(t,ph){var i=el('input'); i.type=t; i.placeholder=ph; i.setAttribute('aria-label',ph); i.style.cssText='padding:11px;border-radius:12px;border:1px solid var(--line);font:inherit;font-size:16px;background:var(--surface);color:inherit'; w.appendChild(i); return i;}
+  var em=f('email','Email'), pw=f('password','Password'), b=mkBtn('Sign in','',function(){}); b.type='submit'; w.appendChild(b); w.addEventListener('submit',async function(e){e.preventDefault(); try{await cloudSignIn(em.value.trim(),pw.value);}catch(x){toast((x&&x.message)||'Could not sign in');} if(accOver())toast('Still closed.');}); o.appendChild(w);
+}
+/* who may do what: one sheet for a person */
+async function accSet(p,to){
+  var v={edit:{approved:true,can_edit:true},view:{approved:true,can_edit:false},end:{approved:false,can_edit:false}}[to];
+  await cApi('PATCH','profiles?id=eq.'+p.id,v,{Prefer:'return=minimal'}); try{await cApi('POST','changes',[{assistant_id:'people',kind:'access',payload:{p:p.id,to:to}}],{Prefer:'return=minimal'});}catch(e){}
+}
+function accSheet(p,done){
+  var nm=p.full_name||'(no name)'; fpSheet(nm,function(bx,close){
+    function go(to,tx){return async function(){close(); try{await accSet(p,to); toast(tx);}catch(e){toast('Could not change: '+e.message);} done();};}
+    [['edit','Can edit','Sees everything and changes stock, sales and lists.',p.approved&&p.can_edit],['view','View only','Sees everything. Changes come to you as a request.',p.approved&&!p.can_edit]].forEach(function(o){
+      var b=el('button','accr'); b.type='button'; b.setAttribute('aria-pressed',o[3]?'true':'false'); var l=el('span'); l.appendChild(el('b',null,o[1])); l.appendChild(el('small',null,o[2])); b.appendChild(l); if(o[3])b.appendChild(el('i',null,'\u2713')); b.addEventListener('click',o[3]?close:go(o[0],nm+': '+o[1].toLowerCase()+'.')); bx.appendChild(b);});
+    if(p.approved){var x=mkBtn('End access','ghost',function(){close(); confirm3({title:'End access for '+nm+'?',steps:['Their phone locks the next time it is online and shows no stock and no costs. Nothing is deleted. You can give it back.'],yes:'End access'},go('end','Access of '+nm+' ended.'));}); x.style.cssText='width:100%;color:var(--cred);margin-top:12px'; bx.appendChild(x);}
+  });
+}
 function cloudOut(){CS=null; CP=null; cloudStore(); if(CPOLL){clearInterval(CPOLL); CPOLL=null;} cMsg=''; syncMsg='Sync: signed out'; syncLabel();}
 function cloudSoon(){if(!CS||VIEWONLY||RSTNEW||CT)return; CT=setTimeout(function(){CT=null; cloudSync(false);},2500);}
 async function cloudStart(fromLogin){
@@ -17623,7 +17701,8 @@ async function cloudSync1(manual,first){
   if(!CS||CBUSY||VIEWONLY||RSTNEW)return; CBUSY=true; var pn0=pendN(); if(pn0){CSEND=true; syncLabel();}
   try{
     var pr=await cApi('GET','profiles?select=approved,role,full_name,can_edit&id=eq.'+CS.u); var cro0=CRO; CP=(pr&&pr[0])||null; CRO=!!(CP&&CP.approved&&CP.role!=='owner'&&!CP.can_edit); if(cro0!==CRO){try{renderList();}catch(e){}}
-    if(!CP||!CP.approved){cMsg='Waiting for the owner to approve you. Nothing is shared yet.'; syncMsg='Sync: waiting for approval'; syncLabel(); CBUSY=false; return;}
+    accSeen(CP);
+    if(!CP||!CP.approved){cMsg=accOver()?'Your access has ended.':'Waiting for the owner to approve you. Nothing is shared yet.'; syncMsg='Sync: waiting for approval'; syncLabel(); CBUSY=false; return;}
     try{if(CRO)await reqMineSync(); else await reqPull();}catch(e){}
     var rows=await cApi('GET','chats?select=assistant_id,rev'), rm={}; rows.forEach(function(r){rm[r.assistant_id]=+r.rev;});
     var empty=!rows.length, firstEver=false, up=0, down=0, snapped=false; try{firstEver=!localStorage.getItem('dutybuddy.cloudsync');}catch(e){}
@@ -17662,6 +17741,7 @@ async function cloudSync1(manual,first){
     if(up)persistLocal(); try{localStorage.setItem('dutybuddy.cloudsync','1');}catch(e){}
     try{localStorage.setItem('dutybuddy.bkcloud'+RSTX,String(Date.now()));}catch(e){} if(!CNET)setTimeout(offAsk,1200); CNET=true; CSEND=false; CLAST=Date.now(); pendSet(Math.max(0,pendN()-pn0)); cMsg='Cloud: up to date, '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}); syncMsg=cMsg.replace('Cloud','Sync'); syncLabel();
     if(down&&!first)toast('Updated from the cloud ('+down+').');
+    try{await chgSync();}catch(e){}
     if(manual)toast(down||up?('Cloud: '+down+' received, '+up+' sent.'):'Cloud: everything is up to date.');
   }catch(e){CSEND=false; CNET=!((e&&!e.status&&/fetch|network|load failed|connection/i.test(String(e.message||e)))||navigator.onLine===false); cMsg='Cloud problem: '+((e&&e.message)||'error')+(navigator.onLine===false?' (offline)':''); syncMsg=cMsg.replace('Cloud','Sync'); syncLabel(); if(e&&e.status===401&&CS){CS.e=0; cloudStore();} if(manual)toast(cMsg);}
   CBUSY=false;
@@ -17686,13 +17766,18 @@ function cloudView(body){
   r2.appendChild(mkBtn('Sign out','ghost',function(){mmAsk('Sign out of the cloud? Your data stays on this phone.','Sign out','Cancel',function(){cloudOut(); renderSettings();});}));
   card.appendChild(r2); if(CP&&CP.approved){var ac=el('p',null,'Your access: '+(CP.role==='owner'?'owner (you can change everything).':CP.can_edit?'can edit.':'view only. You see everything, only the owner can change things.')); ac.style.cssText='margin:8px 0 0;font-size:14px;color:var(--muted)'; card.appendChild(ac);} body.appendChild(card);
   if(CP&&CP.approved&&CP.role==='owner'){
-    var pc=el('div','scard'); pc.appendChild(el('h3',null,'People')); pc.appendChild(el('p',null,'Everyone you approve can see everything. Only people with \u201cCan edit\u201d switched on can change anything.')); var lst=el('div'); pc.appendChild(lst); body.appendChild(pc);
+    var pc=el('div','scard'); pc.appendChild(el('h3',null,'People')); pc.appendChild(el('p',null,'Everyone you approve can see everything. Only people who can edit change anything. End access when somebody leaves.')); var lst=el('div'); pc.appendChild(lst); body.appendChild(pc);
     cApi('GET','profiles?select=id,full_name,approved,role,can_edit&order=created_at.asc').then(function(rows){
       if(!rows.length){lst.appendChild(el('p',null,'Nobody yet.')); return;}
-      rows.forEach(function(p){var rr=el('div'); rr.style.cssText='display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)'; var n=el('div',null,(p.full_name||'(no name)')+(p.role==='owner'?' \u00b7 owner':p.approved?(p.can_edit?' \u00b7 can edit':' \u00b7 view only'):' \u00b7 waiting')); n.style.flex='1'; rr.appendChild(n);
-        if(!p.approved)rr.appendChild(mkBtn('Approve','',async function(){try{await cApi('PATCH','profiles?id=eq.'+p.id,{approved:true},{Prefer:'return=minimal'}); toast('Approved as view only.'); renderSettings();}catch(e){toast('Could not approve: '+e.message);}}));
-        else if(p.role!=='owner')rr.appendChild(mkBtn(p.can_edit?'Make view only':'Allow edit','ghost',async function(){try{await cApi('PATCH','profiles?id=eq.'+p.id,{can_edit:!p.can_edit},{Prefer:'return=minimal'}); toast(p.can_edit?'Now view only.':'Can edit now.'); renderSettings();}catch(e){toast('Could not change: '+e.message);}}));
-        lst.appendChild(rr);});
+      var lk={}, en={}, dt=function(t){var d=new Date(t); return (sameDay(d,new Date())?'today':sameDay(d,new Date(Date.now()-864e5))?'yesterday':dmyShort(isoL(d)))+' '+hm(+d);};
+      function draw(){lst.textContent=''; rows.slice().sort(function(x,y){var o=function(p){return p.role==='owner'?0:p.approved?2:en[p.id]?3:1;}; return o(x)-o(y);}).forEach(function(p){
+        var own=p.role==='owner', ended=!p.approved&&!!en[p.id], rr=el('div'); rr.style.cssText='display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)'; rr.setAttribute('data-person',p.id);
+        var n=el('div'); n.style.cssText='flex:1;min-width:0'; var nb=el('b',null,p.full_name||'(no name)'); if(ended)nb.style.color='var(--muted)'; n.appendChild(nb); n.appendChild(Object.assign(el('div',null,(own?'owner':p.approved?(p.can_edit?'can edit':'view only'):ended?'access ended '+dt(en[p.id]):'waiting for you')+(p.approved&&lk[p.id]?' \u00b7 last change '+dt(lk[p.id]):'')),{style:'font-size:14px;color:var(--muted)'})); rr.appendChild(n);
+        if(!p.approved)rr.appendChild(mkBtn(ended?'Give back':'Approve',ended?'ghost':'',async function(){try{await accSet(p,'view'); toast(ended?'Access is open again, view only.':'Approved as view only.'); renderSettings();}catch(e){toast('Could not approve: '+e.message);}}));
+        else if(!own)rr.appendChild(mkBtn('Change','ghost',function(){accSheet(p,renderSettings);}));
+        lst.appendChild(rr);});}
+      draw();
+      cApi('GET','changes?select=kind,by,at,payload->>p,payload->>to&order=id.desc&limit=400').then(function(ch){(ch||[]).forEach(function(x){if(x.kind==='log'&&x.by&&!lk[x.by])lk[x.by]=x.at; if(x.kind==='access'&&x.p&&en[x.p]===undefined)en[x.p]=x.to==='end'?x.at:null;}); draw();}).catch(function(){});
     }).catch(function(e){lst.appendChild(el('p',null,'Could not load: '+e.message));});
   }
 }
