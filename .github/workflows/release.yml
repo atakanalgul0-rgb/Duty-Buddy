@@ -1,0 +1,53 @@
+# N8: every push to main is tested first. Only when all tests pass, the new version goes to the phones.
+# One time: GitHub > Settings > Pages > Source must be "GitHub Actions" (not "Deploy from a branch").
+name: Test and release
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: release
+  cancel-in-progress: false
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright pillow
+      - run: sudo apt-get update && sudo apt-get install -y poppler-utils
+      - run: python -m playwright install --with-deps chromium
+      - run: python tests/run-all.py --part ${{ matrix.part }}/3
+  release:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+      contents: read
+    environment:
+      name: github-pages
+      url: ${{ steps.go.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Take only the files of the app
+        run: |
+          mkdir site
+          for f in index.html get.html privacy.html sw.js localai.js manifest.webmanifest opening.mp4 opening-logo.png icon-180.png icon-192.png icon-512.png icon-maskable-512.png; do
+            cp "$f" site/ || { echo "missing: $f"; exit 1; }
+          done
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: go
+        uses: actions/deploy-pages@v4

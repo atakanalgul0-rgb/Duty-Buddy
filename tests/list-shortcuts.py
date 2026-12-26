@@ -35,7 +35,7 @@ with sync_playwright() as p:
     assert 'Food' in t and 'Bottle' in t and pg.locator('.lpsale').count()==2
     if SHOT: pg.screenshot(path=SHOT+'sales.png')
     pg.fill('#lSearch','sofia'); pg.wait_for_timeout(300); assert pg.evaluate("document.getElementById('lPanel').hidden&&document.getElementById('chatList').children.length>0")
-    pg.fill('#lSearch',''); pg.wait_for_timeout(300)
+    pg.click('#lsX'); pg.wait_for_timeout(300)
     pg.click('.lpsale >> nth=1'); pg.wait_for_timeout(700); assert m(exp['y']) in pg.inner_text('#reportsPg')
     pg.evaluate("location.hash='#sofia'"); pg.wait_for_timeout(400); pg.evaluate("location.hash=''"); pg.wait_for_timeout(500)
     if SHOT:

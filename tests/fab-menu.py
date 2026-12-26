@@ -27,9 +27,11 @@ with sync_playwright() as p:
     # counting
     pg.evaluate("()=>{location.hash='sofia-counting'}"); pg.wait_for_timeout(500)
     it=items(pg); assert it==['Matching','Saved reports','Start new count','Export'], it; close(pg)
-    # profile quick access
+    # the profile page holds the main pages itself (short page, More tools), so it has no round menu; Stock has its actions in the round menu
     pg.evaluate("()=>{location.hash='sofia-info'}"); pg.wait_for_timeout(500)
-    it=items(pg); assert 1<=len(it)<=5 and 'Stock' in it, it; close(pg)
+    assert pg.evaluate("()=>document.getElementById('pfab').hidden"); assert pg.locator('.pu4 button').count()==4 and pg.locator('.moreb').count()==1
+    pg.evaluate("()=>{location.hash='sofia-stock'}"); pg.wait_for_timeout(500)
+    it=items(pg); assert it[:2]==['Add new wine to stock','Import / Export'], it; close(pg)
     # keyboard hides it, list scroll leaves room
     assert pg.evaluate("()=>getComputedStyle(document.getElementById('app')).paddingBottom!==undefined")
     # the fab never changes stock

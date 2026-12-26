@@ -9,6 +9,7 @@ with sync_playwright() as p:
     pg.goto('http://localhost:8768/index.html'); pg.wait_for_timeout(2500)
     for mgr,title,lst in [('james','Bar costs','Bar'),('elena','Floor costs','Floor')]:
         pg.evaluate("location.hash='%s-info'"%mgr); pg.wait_for_timeout(800)
+        if pg.locator('.moreb').count(): pg.click('.moreb'); pg.wait_for_timeout(300)
         pg.locator('#info button:has-text("%s"), #info [role=button]:has-text("%s")'%(title,title)).first.click(); pg.wait_for_timeout(800)
         assert pg.evaluate("location.hash")=='#%s-%scosts'%(mgr,lst.lower()),pg.evaluate("location.hash")
         assert pg.evaluate("document.getElementById('app').dataset.v")=='mod','%s did not open'%title

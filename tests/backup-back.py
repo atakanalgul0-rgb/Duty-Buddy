@@ -17,6 +17,7 @@ with sync_playwright() as p:
     back=lambda: (pg.evaluate("()=>document.querySelector('#printOv > [data-gb]').click()"),pg.wait_for_timeout(500))
     # 1 Sofia's page: leave to the chat list, open it again = same place
     pg.evaluate("location.hash='sofia'"); pg.wait_for_timeout(500); pg.evaluate("location.hash='sofia-info'"); pg.wait_for_timeout(600); assert top('#info')<5
+    pg.click('.moreb'); pg.wait_for_timeout(300)  # the long version of the page
     y=scr('#info',600); assert y>300,y
     for h in ('sofia','','sofia','sofia-info'): pg.evaluate("(h)=>{location.hash=h}",h); pg.wait_for_timeout(500)
     assert abs(top('#info')-y)<8,('info page went to the top',y,top('#info'))

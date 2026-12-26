@@ -15,6 +15,9 @@ with sync_playwright() as p:
     # parsing: order free, spaces and dashes
     L=card(code+' x 2 corked'); assert L and L[0]['why']=='corked' and L[0]['qty']==2 and L[0]['sid']==info['id'], L
     L=card('corked '+code+' 1'); assert L[0]['why']=='corked' and L[0]['qty']==1, L
+    # typed without accents it is the same wine, so a broken bottle really leaves the stock
+    L=card('Dom Perignon Brut 2015 x 1 broken')[0]; assert L['sid'] and 'P\u00e9rignon' in L['name'] and L['unit']=='bottle', L
+    L=card('Moet Chandon Brut Imperial x 1 broken')[0]; assert L['opts'] and all('Mo\u00ebt' in o['name'] for o in L['opts']), L
     L=card('sugar 15 gram spilled')[0]; assert L['qty']==15 and L['unit']=='g' and L['why']=='spilled' and not L['sid'], L
     L=card('sugar - 15 gram - wastage')[0]; assert L['qty']==15 and L['unit']=='g' and L['why'] is None, L
     L=card('wastage milk 2 litre spoiled')[0]; assert L['unit']=='l' and L['qty']==2 and L['why']=='spoiled', L

@@ -21,9 +21,14 @@ def handler(route):
         return ok(list(reversed(DB['req'])))
     if '/rest/v1/chats' in u:
         if m=='POST':
-            for r in json.loads(rq.post_data): DB['chats'][r['assistant_id']]=r
-            return route.fulfill(status=201,body='')
-        return ok([{'assistant_id':k,'rev':v['rev']} for k,v in DB['chats'].items()])
+            new=[r for r in json.loads(rq.post_data) if r['assistant_id'] not in DB['chats']]
+            for r in new: DB['chats'][r['assistant_id']]=r
+            return ok(new,201)
+        if m=='PATCH':
+            k=re.search(r'assistant_id=eq\.(\w+)',u).group(1); rv=int(re.search(r'[&?]rev=eq\.(\d+)',u).group(1)); row=DB['chats'].get(k)
+            if not row or row['rev']!=rv: return ok([])
+            row.update(json.loads(rq.post_data)); return ok([row])
+        return ok([{'assistant_id':k,'rev':v['rev'],'data':v['data']} for k,v in DB['chats'].items() if 'assistant_id=eq.' not in u or re.search(r'assistant_id=eq\.(\w+)',u).group(1)==k])
     route.continue_()
 with sync_playwright() as p:
     b=p.chromium.launch(); errs=[]

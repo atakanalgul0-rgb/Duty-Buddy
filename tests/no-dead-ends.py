@@ -21,7 +21,9 @@ with sync_playwright() as p:
     go('lina-livefloor'); tap('Tell the kitchen')
     m=pg.evaluate("__T.getS().chats.marco.msgs.slice(-1)[0].text"); assert 'ALLERGY' in m and 'Al Kaabi' in m and '20:00' in m, m
     # 2. the shift tools have a home at Chloe
-    go('chloe-info'); t=pg.inner_text('#info')
+    go('chloe-info'); assert '1 new' in pg.inner_text('#info'),'something new must not hide under More tools'
+    if 'More tools' in pg.inner_text('#info'): pg.click('.moreb'); pg.wait_for_timeout(300)
+    t=pg.inner_text('#info')
     for x in ('Shift notes','Specials tonight','Pre-shift story','Daily quiz','My progress','Close shift'): assert x in t, x
     assert '1 new' in t
     tap('Shift notes'); assert 'Al Kaabi' in pg.inner_text('body'); pg.locator('textarea:visible').last.fill('Table 4 lamp is broken'); tap('Leave note'); closeov()
@@ -37,7 +39,9 @@ with sync_playwright() as p:
     pg.wait_for_timeout(800); boot()
     # 4. everything is still there after closing the app
     go('omar-orders'); assert '2 wines' in pg.inner_text('#modPg'), 'the order is lost after closing'
-    go('chloe-info'); t=pg.inner_text('#info'); assert '1 tonight' in t and 'Closed today' in t, t
+    go('chloe-info')
+    if 'More tools' in pg.inner_text('#info'): pg.click('.moreb'); pg.wait_for_timeout(300)
+    t=pg.inner_text('#info'); assert '1 tonight' in t and 'Closed today' in t, t
     tap('Shift notes'); assert 'Table 4 lamp' in pg.inner_text('body'), 'the note is lost'; closeov()
     # 5. one wine was already typed as received: it is not added twice
     go('sofia'); nm=pg.evaluate("(i=>i.code||i.name)(__T.getS().chats.sofia.inv[1])"); pg.fill('#text','Received 2 '+nm); pg.click('.send'); pg.wait_for_timeout(4000)

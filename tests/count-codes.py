@@ -52,7 +52,7 @@ with sync_playwright() as p:
     pg.screenshot(path='/tmp/cc1.png')
     pg.locator('input[placeholder^="Menu name"]').fill('zzqq'); pg.wait_for_timeout(200); assert 'Nothing found' in pg.locator('#celPickOut').inner_text()
     pg.get_by_text('Not in your stock? Type the name by hand').click(); pg.locator('input[aria-label="Wine name typed by hand"]').fill('Dom Perignon Vintage 2017'); pg.get_by_text('Add as typed').click(); pg.wait_for_timeout(200)
-    assert pg.locator('#celPickSure [data-wid=dp17]').is_visible(); pg.screenshot(path='/tmp/cc2.png'); pg.locator('.mmbox button',has_text='Close').last.click()
+    assert pg.locator('#celPickSure [data-wid=dp17]').is_visible(); pg.screenshot(path='/tmp/cc2.png'); pg.locator('.mmbox .wx').last.click()
     pg.evaluate("location.hash='sofia-counting'"); pg.wait_for_timeout(600); assert 'Not linked to a stock code' in pg.locator('#cnCheck').inner_text(); pg.locator('#cnCheck').scroll_into_view_if_needed(); pg.screenshot(path='/tmp/cc3.png')
     pg.locator('#cnStock button').first.click(); pg.wait_for_timeout(300); assert pg.locator('[data-unl="Hand Typed Wine"]').is_visible(); pg.screenshot(path='/tmp/cc4.png')
     assert not errs, errs

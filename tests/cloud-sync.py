@@ -29,10 +29,15 @@ def handler(route):
             b=json.loads(rq.post_data); tok='a'*20+str(len(DB['links'])); DB['links'][tok]=b; return ok([{'token':tok}],201)
         return ok([])
     if '/rest/v1/chats' in u:
-        if m=='POST':
-            for r in json.loads(rq.post_data): DB['chats'][r['assistant_id']]=r
-            return route.fulfill(status=201,body='')
-        rows=[{'assistant_id':k,'rev':v['rev'],**({'data':v['data']} if 'data' in u.split('select=')[1].split('&')[0] else {})} for k,v in DB['chats'].items()]
+        if m=='POST':  # insert only: a row that is there already is left alone (ignore-duplicates)
+            new=[r for r in json.loads(rq.post_data) if r['assistant_id'] not in DB['chats']]
+            for r in new: DB['chats'][r['assistant_id']]=r
+            return ok(new,201)
+        if m=='PATCH':  # only when nobody wrote in between: rev must still be the one the phone knows
+            k=re.search(r'assistant_id=eq\.(\w+)',u).group(1); rv=int(re.search(r'[&?]rev=eq\.(\d+)',u).group(1)); row=DB['chats'].get(k)
+            if not row or row['rev']!=rv: return ok([])
+            row.update(json.loads(rq.post_data)); return ok([row])
+        rows=[{'assistant_id':k,'rev':v['rev'],**({'data':v['data']} if 'data' in u.split('select=')[1].split('&')[0] else {})} for k,v in DB['chats'].items() if 'assistant_id=eq.' not in u or re.search(r'assistant_id=eq\.(\w+)',u).group(1)==k]
         return ok(rows)
     route.continue_()
 with sync_playwright() as p:
