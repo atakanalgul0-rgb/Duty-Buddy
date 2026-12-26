@@ -12,7 +12,7 @@ with sync_playwright() as p:
     pg.evaluate("location.hash=''"); pg.wait_for_timeout(600)
     assert pg.evaluate("getComputedStyle(document.querySelector('.pv>span')).textOverflow")=='ellipsis'
     pg.evaluate("location.hash='sofia'"); pg.wait_for_timeout(800)
-    pg.fill('#text','200101132 x 2 transfer'); pg.click('.send'); pg.wait_for_timeout(5000)
+    pg.fill('#text','200121450 x 2 transfer'); pg.click('.send'); pg.wait_for_timeout(5000)
     h=pg.evaluate("(function(){var sp=[].filter.call(document.querySelectorAll('#msgs .er span'),function(x){return x.textContent==='Bottles';}); return sp.length?sp[sp.length-1].getBoundingClientRect().height:-1;})()")
     assert 0<h<26,h
     assert not errs,errs[:3]; print('visual fixes OK')

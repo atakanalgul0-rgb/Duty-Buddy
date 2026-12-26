@@ -45,6 +45,7 @@ jobs:
           for f in index.html get.html privacy.html sw.js localai.js manifest.webmanifest opening.mp4 opening-logo.png icon-180.png icon-192.png icon-512.png icon-maskable-512.png; do
             cp "$f" site/ || { echo "missing: $f"; exit 1; }
           done
+          cp -r lib site/lib
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

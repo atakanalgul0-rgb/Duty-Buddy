@@ -1,10 +1,14 @@
-const V='dutybuddy-sidekick210';
+const V='dutybuddy-sidekick211';
 const CORE=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./icon-180.png','./get.html','./opening.mp4','./opening-logo.png'];
+// the Excel and PDF readers (2.4 MB): fetched once, kept over updates, so a file opens without internet. They never block an update.
+const LIB=['./lib/xlsx.full.min.js','./lib/pdf.min.js','./lib/pdf.worker.min.js','./lib/jszip.min.js'], L='dutybuddy-lib1';
+self.addEventListener('message',e=>{if(e.data==='lib')e.waitUntil(caches.open(L).then(c=>Promise.all(LIB.map(u=>c.match(u).then(h=>h||c.add(u).catch(()=>{}))))));});
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()));});
-self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V&&k!=='dutybuddy-ext'&&!/^(webllm|wllama)/i.test(k)).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
+self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V&&k!==L&&k!=='dutybuddy-ext'&&!/^(webllm|wllama)/i.test(k)).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
 self.addEventListener('fetch',e=>{
   const r=e.request; if(r.method!=='GET')return; const u=new URL(r.url);
   if(u.hostname==='api.anthropic.com'||/supabase\.co$/.test(u.hostname)||/huggingface\.co$|\.hf\.co$|githubusercontent\.com$/.test(u.hostname))return;
+  if(u.origin===location.origin&&/\/lib\/[^/]+\.js$/.test(u.pathname)){e.respondWith(caches.open(L).then(c=>c.match(r,{ignoreSearch:true}).then(h=>h||fetch(r).then(res=>{if(res.ok)c.put(r,res.clone()); return res;}))));return;}
   if(u.origin===location.origin&&/\.mp4$/i.test(u.pathname)){e.respondWith(film(r,u));return;}
   if(u.origin===location.origin){
     // app files: open instantly from the phone, refresh quietly when online

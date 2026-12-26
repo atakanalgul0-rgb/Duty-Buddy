@@ -38,7 +38,7 @@ with sync_playwright() as p:
     # no requests: no button
     O.evaluate("location.hash='sofia'"); O.wait_for_timeout(700)
     assert O.evaluate("document.getElementById('aprRow').hidden"),'button shows with nothing waiting'
-    mk('sofia','200101132 x 1 sold','Lina'); mk('sofia','2 white wine glasses broken','Omar K.'); mk('sofia','Opus One x 1 corked','Omar K.')
+    mk('sofia','200121450 x 1 sold','Lina'); mk('sofia','2 white wine glasses broken','Omar K.'); mk('sofia','Opus One x 1 corked','Omar K.')
     mk('sofia','Puligny-Montrachet x 3 moved from Swisscave 1 Shelf 1 to Swisscave 2 Shelf 1','Lina'); mk('marco','sugar 15 gram spilled','Chef')
     O.evaluate("window.__T.cloudSignIn('o@b.c','password1')"); O.wait_for_timeout(2500)
     O.evaluate("window.__T.cloudSync(true)")
@@ -67,10 +67,10 @@ with sync_playwright() as p:
     # approve the sale: card in Sofia's chat, stock unchanged (rules 6, 16)
     q0=O.evaluate("window.__T.getS().chats.sofia.inv[0].qty")
     O.click('.apcard:has-text("x 1 sold") button:has-text("Approve")'); O.wait_for_timeout(1500)
-    st=[r['status'] for r in DB['req'] if r['text']=='200101132 x 1 sold'][0]; assert st=='approved',st
+    st=[r['status'] for r in DB['req'] if r['text']=='200121450 x 1 sold'][0]; assert st=='approved',st
     assert O.evaluate("window.__T.getS().chats.sofia.inv[0].qty")==q0,'approve changed stock without Save'
     ms=O.evaluate("window.__T.getS().chats.sofia.msgs.slice(-3).map(function(m){return (m.from||'')+':'+(m.text||'')+(m.chg?'[chg]':'')})")
-    assert any('200101132 x 1 sold' in x for x in ms) and any('[chg]' in x for x in ms),ms
+    assert any('200121450 x 1 sold' in x for x in ms) and any('[chg]' in x for x in ms),ms
     # reject
     O.click('.apcard:has-text("corked") button:has-text("Reject")'); O.wait_for_timeout(1200)
     assert [r['status'] for r in DB['req'] if 'corked' in r['text']][0]=='rejected'

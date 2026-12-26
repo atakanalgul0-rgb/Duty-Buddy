@@ -202,3 +202,9 @@ These rules never change. The design may change, the logic may not.
 83. **A wrong number is asked (Engine, Sidekick 210).** More than there is, a very large delivery, 0, a minus or a future day never changes stock without a clear question (`oddNote`, `oddAsk`). Guard test: `tests/engine.py`.
 
 84. **A function name is used once (Engine, Sidekick 210).** The app is one script, so a second function with the same name silently replaces the first. Guard test: `tests/one-name.py`.
+
+85. **No real data in the project (Safety, Sidekick 211).** The project is public. Stock numbers, costs, Micros codes, shelf places, recipes and people are never written into `index.html`, the tests or the notes. They live on the devices and in the cloud; the blocks read from `HOUSE`, which is empty. Tests use the invented `tests/data/house.json` (loaded only on `localhost:8768`). The owner's starter file stays outside the project and is never copied in. A phone without data shows the first screen (`gateShow`); a phone with data never sees it. Guard test: `tests/private-data.py`.
+
+86. **The cloud keeps 30 days (Safety, Sidekick 211).** Table `chat_days` (`supabase/migrate-days.sql`), written only by the database. Only the owner goes back to a day (Settings > Backup > Go back in time), always with a restore point first. A restore of any kind stays restored when signed in (`nc.crev`). Guard test: `tests/day-copies.py`.
+
+87. **Readers come with the app (Safety, Sidekick 211).** No reader is loaded from another website; `lib/` is in both workflows and `sw.js` keeps it in `dutybuddy-lib1` over updates. Guard test: `tests/readers-offline.py`.

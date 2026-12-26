@@ -46,11 +46,11 @@ with sync_playwright() as p:
     q0=V.evaluate("window.__T.getS().chats.sofia.inv[0].qty")
     assert 'General Manager' not in V.evaluate("document.getElementById('chatList').innerText"),'viewer sees the admin inbox'
     V.evaluate("location.hash='sofia'"); V.wait_for_timeout(800)
-    V.fill('#text','200101132 x 1 sold'); V.click('.send'); V.wait_for_timeout(4500)
+    V.fill('#text','200121450 x 1 sold'); V.click('.send'); V.wait_for_timeout(4500)
     txt=V.evaluate("document.getElementById('msgs').innerText"); assert 'ask the admin' in txt,txt[-300:]
     assert V.evaluate("window.__T.getS().chats.sofia.inv[0].qty")==q0,'view-only account changed stock'
     V.click('#msgs .btns button:has-text("Ask admin")'); V.wait_for_timeout(1500)
-    assert len(DB['req'])==1 and DB['req'][0]['manager']=='sofia' and DB['req'][0]['text']=='200101132 x 1 sold',DB['req']
+    assert len(DB['req'])==1 and DB['req'][0]['manager']=='sofia' and DB['req'][0]['text']=='200121450 x 1 sold',DB['req']
     assert 'Sent to the General Manager' in V.evaluate("document.getElementById('msgs').innerText")
     # owner receives it
     PROFILE.update({'role':'owner','can_edit':True,'full_name':'Owner'})
@@ -61,7 +61,7 @@ with sync_playwright() as p:
     assert O.evaluate("window.__T.getS().chats.admin.reqs.length")==1 and O.evaluate("window.__T.getS().chats.admin.unread")==1
     assert 'General Manager' in O.evaluate("document.getElementById('chatList').innerText")
     O.evaluate("location.hash='admin'"); O.wait_for_timeout(800)
-    assert '200101132 x 1 sold' in O.evaluate("document.getElementById('msgs').innerText")
+    assert '200121450 x 1 sold' in O.evaluate("document.getElementById('msgs').innerText")
     O.click('#msgs .btns button:has-text("Later")'); O.wait_for_timeout(1000)
     assert DB['req'][0]['status']=='later' and O.evaluate("document.getElementById('chatSub').textContent")=='1 waiting'
     qo=O.evaluate("window.__T.getS().chats.sofia.inv[0].qty")
@@ -69,7 +69,7 @@ with sync_playwright() as p:
     assert DB['req'][0]['status']=='approved'
     # approval types the command into Sofia's chat as a normal stock card; stock changes only when saved (rules 2 and 6)
     assert O.evaluate("window.__T.getS().chats.sofia.inv[0].qty")==qo,'approve changed stock without the card Save'
-    ms=O.evaluate("window.__T.getS().chats.sofia.msgs.slice(-3).map(function(m){return (m.from||'')+':'+(m.text||'')+(m.chg?'[chg]':'')})"); assert any('200101132 x 1 sold' in x for x in ms) and any('[chg]' in x for x in ms),ms
+    ms=O.evaluate("window.__T.getS().chats.sofia.msgs.slice(-3).map(function(m){return (m.from||'')+':'+(m.text||'')+(m.chg?'[chg]':'')})"); assert any('200121450 x 1 sold' in x for x in ms) and any('[chg]' in x for x in ms),ms
     assert 'admin' not in DB['chats']
     # requester hears the answer
     PROFILE.update({'role':'member','can_edit':False})

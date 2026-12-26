@@ -7,7 +7,7 @@ with sync_playwright() as p:
     pg.goto('http://localhost:8768/index.html'); pg.wait_for_timeout(2000)
     pg.evaluate("location.hash='sofia'"); pg.wait_for_timeout(700)
     q0=pg.evaluate("window.__T.getS().chats.sofia.inv.filter(i=>/R de Ruinart$/.test(i.name))[0].qty")
-    pg.click('#srchBtn'); pg.fill('#sqIn','200101132'); pg.wait_for_timeout(300)
+    pg.click('#srchBtn'); pg.fill('#sqIn','200121450'); pg.wait_for_timeout(300)
     pg.click('.sqres .sqr >> nth=0'); pg.click('.sqact .qb >> nth=1'); pg.click('.sqact .ab[data-k=sold]'); pg.wait_for_timeout(4000)
     r=pg.evaluate("(()=>{var c=window.__T.getS().chats.sofia; var m=c.msgs.slice(-1)[0]; return [!!m.chg, c.inv.filter(i=>/R de Ruinart$/.test(i.name))[0].qty]})()")
     assert r[0],'must be a stock change card'; assert r[1]==q0,('stock must not change before confirm',q0,r)

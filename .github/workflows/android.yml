@@ -19,6 +19,7 @@ jobs:
           for f in index.html get.html privacy.html opening.mp4 opening-logo.png sw.js localai.js manifest.webmanifest icon-180.png icon-192.png icon-512.png icon-maskable-512.png; do
             if [ -f "$f" ]; then cp "$f" www/; else echo "missing: $f"; fi
           done
+          cp -r lib www/lib
       - run: npm install
       - run: npx cap add android
       - run: npx cap sync android
