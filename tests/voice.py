@@ -10,7 +10,7 @@ with sync_playwright() as p:
     # 1. one sale, one answer; Undo puts the exact number back
     go('sofia'); it=g.evaluate("()=>{const i=__T.getS().chats.sofia.inv.filter(x=>x.code&&x.qty>=3&&x.menu)[0];return [i.id,i.code,i.qty,i.open||0]}"); Q="id=>{const i=__T.getS().chats.sofia.inv.find(x=>x.id===id);return [i.qty,i.open||0]}"
     def sell(t):
-        n=g.evaluate(M+".length"); g.fill('#text',t); g.click('.send'); g.wait_for_timeout(2500); tap('✓ Confirm sold'); g.wait_for_timeout(500); return g.evaluate("n=>"+M+".slice(n).map(m=>m.from+':'+m.text)",n)
+        n=g.evaluate(M+".length"); g.fill('#text',t); g.click('.send'); g.wait_for_timeout(2500); tap('✓ Confirm sold'); g.wait_for_timeout(500); return g.evaluate("n=>"+M+".slice(n).filter(m=>!m.cs).map(m=>m.from+':'+m.text)",n)
     r=sell(it[1]+' x 1 sold'); assert r[1:]==['bot:Sold 1 bottle'],r; assert g.evaluate(Q,it[0])==[it[2]-1,it[3]]
     r=sell(it[1]+' x 2 glasses sold'); assert r[1:]==['bot:Sold 2 glasses'],r
     assert g.locator('.cgu button:visible').count()==1; g.locator('.cgu button:visible').click(); g.wait_for_timeout(400); assert g.evaluate(Q,it[0])==[it[2]-1,it[3]]
