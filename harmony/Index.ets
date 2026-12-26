@@ -72,6 +72,7 @@ struct Index {
         .domStorageAccess(true)
         .databaseAccess(true)
         .fileAccess(true)
+        .mediaPlayGestureAccess(false) // the muted opening film may start by itself (rule 31)
         .onPermissionRequest((event) => {
           if (event) {
             event.request.grant(event.request.getAccessibleResource());

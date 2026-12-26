@@ -155,7 +155,9 @@ button.rsrow{cursor:pointer}
    The film and the still are the same 720 x 1560 frame, placed by fit() so the whole logo always stays on screen. */
 var d=document.getElementById('dbSplash'),lg=document.getElementById('dbLogo'),v=null,t0=Date.now(),done=false,quick=false,loaded=false,ended=false,started=false;
 var FW=720,FH=1560,LX=106,LY=580,LW=506,LH=398;
-try{var last=+localStorage.getItem('dutybuddy.splashT')||0;quick=Date.now()-last<6*3600*1000;localStorage.setItem('dutybuddy.splashT',String(Date.now()));}catch(e){}
+/* dutybuddy.filmT is written only when the film really started, so an open that could not play it (old version still on the phone, film not loaded yet, autoplay blocked) does not use up the 6 hours */
+try{var last=+localStorage.getItem('dutybuddy.filmT')||0;quick=Date.now()-last<6*3600*1000;}catch(e){}
+function stamp(){try{localStorage.setItem('dutybuddy.filmT',String(Date.now()));}catch(e){}}
 try{if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)quick=true;}catch(e){}
 function fit(){var w=window.innerWidth||document.documentElement.clientWidth||390,h=window.innerHeight||document.documentElement.clientHeight||844;
   var k=Math.max(w/FW,h/FH);k=Math.min(k,w*.86/LW,h*.62/LH);
@@ -167,11 +169,11 @@ function out(){if(done)return;done=true;d.classList.add('go');try{if(v)v.pause()
 function check(){if(done||!loaded)return;var el=Date.now()-t0;
   if(quick){setTimeout(out,Math.max(0,1000-el));return;}
   if(ended)out();else if(!started&&stillAt)setTimeout(out,Math.max(0,stillAt+1000-Date.now()));}
-if(quick){d.classList.add('q');still();}
+if(quick){d.classList.add('q');still();stamp();}
 else{v=document.createElement('video');v.muted=true;v.defaultMuted=true;v.playsInline=true;v.autoplay=true;v.preload='auto';
   ['muted','playsinline','webkit-playsinline','autoplay','disablepictureinpicture','disableremoteplayback'].forEach(function(a){v.setAttribute(a,'');});
   v.setAttribute('x5-playsinline','');v.setAttribute('aria-hidden','true');v.controls=false;
-  v.addEventListener('playing',function(){if(!d.classList.contains('still'))started=true;});
+  v.addEventListener('playing',function(){if(!d.classList.contains('still')){started=true;stamp();}});
   v.addEventListener('timeupdate',function(){if(v.currentTime>3.4)d.classList.add('end');});
   v.addEventListener('ended',function(){ended=true;d.classList.add('end');check();});
   v.addEventListener('error',function(){if(!started){still();check();}});
@@ -1470,6 +1472,7 @@ function parCheck(){
 }
 function save(){
   if(VIEWONLY)return;
+  try{nmFollow();}catch(e){}
   if(!PCT&&!PCB)PCT=setTimeout(parCheck,500);
   if(draft&&draft.dirty)return;
   try{
@@ -2219,14 +2222,31 @@ function splitCount(total,gp){
   return {qty:w,open:g};
 }
 function nameKey(n){return toks(n).join(' ');}
+/* the stock code is the identity of a wine. Same code = same wine, two different codes = never the same wine, whatever the names look like. */
+function wineKey(s){return normCode(s==null?'':s).replace(/\.0+$/,'');}
+function codeOwner(c,code,not){var k=wineKey(code); return k?(c.inv.filter(function(x){return x!==not&&x.code&&wineKey(x.code)===k;})[0]||null):null;}
+function yearsIn(s){return String(s||'').match(/\b(?:19|20)\d\d\b(?!\s*ml)/g)||[];}
+function yearClash(a,b){var x=yearsIn(a), y=yearsIn(b); return !!(x.length&&y.length&&!x.some(function(v){return y.indexOf(v)>-1;}));}
+function codeClash(it,code){return !!(it&&it.code&&wineKey(code)&&wineKey(it.code)!==wineKey(code));}
+/* rule 59.2: a code and a name that do not belong together. True only when the year or the bottle size differs, or the
+   names share almost no word. Stock names are often shortened, so a short or abbreviated name is never flagged. */
+var ND_STOP={the:1,and:1,des:1,del:1,les:1,wine:1,bottle:1,btl:1,glass:1,gls:1,bot:1,brut:0,cl:1,ml:1,ltr:1,nv:1,aoc:1,doc:1,docg:1,igt:1,cru:0};
+function ndToks(s){return (foldS(String(s||'').replace(/\b\d{5,}\b/g,' ')).match(/[a-z]{3,}/g)||[]).filter(function(w){return !ND_STOP[w];});}
+function nameDiffers(raw,it){
+  if(!it||!raw)return false; var t=String(raw).replace(/\b\d{5,}\b/g,' '), nms=[it.name,it.sheet].filter(Boolean); if(!nms.length||!foldS(t).trim())return false;
+  var ty=yearsIn(t), iy=[]; nms.forEach(function(n){iy=iy.concat(yearsIn(n));}); if(ty.length&&iy.length&&!ty.some(function(y){return iy.indexOf(y)>-1;}))return true;
+  var ml=mlIn(t); if(ml&&ml!==(it.size||750)&&!nms.some(function(n){return mlIn(n)===ml;}))return true;
+  var a=ndToks(t); if(a.length<2)return false; var best=0;
+  nms.forEach(function(n){var b=ndToks(n), hit=a.filter(function(w){var w4=w.slice(0,4); return b.some(function(v){var v4=v.slice(0,4); return v.indexOf(w4)===0||w.indexOf(v4)===0||(w.length>=3&&v.length>=3&&(v.indexOf(w.slice(0,3))===0&&w.length<=4||w.indexOf(v.slice(0,3))===0&&v.length<=4));});}).length; best=Math.max(best,hit/a.length);});
+  return best<0.2;
+}
+/* wines the paper's name points to (stock name and menu name, never the code's owner, never another year or size) */
+function ndCands(c,raw,own,sq,W){var f=foldS(raw).trim(), ex=c.inv.filter(function(i){return i!==own&&((i.sheet&&foldS(i.sheet).trim()===f)||foldS(i.name).trim()===f);}), near=celNear(c,raw).filter(function(i){return i!==own&&!nameDiffers(raw,i);}), rk=rankMatches(c.inv.filter(function(x){return x!==own;}),sq.name,W,3,sq.size).map(function(x){return x.it;}), out=[];
+  ex.concat(near,rk).forEach(function(i){if(out.indexOf(i.id)<0&&out.length<3)out.push(i.id);}); return out;}
+function ndLabel(it){var sh=it.sheet&&foldS(it.sheet).trim()!==foldS(it.name).trim()?' ('+it.sheet+')':''; return (it.code?it.code+' \u00b7 ':'')+it.name+sh;}
 function findMatch(c,p){
-  var f=null;
-  c.inv.forEach(function(i){
-    if(f)return;
-    if(p.code&&i.code&&normCode(i.code)===normCode(p.code))f=i;
-    else if(nameKey(i.name)===nameKey(p.name))f=i;
-  });
-  return f;
+  var o=p.code?codeOwner(c,p.code):null; if(o)return o;
+  var k=nameKey(p.name); return c.inv.filter(function(i){return nameKey(i.name)===k&&!codeClash(i,p.code);})[0]||null;
 }
 /* ---------- name search and matching ---------- */
 function foldS(s){return String(s).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();}
@@ -2260,13 +2280,25 @@ function scoreName(q,n,W){
 function rankMatches(pool,name,W,n,sz){
   return pool.map(function(i){var sc=scoreName(name,i.name,W); return {it:i,sc:sc,eff:sc-(sz&&(i.size||750)!==sz?0.2:0)};}).filter(function(x){return x.sc>=0.3;}).sort(function(x,y){return y.eff-x.eff;}).slice(0,n||3);
 }
+/* ONE stock search for the whole app (rule 59.4, Sidekick 201): menu name, stock name and stock code, without accents, any word
+   order. ssFind gives every hit, best first, never cut; stockSearch cuts to max and says how many there were (arr.total), so the
+   screen can write "Showing 60 of 84" (ssMore). Close names (ssNear) are only offered when nothing has all the words. */
+function ssHay(i){return foldS((i.name||'')+' '+(i.sheet||'')+' '+(i.code||''));}
+function ssFind(pool,q){
+  var tk=(foldS(q).match(/[a-z0-9]+/g)||[]).map(fbStem), fq=foldS(q).trim(), cq=wineKey(String(q).trim()); if(!tk.length)return [];
+  return pool.map(function(i){var nm=ssHay(i), n1=foldS(i.name||''), s1=foldS(i.sheet||''), ws=nm.split(/[^a-z0-9]+/), sc=0, ok=true; tk.forEach(function(w){var wi=ws.some(function(k){return k.indexOf(w)===0;}); if(wi)sc+=3; else if(nm.indexOf(w)>-1)sc+=1; else ok=false;}); if(ok&&cq&&i.code&&wineKey(i.code)===cq)sc+=50; if(n1.indexOf(fq)===0||s1.indexOf(fq)===0)sc+=2; return {i:i,n:n1,sc:ok?sc:0};}).filter(function(o){return o.sc>0;}).sort(function(a,b){return b.sc-a.sc||(a.n<b.n?-1:a.n>b.n?1:0);}).map(function(o){return o.i;});
+}
+function ssNear(pool,q,min){var m=min||0.45; return pool.map(function(i){return {i:i,sc:Math.max(scoreName(q,i.name||''),i.sheet?scoreName(q,i.sheet):0)};}).filter(function(o){return o.sc>=m;}).sort(function(a,b){return b.sc-a.sc;}).slice(0,8).map(function(o){return o.i;});}
+function stockSearch(pool,q,max,nearMin){var all=ssFind(pool,q), near=false; if(!all.length&&String(q||'').trim()){all=ssNear(pool,q,nearMin); near=true;} var out=max?all.slice(0,max):all.slice(); out.total=all.length; out.near=near; return out;}
+function ssMore(arr,css){if(!arr||!(arr.total>arr.length))return null; var d=el('div','ssmore','Showing '+arr.length+' of '+arr.total+'. Type more to find it.'); d.setAttribute('data-more',arr.total); d.style.cssText='font-size:12.5px;color:var(--muted);margin:6px 2px'+(css?';'+css:''); return d;}
+/* the line under a search result: the code, and the stock name when it is not the name shown */
+/* the same search on a list that a page already holds (keeps the shared matching, best hits first) */
+function ssKeep(list,q){if(!String(q||'').trim())return list; var h=ssFind(list,q); return h.length?h:ssNear(list,q);}
+function ssTake(list,q,max){var a=ssKeep(list,q), o=a.slice(0,max); o.total=a.length; return o;}
+function ssSub(it){var p=[it.code?'Code '+it.code:'No stock code']; if(it.sheet&&foldS(it.sheet).trim()!==foldS(it.name||'').trim())p.push(it.sheet); return p.join(' \u00b7 ');}
 function searchPool(pool,q,limit){
-  var qt=ntoks(q); limit=limit||6;
-  if(!qt.length)return pool.slice(0,limit);
-  var hit=pool.filter(function(it){var nt=ntoks(it.name); return qt.every(function(t){return nt.some(function(u){return u.indexOf(t)===0||(t.length>=3&&u.indexOf(t)>-1);});});});
-  hit.sort(function(x,y){return scoreName(q,y.name)-scoreName(q,x.name);});
-  if(!hit.length){hit=pool.map(function(i){return {i:i,s:scoreName(q,i.name)};}).filter(function(x){return x.s>=0.3;}).sort(function(x,y){return y.s-x.s;}).map(function(x){return x.i;});}
-  return hit.slice(0,limit);
+  limit=limit||6; if(!ntoks(q).length&&!wineKey(String(q||'').trim()))return pool.slice(0,limit);
+  return stockSearch(pool,q,limit,0.3);
 }
 function menuItems(c){return c.inv.filter(function(i){return i.menu;});}
 var CTRY={fra:'france',ita:'italy',itl:'italy',esp:'spain',spa:'spain',aus:'australia',zaf:'south africa',chl:'chile',arg:'argentina',prt:'portugal',por:'portugal',deu:'germany',ger:'germany',aut:'austria',jpn:'japan',chn:'china',mex:'mexico',nz:'new zealand',fr:'france',hun:'hungary',geo:'georgia'};
@@ -2290,7 +2322,7 @@ function sheetClean(n){
 function autoMatch(pool,name,W,sz){
   var bigHint=sz?false:/\b(1500|1\.5|magnum|3000|jeroboam|375|half|3 ?l)\b/i.test(name), roseQ=/ros[eé]/i.test(name);
   var r=pool.map(function(i){
-    var sc=scoreName(name,i.name,W), isz=i.size||750, pen=(sz?(isz!==sz?0.2:0):(!bigHint&&isz!==750?0.2:0))+(!roseQ&&/ros[eé]/i.test(baseName(i.name))?0.06:0);
+    var sc=yearClash(name,i.name)?0:scoreName(name,i.name,W), isz=i.size||750, pen=(sz?(isz!==sz?0.2:0):(!bigHint&&isz!==750?0.2:0))+(!roseQ&&/ros[eé]/i.test(baseName(i.name))?0.06:0);
     return {it:i,sc:sc,eff:sc-pen};
   }).filter(function(x){return x.sc>=0.4;}).sort(function(x,y){return y.eff-x.eff;});
   if(!r.length)return {item:null,strong:false};
@@ -2304,7 +2336,7 @@ function applyList(c,parsed,docId){
   parsed.items.forEach(function(p){
     var found=findMatch(c,p);
     if(found){
-      if(p.code)found.code=p.code; if(p.price)found.price=p.price; if(p.gprice)found.gprice=p.gprice;
+      if(p.code&&!found.code)found.code=p.code; if(p.price)found.price=p.price; if(p.gprice)found.gprice=p.gprice;
       if(p.type)found.type=p.type; else if(!found.type)found.type=guessType(found.name);
       if(p.glass!==undefined)found.glass=p.glass;
       if(p.qty!=null){found.qty=p.qty; found.open=0;}
@@ -2531,7 +2563,7 @@ function applyChg(id,m){
   ls.forEach(function(l){if(l.nw&&l.nwOk&&!l.id){var nw=l.nw, it0={id:uid(),code:nw.code||'',name:nw.name,sheet:nw.sheet||'',qty:0,open:0,pour:0,src:null,type:nw.type||guessType(nw.name),glass:false,menu:nw.where==='menu',size:nw.size||750,price:'',gprice:''}; c.inv.push(it0); l.id=it0.id; l.code=it0.code; l.name=it0.name;}});
   if(cg.mode==='sub'){c.micros=c.micros||{}; ls.forEach(function(l){if(l.mx&&l.id){c.micros[l.mx]=l.id; var it9=c.inv.filter(function(x){return x.id===l.id;})[0]; if(it9&&l.raw)try{mxLearn(c,l.mx,l.raw,it9);}catch(e){}}});}
   cg.done='ok'; try{dropPhotoFor(c,m);}catch(e){} var txt=(cg.mode==='sub'?(cg.why==='flat'?'Flat\n':cg.why==='waste'?'Wasted\n':cg.why==='used'?'Used\n':'Sold\n'):'Add in stock\n')+ls.map(function(l){return l.qty+' '+(l.code||String(l.name).replace(/,/g,' '))+(l.gl?' glasses':(cg.why==='flat'?' bottles':''));}).join('\n');
-  var sxDt=(cg.sx&&cg.mode==='sub'&&(cg.why||'sold')==='sold')?(cg.date||sxToday()):null; if(sxDt)SXCTX={date:sxDt,outlet:cg.outlet||'',card:1}; JDEPTH++; var r; try{r=doChange(a,c,txt,cg.mode);}finally{JDEPTH--; if(sxDt)SXCTX=null;} var shT='', topP=null; if(cg.mode==='sub'&&a.pour>0&&['sold','flat','waste','used'].indexOf(cg.why||'sold')>-1){var sm=[]; ls.forEach(function(l){var it1=c.inv.filter(function(x){return x.id===l.id;})[0]; if(!it1||!(l.qty>0))return; var gl1=!!l.gl; var rs=celSale(c,it1,l.qty,gl1,l.src); var tx=celSaleMsg(it1,rs,l.qty,gl1); if(tx)sm.push(tx);}); if(sm.length)shT='Shelves updated:\n'+sm.join('\n'); var pl=barPlan(c); if(pl.length)topP=pl;}
+  var sxDt=(cg.sx&&cg.mode==='sub'&&(cg.why||'sold')==='sold')?(cg.date||sxToday()):null; if(sxDt)SXCTX={date:sxDt,outlet:cg.outlet||'',card:1}; JDEPTH++; var r; CARDL=ls.map(function(l){return {id:l.id||'',code:l.code||'',name:l.name,qty:parseFloat(l.qty)||0,gl:!!l.gl};}); try{r=doChange(a,c,txt,cg.mode);}finally{CARDL=null; JDEPTH--; if(sxDt)SXCTX=null;} var shT='', topP=null; if(cg.mode==='sub'&&a.pour>0&&['sold','flat','waste','used'].indexOf(cg.why||'sold')>-1){var sm=[]; ls.forEach(function(l){var it1=c.inv.filter(function(x){return x.id===l.id;})[0]; if(!it1||!(l.qty>0))return; var gl1=!!l.gl; var rs=celSale(c,it1,l.qty,gl1,l.src); var tx=celSaleMsg(it1,rs,l.qty,gl1); if(tx)sm.push(tx);}); if(sm.length)shT='Shelves updated:\n'+sm.join('\n'); var pl=barPlan(c); if(pl.length)topP=pl;}
   jCommit(c,jb,jul); push(id,{from:'bot',text:r.text,rows:r.rows}); if(sxDt)push(id,{from:'bot',text:sxDaySummary(c,sxDt)}); if(shT)push(id,{from:'bot',text:shT}); if(topP)push(id,{from:'bot',text:'Tonight the bar needs '+topP.reduce(function(a,b){return a+b.qty;},0)+' bottles to get back to its level (5 for each wine, 2 for reds). Moving them does not change the stock.',top:{lines:topP,done:0}}); if(cg.mode==='add'&&a.pour>0){var rvT=recvTrack(c,ls); if(rvT)push(id,{from:'bot',text:rvT});} if(cg.mode==='sub'&&cg.why==='sold'&&stkUI(a)&&ls.some(function(l){return l.mx;})){var sid={}; ls.forEach(function(l){if(l.id)sid[l.id]=1;}); push(id,Object.assign({from:'bot'},recoMsg(a,c,false,'',sid)));} save(); refreshChat(id); renderList();
 }
 
@@ -2856,7 +2888,7 @@ function handleOrder(a,c,text){
   if(!c.inv.some(function(i){return isLow(a,i)&&(!glassOnly||i.glass);}))return [{text:'Nothing is at its par level or below'+(glassOnly?' among the by-the-glass wines':'')+', so there is nothing to order. Default level is '+a.low+'. Write “par level” to set your own.'}];
   return [recoMsg(a,c,glassOnly,'')];
 }
-var LENIENT=false;
+var LENIENT=false, CARDL=null; /* CARDL: the confirmed card lines. The change goes to the wine shown on the card, by its id, never by reading its name again. */
 function previewChange(a,c,text,mode){
   var sxm=null; if(mode==='sub'&&/\b(?:sold|sales?)\b/i.test(String(text).split('\n')[0])){var ex0=sxExtract(text); if(ex0.date||ex0.outlet){text=ex0.text; sxm={outlet:ex0.outlet||'',date:ex0.date||''};}}
   var pv=previewChange0(a,c,text,mode); if(mode==='sub'&&pv&&pv.chg&&pv.chg.why==='sold'){pv.chg.sx=1; pv.chg.sxOpt=1; pv.chg.outlet=(sxm&&sxm.outlet)||''; pv.chg.date=(sxm&&sxm.date)||sxToday();} return pv;
@@ -2885,14 +2917,14 @@ function doChange0(a,c,text,mode){
     if(m&&!/^(?:add|added|received?|delivery|delivered|restock|arrived|sold|sales?|used|served|consumed|wasted|flat|removed?)\b/i.test(m[1])&&/[a-z]{2}|\d{5,}/i.test(m[1])){text=m[2]+' '+(m[3]?m[3]+' '+m[1]:m[1]);}})();
   var vre=mode==='sub'?/^[^\n]*?\b(?:sold|sales?|used|served|consumed|wasted|flat|removed?)\b[:\s\-]*/i:/^[^\n]*?\b(?:add(?:ed)?|received?|delivery|delivered|restock(?:ed)?|arrived)\b[:\s\-]*/i;
   var body=text.replace(vre,'').replace(/^\s*(?:in|into|to|from|out of|off|the)?\s*(?:the\s+)?stock\b[:\s\-]*/i,''), multi=/\n/.test(body.trim());
-  var pieces=(multi?body.split(/\n+/):body.split(/[\n,;]+|\s+&\s+|\s+and\s+/i)).map(function(s){return s.trim();}).filter(Boolean);
+  var fx=CARDL; CARDL=null; var pieces=fx||(multi?body.split(/\n+/):body.split(/[\n,;]+|\s+&\s+|\s+and\s+/i)).map(function(s){return s.trim();}).filter(Boolean);
   if(!pieces.length){
     var n0=c.inv.length?(c.inv[0].code||short(c.inv[0].name)):'W101';
     return {text:'Tell me what and how many, for example: \u201c'+(mode==='sub'?'Sold 3 ':'Add 12 ')+n0+'\u201d.'};
   }
   var flatMode=mode==='sub'&&/\bflat\b/i.test(text.split('\n')[0]), before=total(c.inv), pre=JSON.stringify(c.inv), rows=[], unknown=[], unknownQ=[], amb=[], notes=[], logL=[], why=mode==='sub'?(/\b(wasted|flat|removed?)\b/i.test(text.split('\n')[0])?'waste':(/\b(used|served|consumed)\b/i.test(text.split('\n')[0])?'used':'sold')):'in';
   pieces.forEach(function(s){
-    var su=stripUnit(s); if(flatMode&&!su.unit)su.unit='glass'; var p=parsePiece(su.text,multi), q=p.qty==null?1:p.qty, kd='ok', ms=resolve(c.inv,p.name); if(!ms.length){var am0=autoMatch(c.inv,p.name,idfWeights(c.inv)); if(am0&&am0.item&&(am0.strong||(LENIENT&&am0.score>=0.5))){ms=[am0.item]; kd=am0.strong?'ok':'check';}}
+    var su=fx?{unit:s.gl?'glass':'bottle'}:stripUnit(s); if(flatMode&&!su.unit)su.unit='glass'; var p=fx?{name:s.code||s.name,qty:s.qty}:parsePiece(su.text,multi), q=p.qty==null?1:p.qty, kd='ok', ms=fx?c.inv.filter(function(x){return s.id?x.id===s.id:(x.name===s.name||(s.code&&wineKey(x.code)===wineKey(s.code)));}).slice(0,1):resolve(c.inv,p.name); if(!ms.length&&!fx){var am0=autoMatch(c.inv,p.name,idfWeights(c.inv)); if(am0&&am0.item&&(am0.strong||(LENIENT&&am0.score>=0.5))){ms=[am0.item]; kd=am0.strong?'ok':'check';}}
     if(ms.length>1){amb.push({name:p.name,opts:ms}); return;}
     if(ms.length===0){
       if(mode==='sub'){unknown.push(p.name); unknownQ.push(q); return;}
@@ -2900,7 +2932,8 @@ function doChange0(a,c,text,mode){
         if(lm.length>1){amb.push({name:p.name,opts:lm.slice(0,6)}); return;}
         if(lm.length===1){var L0=lm[0], li={id:uid(),code:L0.code||'',name:L0.name,qty:q,open:0,pour:0,src:null,type:L0.type,glass:false,menu:L0.menu,size:L0.size||750}; ['sheet','gml','price','cost','yr'].forEach(function(k){if(L0[k]!=null)li[k]=L0[k];}); c.inv.push(li);
           logL.push({code:li.code,name:li.name,qty:q,why:why}); rows.push({label:li.name,code:li.code,delta:'+'+num(q),up:true,value:num(q)+' now',id:li.id,k:'new',raw:p.name}); return;}}
-      var ni={id:uid(),code:'',name:cap(p.name),qty:q,open:0,pour:0,src:null,type:guessType(p.name),glass:false,menu:!!c.noMenu,size:750}; c.inv.push(ni);
+      var nn=fx?s.name:p.name, nc=fx&&s.code||(/^\d{6,12}$/.test(nn)?nn:'');
+      var ni={id:uid(),code:codeOwner(c,nc)?'':nc,name:cap(nn),qty:q,open:0,pour:0,src:null,type:guessType(p.name),glass:false,menu:!!c.noMenu,size:750}; c.inv.push(ni);
       logL.push({code:'',name:ni.name,qty:q,why:why}); rows.push({label:ni.name,code:'',delta:'+'+num(q),up:true,value:'new item',k:'new',raw:p.name}); return;
     }
     var it=ms[0];
@@ -2996,6 +3029,7 @@ function saveFeedback(a,c,t){
   return {text:'Saved. I now have '+n+' guest feedback '+(n===1?'note':'notes')+'. In the team meeting, say \u201c'+a.name+', share feedback\u201d and I will pass each point to the right person.'};
 }
 function aliasLookup(c,it){
+  var own=it.code?codeOwner(c,it.code):null; if(own)return own; /* the real owner of a code always wins over a remembered match */
   var al=c.alias||{}, keys=[]; if(it.code)keys.push('c:'+normCode(it.code)); else keys.push('n:'+nameKey(it.name));
   for(var i=0;i<keys.length;i++){var id=al[keys[i]]; if(id){var f=c.inv.filter(function(x){return x.id===id;})[0]; if(f)return f;}}
   return null;
@@ -3018,15 +3052,19 @@ function stockRows(c,text,ov,layout){
       else{
         var cm=it.code?pool.filter(function(x){return x.code&&normCode(x.code)===normCode(it.code);})[0]:null;
         if(cm){ch=cm; st='ok'; why='Same code';}
-        else{var am=autoMatch(pool,sq.name,W,sq.size); if(am.item){ch=am.item; if(am.strong||o.ok){st='ok'; why=o.ok?'Confirmed':'Matched';} else st='check';}}
+        else{var am=autoMatch(pool,sq.name,W,sq.size); if(am.item){ch=am.item; if((am.strong&&!codeClash(am.item,it.code))||o.ok){st='ok'; why=o.ok?'Confirmed':'Matched';} else st='check';}}
       }
     }
-    var cands=(st==='check'||st==='none')?rankMatches(pool,sq.name,W,3,sq.size).filter(function(x){return !ch||x.it.id!==ch.id;}).map(function(x){return x.it;}):[];
+    var clash=null;
+    if(!o.id&&!o.skip&&!o.off&&it.code){var own=codeOwner(c,it.code); if(own&&nameDiffers(it.raw||it.name,own)){clash=own; ch=null; st='check'; why='';}}
+    var cands=(st==='check'||st==='none')?rankMatches(pool,sq.name,W,3,sq.size).filter(function(x){return (!ch||x.it.id!==ch.id)&&x.it!==clash;}).map(function(x){return x.it;}):[];
+    if(clash)cands=[clash].concat(cands);
     var q=o.qty!==undefined?o.qty:(it.qraw!=null?String(it.qraw):(it.qty==null?'':String(it.qty)));
-    rows.push({it:it,ch:ch,st:st,why:why,o:o,q:q,cands:cands,ix:ix,sz:sq.size});
+    rows.push({it:it,ch:ch,st:st,why:why,o:o,q:q,cands:cands,ix:ix,sz:sq.size,clash:clash});
   });
   return {rows:rows,p:p};
 }
+var stockRowsPaste=stockRows; /* the pasted stock sheet; another stockRows (count sheet rows) lives in an inner scope */
 function handleMatches(a,c,text){
   if(!(a.pour||c.pour||a.stock))return null;
   var low=text.toLowerCase();
@@ -3036,6 +3074,7 @@ function handleMatches(a,c,text){
   var r=stockRows(c,pd.text,pd.ov||{},pd.layout), list=r.rows.filter(function(x){return x.st==='check'||x.st==='none';});
   if(!list.length)return [{text:'I understood all '+r.rows.length+' lines. Open my profile and press Save stock.'}];
   var out=list.map(function(x){
+    if(x.st==='check'&&x.clash)return '• “'+x.it.name+'” – code '+x.it.code+' is '+x.clash.name+'. Code and name differ: which wine is it?';
     if(x.st==='check')return '• “'+x.it.name+'” – maybe '+x.ch.name+'. Is this the wine?';
     return '• “'+x.it.name+'” – no match'+(x.cands.length?'. Closest: '+x.cands.map(function(w){return w.name;}).join('; '):'.');
   });
@@ -3433,9 +3472,8 @@ function costBrowse(id,q0){
 function profileSearch(id,q){
   var a=byId[id], c=S.chats[id], tk=foldS(q).split(/\s+/).filter(Boolean), out=[]; if(!tk.length)return out;
   function hit(txt){txt=foldS(txt||''); return tk.every(function(w){return txt.indexOf(w)>-1;});}
-  c.inv.forEach(function(it){
-    if(!hit(it.name+' '+(it.code||'')))return;
-    var bits=[]; if(it.code)bits.push(it.code); if(it.qty!=null)bits.push(num(it.qty)+' in stock'); else bits.push('no count'); if(pnum(it.price)>0)bits.push('price '+fm2(pnum(it.price))+' AED'); if(it.cost>0)bits.push('cost '+fm2(it.cost)+' AED'+(it.cunit?' / '+it.cunit:''));
+  ssFind(c.inv,q).forEach(function(it){
+    var bits=[]; bits.push(it.code?'Code '+it.code:'No stock code'); if(it.sheet&&foldS(it.sheet).trim()!==foldS(it.name).trim())bits.push(it.sheet); if(it.qty!=null)bits.push(num(it.qty)+' in stock'); else bits.push('no count'); if(pnum(it.price)>0)bits.push('price '+fm2(pnum(it.price))+' AED'); if(it.cost>0)bits.push('cost '+fm2(it.cost)+' AED'+(it.cunit?' / '+it.cunit:''));
     out.push({tag:(a.pour>0?(it.menu?'Wine list':'Off menu'):'Stock'),name:it.name,sub:bits.join(' · '),go:function(){if(id==='sofia'&&typeof wineOpen==='function'){wineOpen(c,it,function(){});return;} stockQ=q; location.hash=id+(a.pour>0?(it.menu?'-wines':'-off'):'-stock'); if(a.pour>0&&it.menu){WQ[id]=q;}}});
   });
   (c.extra||[]).forEach(function(x){if(hit(x.name))out.push({tag:'Extra wine',name:x.name,sub:num(x.qty)+' left (outside stock)',go:function(){location.hash=id+'-off';}});});
@@ -6148,11 +6186,11 @@ function renderGS(){
   var box=$('gsRes'); if(!box)return; box.textContent=''; var q=LF.q.trim().toLowerCase(); if(q.length<2)return; var qs=q.split(/\s+/);
   function ok(h){h=String(h||'').toLowerCase(); return qs.every(function(w){return h.indexOf(w)>=0;});}
   var G=[];
-  var wn=[]; A.forEach(function(a){if(!stkUI(a))return; var c=S.chats[a.id]; (c.inv||[]).forEach(function(it){if(wn.length<6&&ok(it.name+' '+(it.sheet||'')+' '+(it.code||'')))wn.push({t:it.name,s:it.qty==null?'no count':num(it.qty)+' in stock',fn:function(){stockQ=it.name; location.hash=a.id+'-stock';}});});}); if(wn.length)G.push(['Wines',wn]);
+  var wn=[], wt=0; A.forEach(function(a){if(!stkUI(a)||a.off)return; var c=S.chats[a.id], hs=stockSearch(c.inv||[],LF.q.trim()); if(hs.near)return; wt+=hs.length; hs.forEach(function(it){if(wn.length<6)wn.push({t:it.name,s:[ssSub(it),it.qty==null?'no count':num(it.qty)+' in stock'].join(' \u00b7 ')+(A.filter(function(z){return stkUI(z)&&!z.off;}).length>1?' \u00b7 '+a.name:''),fn:function(){stockQ=it.code||it.name; location.hash=a.id+'-stock';}});});}); if(wn.length)G.push(['Stock',wn,wt>wn.length?'Showing '+wn.length+' of '+wt+'. Type more to find it.':'']);
   var gn=[]; try{gst(S.chats.leo).forEach(function(g){if(gn.length<4&&ok(g.name))gn.push({t:g.name,s:g.vip?'VIP':'Guest',fn:function(){location.hash='hana-gprof-'+g.id;}});});}catch(e){} if(gn.length)G.push(['Guests',gn]);
   var tn=[]; try{var R=rsv(S.chats.hana); R.list.forEach(function(r){if(tn.length<4&&ok(r.name))tn.push({t:r.name+' \u00b7 '+r.pax,s:(r.table&&tableBy(R,r.table)?'Table '+tableBy(R,r.table).name+' \u00b7 ':'')+r.time,fn:function(){location.hash='lina-timeline';}});});}catch(e){} if(tn.length)G.push(['Bookings',tn]);
   var sn=[]; try{stf(S.chats.karim).forEach(function(x){if(sn.length<4&&ok(x.name))sn.push({t:x.name,s:x.pos||x.role||'Staff',fn:function(){location.hash='karim-staff';}});});}catch(e){} if(sn.length)G.push(['Staff',sn]);
-  G.forEach(function(g,gi){box.appendChild(el('div','gsg',g[0])); g[1].forEach(function(r,ri){var b=el('button','gsr'); b.type='button'; var sp=el('span'); hlq(r.t,qs[0]).forEach(function(n){sp.appendChild(n);}); b.appendChild(sp); b.appendChild(el('small',null,r.s)); b.style.animation='tdin .35s '+(gi*.06+ri*.04)+'s cubic-bezier(.2,1,.3,1) both'; b.addEventListener('click',r.fn); box.appendChild(b);});});
+  G.forEach(function(g,gi){box.appendChild(el('div','gsg',g[0])); g[1].forEach(function(r,ri){var b=el('button','gsr'); b.type='button'; var sp=el('span'); hlq(r.t,qs[0]).forEach(function(n){sp.appendChild(n);}); b.appendChild(sp); b.appendChild(el('small',null,r.s)); b.style.animation='tdin .35s '+(gi*.06+ri*.04)+'s cubic-bezier(.2,1,.3,1) both'; b.addEventListener('click',r.fn); box.appendChild(b);}); if(g[2]){var mo=el('div','ssmore',g[2]); mo.style.cssText='font-size:12.5px;color:var(--muted);margin:4px 16px 8px'; box.appendChild(mo);}});
 }
 /* shift notes, specials, quiz and close shift are kept in Chloe's chat data, so they are saved, backed up and synced (rule 57) */
 function svc(){var c=S.chats.chloe||svc; if(!c.svc||typeof c.svc!=='object')c.svc={}; return c.svc;}
@@ -6179,7 +6217,7 @@ function specialsSheet(){
     var sc=S.chats.sofia, inp=el('input'); inp.type='search'; inp.placeholder='Search a wine or type a dish'; inp.style.cssText='width:100%;padding:10px;border-radius:12px;border:1px solid var(--line);font:inherit;margin-bottom:6px;box-sizing:border-box'; bx.appendChild(inp);
     var ln=el('input'); ln.placeholder='Sales line, for example: Pair with the lamb'; ln.style.cssText='width:100%;padding:10px;border-radius:12px;border:1px solid var(--line);font:inherit;margin-bottom:6px;box-sizing:border-box'; bx.appendChild(ln);
     var res=el('div'), cur=el('div'); bx.appendChild(res); bx.appendChild(mkBtn('Add special','',function(){var n=inp.value.trim(); if(!n){toast('Pick or type a name.'); return;} if(!svc().specials||svc().specials.date!==today())svc().specials={date:today(),items:[]}; var it=(sc.inv||[]).filter(function(i){return i.name===n;})[0], line=ln.value.trim()||(it&&it.qty!=null&&it.qty<=parOf(byId.sofia,it)?'Only '+num(it.qty)+' left.':''); svc().specials.items.push({name:n,line:line}); save(); inp.value=''; ln.value=''; res.textContent=''; draw(); renderToday();})); bx.appendChild(cur);
-    inp.addEventListener('input',function(){res.textContent=''; var q=inp.value.trim().toLowerCase(); if(q.length<2)return; (sc.inv||[]).filter(function(i){return i.name.toLowerCase().indexOf(q)>=0;}).slice(0,4).forEach(function(i){var b=el('button','gsr',i.name); b.type='button'; b.style.width='100%'; b.style.margin='0 0 4px'; b.addEventListener('click',function(){inp.value=i.name; res.textContent='';}); res.appendChild(b);});});
+    inp.addEventListener('input',function(){res.textContent=''; var q=inp.value.trim().toLowerCase(); if(q.length<2)return; var sh4=stockSearch(sc.inv||[],q,4); if(sh4.total>sh4.length)setTimeout(function(){var mo=ssMore(sh4); if(mo)res.appendChild(mo);},0); sh4.forEach(function(i){var b=el('button','gsr',i.name); b.type='button'; b.style.width='100%'; b.style.margin='0 0 4px'; b.addEventListener('click',function(){inp.value=i.name; res.textContent='';}); res.appendChild(b);});});
     function draw(){cur.textContent=''; specialsToday().forEach(function(x,i){var r=el('div','nrow'); r.appendChild(el('b',null,x.name)); if(x.line)r.appendChild(el('small',null,x.line)); var d=el('button',null,'\u2715'); d.type='button'; d.style.cssText='position:absolute;right:8px;top:4px;border:0;background:none;font-size:14px;padding:6px'; d.addEventListener('click',function(){svc().specials.items.splice(i,1); save(); draw(); renderToday();}); r.appendChild(d); cur.appendChild(r);});}
     draw();
   });
@@ -6568,15 +6606,17 @@ function bubble0(m){
     }
     if(!m.plan.done&&m.plan.lines.length>4){var nk={ok:0,chk:0,nw:0}; m.plan.lines.forEach(function(l){if(!l.wid)nk.nw++; else if(l.strong)nk.ok++; else nk.chk++;}); var smp=el('div','sumr'); smp.appendChild(el('span',null,m.plan.lines.length+' lines')); if(nk.ok)smp.appendChild(el('span','tg ok',nk.ok+' matched')); if(nk.chk)smp.appendChild(el('span','tg chk',nk.chk+' check')); if(nk.nw)smp.appendChild(el('span','tg new',nk.nw+' new')); pc.appendChild(smp);}
     pc.classList.add('chg'); if(m.pageMode)COUNTPIN={m:m,pin:pin};
+    if(m.plan.kind==='count'&&!m.plan.done){var dg=cntDupes(m.plan.lines); dg.forEach(function(g){var dn=el('div','sumr cntdup',g.code+' is on '+g.q.length+' lines: '+g.q.map(num).join(' + ')+' = '+num(g.t)+'. They are added together.'); dn.setAttribute('data-dup',g.code); pc.appendChild(dn);});}
     var plines=m.plan.lines.slice().sort(function(x,y){function r(l){return (l.wid&&l.strong)?1:0;} return r(x)-r(y);});
     plines.forEach(function(l){
       var row=el('div','ri cgr'), sel=el('select','cgs'), qi=el('input','cgi'), left=el('div','pl'), ttl=el('div','nm'), s1=el('div','s1'), s2=el('div','s2'), s3=el('div','s3'), tgEl=el('span','tg'), touched=false;
       function opt(v,tx,sl){var o=el('option',null,tx); o.value=v; if(sl)o.selected=true; sel.appendChild(o);}
       var cur0=l.wid?cc.inv.filter(function(x){return x.id===l.wid;})[0]:null;
+      if(l.clash&&!m.plan.done)opt('','Code and name differ: choose the wine',true);
       if(cur0)opt(cur0.id,'Change match: '+cur0.name,true);
-      (l.cands||[]).forEach(function(i){var w=cc.inv.filter(function(x){return x.id===i;})[0]; if(w)opt(w.id,(w.code?w.code+' · ':'')+w.name,false);});
-      if(m.plan.kind!=='sub')opt('new',(m.plan.kind==='count'?'Off menu: ':'New wine: ')+sheetClean(l.raw).name,!cur0);
-      opt('skip','Skip this line',!cur0&&m.plan.kind==='sub');
+      (l.cands||[]).forEach(function(i){var w=cc.inv.filter(function(x){return x.id===i;})[0]; if(w)opt(w.id,l.clash?ndLabel(w):(w.code?w.code+' · ':'')+w.name,false);});
+      if(m.plan.kind!=='sub'&&!l.clash)opt('new',(m.plan.kind==='count'?'Off menu: ':'New wine: ')+sheetClean(l.raw).name,!cur0);
+      opt('skip','Skip this line',!cur0&&m.plan.kind==='sub'&&!l.clash);
       sel.setAttribute('aria-label','Wine for '+l.raw);
       qi.type='text'; qi.inputMode='decimal'; qi.value=l.qty; qi.placeholder='?'; qi.setAttribute('aria-label','Quantity of '+l.raw);
       if(m.plan.done){sel.disabled=true; qi.disabled=true;}
@@ -6589,8 +6629,8 @@ function bubble0(m){
       }
       function paint(){
         var v=sel.value, it=(v&&v!=='new'&&v!=='skip')?cc.inv.filter(function(x){return x.id===v;})[0]:null;
-        ttl.textContent=it?it.name:(v==='new'?(m.plan.kind==='count'?'Not matched: ':'New wine: ')+sheetClean(l.raw).name:'Skipped'); 
-        var kind=it?((l.strong&&v===l.wid)||touched?'ok':'chk'):(v==='new'?'new':'skip'); tgEl.className='tg '+kind; tgEl.textContent=kind==='ok'?'matched':kind==='chk'?'check':kind==='new'?(m.plan.kind==='count'?'off menu':'new'):'skipped'; ttl.appendChild(tgEl);
+        ttl.textContent=it?it.name:(v===''?'Code and name differ':(v==='new'?(m.plan.kind==='count'?'Not matched: ':'New wine: ')+sheetClean(l.raw).name:'Skipped')); 
+        var kind=it?((l.strong&&v===l.wid)||touched?'ok':'chk'):(v===''?'chk':(v==='new'?'new':'skip')); tgEl.className='tg '+kind; tgEl.textContent=kind==='ok'?'matched':kind==='chk'?'check':kind==='new'?(m.plan.kind==='count'?'off menu':'new'):'skipped'; ttl.appendChild(tgEl);
         var sz=(it&&it.size&&!/\b\d{3,4}\s*ml\b/i.test(it.name))?it.size+' ml':'';
         s1.textContent=it?[it.code,sz,'In stock: '+(it.qty==null?'no count yet':num(it.qty))].filter(Boolean).join(' · '):(v==='new'?(m.plan.kind==='count'?'Pick a match above, or leave it as Off menu':'Not in your stock list yet'):'');
         s2.textContent=it&&it.sheet?'Stock list: '+it.sheet:''; row.classList.toggle('hl',kind==='chk');
@@ -6598,8 +6638,8 @@ function bubble0(m){
         if(ub)ub.textContent=l.gl?'Sold as glasses \u2014 tap for bottles':'Sold as bottles \u2014 tap for glasses';
       }
       sel.addEventListener('change',function(){touched=true; paint();}); paint();
-      s3.textContent='Picture says: '+l.raw+(l.note?'  ⚠ '+l.note:'');
-      left.appendChild(ttl); left.appendChild(s1); left.appendChild(s2); left.appendChild(s3);
+      s3.textContent='Picture says: '+l.raw+(l.note?'  ⚠ '+l.note:''); if(l.clash){var ow0=cc.inv.filter(function(x){return x.id===l.clash.own;})[0], nm0=cc.inv.filter(function(x){return x.id===l.clash.name;})[0]; var cw=el('div','s3 ndw','\u26a0 Code and name differ. Code '+l.code+' is '+(ow0?ndLabel(ow0).replace(/^[^\u00b7]*\u00b7 /,''):'another wine')+(nm0?'; the name looks like '+ndLabel(nm0):'')+'. Choose the right wine. Nothing is saved before.'); cw.setAttribute('data-clash','1'); cw.style.cssText='color:#b3261e;font-weight:600';}
+      left.appendChild(ttl); left.appendChild(s1); left.appendChild(s2); left.appendChild(s3); if(l.clash&&!m.plan.done&&cw)left.appendChild(cw);
       if(!m.plan.done){
         if(l.wid&&l.strong){sel.style.display='none'; var lk=el('button','lnk','Change match \u203a'); lk.type='button'; lk.style.cssText='border:0;background:none;color:var(--focus,#1F7A66);font-size:12.5px;padding:4px 0;text-align:left'; lk.addEventListener('click',function(){sel.style.display=''; lk.remove();}); left.appendChild(lk);}
         left.appendChild(sel);
@@ -6977,7 +7017,7 @@ try{setTimeout(function(){snapNow('Opened the app');},6000); document.addEventLi
   document.addEventListener('click',function(e){if(Date.now()<swallow){e.stopPropagation(); e.preventDefault();}},true);
   document.addEventListener('contextmenu',function(e){if(e.target&&e.target.closest&&!e.target.closest('input,textarea,[contenteditable],.msgs,.msg')){if(Date.now()<swallow+600)e.preventDefault();}});
 })();
-var APPVER='Sidekick 198'; try{themeApply();}catch(e){}
+var APPVER='Sidekick 203'; try{themeApply();}catch(e){}
 var KEYNAME='dutybuddy.apikey'+RSTX, inClaude=false;
 function storedKey(){try{return localStorage.getItem(KEYNAME)||'';}catch(e){return '';}}
 function keyOn(){try{return localStorage.getItem('dutybuddy.keyoff'+RSTX)!=='1';}catch(e){return true;}}
@@ -7563,9 +7603,11 @@ function buildPlan(c,r){
   r.lines.forEach(function(l){
     var it={code:l.code,name:l.raw}, sq=sheetClean(l.raw), ch=aliasLookup(c,it), strong=!!ch;
     if(!ch&&l.code)ch=pool.filter(function(x){return x.code&&normCode(x.code)===normCode(l.code);})[0]||null, strong=!!ch;
-    if(!ch){var am=autoMatch(pool,sq.name,W,sq.size); if(am.item){ch=am.item; strong=am.strong;}}
+    if(!ch){var am=autoMatch(pool,sq.name,W,sq.size); if(am.item){ch=am.item; strong=am.strong&&!codeClash(am.item,l.code);}}
     var cands=rankMatches(pool,sq.name,W,4,sq.size).map(function(x){return x.it.id;}).filter(function(i){return !ch||i!==ch.id;});
-    out.push({code:l.code,raw:l.raw,qty:l.qty,wid:ch?ch.id:null,strong:strong,cands:cands,note:l.note||''});
+    var own=l.code?codeOwner(c,l.code):null, clash=null;
+    if(own&&nameDiffers(l.raw,own)){var byN=ndCands(c,l.raw,own,sq,W); clash={own:own.id,name:byN[0]||''}; cands=[own.id].concat(byN); ch=null; strong=false;}
+    out.push({code:l.code,raw:l.raw,qty:l.qty,wid:ch?ch.id:null,strong:strong,cands:cands,note:l.note||'',clash:clash});
   });
   return {kind:r.type==='delivery'?'add':(r.type==='sales'?'sub':(r.type==='count'?'count':'ask')),countDate:r.type==='count'?countDateGuess():'',lines:out,done:false,po:r.po||'',date:r.date||'',checked:r.checked||null};
 }
@@ -7653,6 +7695,7 @@ async function invoiceFlow(id,file,note,tries){
 function stockPlanApply(id,m,sels,kind){
   var a=byId[id], c=S.chats[id]; if(!m.plan||m.plan.done)return;
   if(kind==='sub'&&!m.plan.outlet){toast('Choose the outlet first: Ling, Ling Bar or Ling Ultra Lounge.'); return;}
+  var nd=ndOpen(sels); if(nd){toast(nd===1?'One line has a code and a name that do not belong together. Choose the wine first.':nd+' lines have a code and a name that do not belong together. Choose the wine first.'); return;}
   snap(c); var rows=[], notes=[], n=0, logL=[];
   sels.forEach(function(s){
     var v=s.sel.value, q=parseCount(s.qty.value); if(v==='skip'||q==null||q<=0)return;
@@ -7700,22 +7743,29 @@ function openCountPage(id,m){
   var tp=el('p',null,'Check every line against your paper. Fix a number, or change the match. Lines in orange need a look. Your stock does not change yet.'); tp.style.cssText='margin:0 0 10px;font-size:14px'; bx.appendChild(tp); if(card)bx.appendChild(card);
 }
 function cntSys(c,it){return it&&it.qty!=null?parseFloat(countStr(c,it)):null;}
+function ndOpen(pin){return pin.filter(function(x){return x.line&&x.line.clash&&x.sel.value==='';}).length;}
+/* lines of a count with the same stock code: their numbers are added, never the last one wins */
+function cntDupes(lines){var g={}, o=[]; lines.forEach(function(l){var k=wineKey(l.code); if(!k)return; var q=parseCount(l.qty); if(q==null)return; if(!g[k]){g[k]={code:String(l.code).trim(),q:[],t:0}; o.push(g[k]);} g[k].q.push(q); g[k].t=Math.round((g[k].t+q)*1000)/1000;}); return o.filter(function(x){return x.q.length>1;});}
 function countSave(id,m,pin){
   var a=byId[id], c=S.chats[id]; if(!m.plan||m.plan.done)return;
+  var nd=ndOpen(pin); if(nd){toast(nd===1?'One line has a code and a name that do not belong together. Choose the wine first.':nd+' lines have a code and a name that do not belong together. Choose the wine first.'); return;}
   var rows=[], base={}, skipped=0;
   pin.forEach(function(x){
     var v=x.sel.value, q=parseCount(x.qty.value), line=x.line; if(v==='skip')return;
     if(q==null||q<0){skipped++; return;}
     var it=(v&&v!=='new')?c.inv.filter(function(i){return i.id===v;})[0]:null; if(v&&v!=='new'&&!it)return;
     var nm=String((it&&it.sheet)||line.raw||(it&&it.name)||'').toUpperCase();
-    rows.push({code:line.code||(it&&it.code)||'',name:nm,wid:it?it.id:null,raw:line.raw||'',q:q});
-    if(it){base[it.id]=cntSys(c,it); aliasSet(c,{code:line.code,name:line.raw},it);}
+    var cd0=line.code||(it&&it.code)||'', same=rows.filter(function(r){return it?r.wid===it.id:(!r.wid&&wineKey(cd0)&&wineKey(r.code)===wineKey(cd0));})[0];
+    if(same){same.q=Math.round((same.q+q)*1000)/1000; same.parts.push(q); return;}
+    rows.push({code:cd0,name:nm,wid:it?it.id:null,raw:line.raw||'',q:q,parts:[q]});
+    if(it){base[it.id]=cntSys(c,it); if(!line.clash)aliasSet(c,{code:line.code,name:line.raw},it);}
   });
+  var joined=rows.filter(function(r){return r.parts.length>1;}).map(function(r){return (r.code||r.name)+' is on '+r.parts.length+' lines: '+r.parts.map(num).join(' + ')+' = '+num(r.q);});
   if(!rows.length){toast('There is no line with a count yet. Check the numbers first.'); return;}
   var date=m.plan.countDate||tdy(), sid=sheetAdd(c,rows.map(function(r){return [r.code,r.name,r.q];}),'count',true); c.sheets[c.sheets.length-1].date=date;
   c.countPend={sid:sid,date:date,rows:rows,base:base,ts:Date.now()};
   m.plan.done=true; closeCountPage();
-  push(id,{from:'bot',text:'Count saved: '+rows.length+' items'+(skipped?' ('+skipped+' lines without a number were left out)':'')+'. Is this your count for '+dayTxt(date)+'?',cf:{step:'confirm'}});
+  push(id,{from:'bot',text:'Count saved: '+rows.length+' items'+(skipped?' ('+skipped+' lines without a number were left out)':'')+'.'+(joined.length?'\n'+joined.join('\n')+'.':'')+' Is this your count for '+dayTxt(date)+'?',cf:{step:'confirm'}});
   save(); refreshChat(id); renderList(); try{snapNow('Count saved',true);}catch(e){}
 }
 function cntReport(c,P){
@@ -7789,7 +7839,7 @@ function cntApply(id,P){
     if(!it){
       it={id:uid(),code:r.code||'',name:sheetClean(r.raw).name.replace(/\b[a-z]/g,function(x){return x.toUpperCase();})||r.raw,qty:null,open:0,pour:0,src:null,type:guessType(r.raw),glass:false,menu:!!c.noMenu,size:sheetClean(r.raw).size||750,price:'',gprice:'',sheet:r.raw}; c.inv.push(it); made++;
     }
-    var before=cntSys(c,it), sp=splitCount(r.q,glassesPer(c,it)); it.qty=sp.qty; it.open=sp.open; if(r.code&&!it.code)it.code=r.code; n++;
+    var before=cntSys(c,it), sp=splitCount(r.q,glassesPer(c,it)); it.qty=sp.qty; it.open=sp.open; if(r.code&&!it.code&&!codeOwner(c,r.code,it))it.code=r.code; n++;
     if(before!==r.q&&ch.length<6)ch.push(it.name+' '+(before==null?'new':num(before))+' \u2192 '+num(r.q));
   });
   c.sheetUse=P.sid; c.countPend=null; syncLow();
@@ -8043,7 +8093,7 @@ function renderInfo(id,keepScroll){
     r.rows.forEach(function(x){cnt[x.st]++;});
     function refresh(){keepPending(); renderStock();}
     var fb=el('div','btns'); [['all','All '+r.rows.length],['check','To confirm '+cnt.check],['none','No match '+cnt.none],['ok','Matched '+cnt.ok]].forEach(function(f){var b=mkBtn(f[1],'ghost sm'+(flt===f[0]?' on':''),function(){flt=f[0]; renderStock();}); b.setAttribute('aria-pressed',flt===f[0]?'true':'false'); fb.appendChild(b);});
-    if(flt==='check'&&cnt.check)fb.appendChild(mkBtn('Yes to all '+cnt.check,'ghost sm',function(){r.rows.forEach(function(x){if(x.st==='check')x.o.ok=true;}); refresh();}));
+    if(flt==='check'&&cnt.check)fb.appendChild(mkBtn('Yes to all '+r.rows.filter(function(x){return x.st==='check'&&!x.clash;}).length,'ghost sm',function(){r.rows.forEach(function(x){if(x.st==='check'&&!x.clash)x.o.ok=true;}); refresh();}));
     prev.appendChild(fb);
     prev.appendChild(el('div','sum',cnt.ok+' matched'+(cnt.check?', '+cnt.check+' to confirm':'')+(cnt.none?', '+cnt.none+' without a match':'')+(cnt.off?', '+cnt.off+(c.noMenu?' as new items':' as off menu'):'')+(cnt.skip?', '+cnt.skip+' skipped':'')+'. Only matched or confirmed lines with a count are saved.'));
     var hd=el('div','th'); hd.appendChild(el('span',null,c.noMenu?'Item in your list':'Wine in your list')); hd.appendChild(el('span','pl','Count')); prev.appendChild(hd);
@@ -8059,6 +8109,10 @@ function renderInfo(id,keepScroll){
       prev.appendChild(el('div','ssub','Sheet: '+(x.it.code?x.it.code+' · ':'')+x.it.name+(x.st==='skip'||x.st==='none'||x.st==='off'||!qtxt(x)?'':' · '+qtxt(x))));
       var sub=el('div','sub');
       if(x.st==='ok'){sub.appendChild(el('span','tag',x.why||'Matched'));}
+      else if(x.st==='check'&&x.clash){
+        var ndt=el('span','ndw','\u26a0 Code and name differ: code '+x.it.code+' is '+ndLabel(x.clash).replace(/^[^\u00b7]*\u00b7 /,'')+'. Which wine is it?'); ndt.setAttribute('data-clash','1'); ndt.style.cssText='color:#b3261e;font-weight:600'; sub.appendChild(ndt);
+        x.cands.forEach(function(w){sub.appendChild(mkBtn(ndLabel(w),'ghost sm chipb',function(){x.o.id=w.id; refresh();}));});
+      }
       else if(x.st==='check'){
         sub.appendChild(el('span',null,'Is this the wine?')); sub.appendChild(mkBtn('Yes','ghost sm',function(){x.o.ok=true; refresh();}));
         x.cands.forEach(function(w){sub.appendChild(mkBtn(w.name,'ghost sm chipb',function(){x.o.id=w.id; refresh();}));});
@@ -8111,11 +8165,11 @@ function renderInfo(id,keepScroll){
       var x=e.x, w=x.ch;
       if(x.st==='off'){
         w=c.inv.filter(function(i){return i.id===x.o.newId;})[0];
-        if(!w){w={id:uid(),code:x.it.code||'',name:x.it.name,qty:null,open:0,pour:0,src:null,type:guessType(x.it.name),glass:false,menu:!!c.noMenu,size:x.sz||750,price:'',gprice:''}; c.inv.push(w); x.o.newId=w.id; made++;}
+        if(!w){w={id:uid(),code:(x.it.code&&!codeOwner(c,x.it.code))?x.it.code:'',name:x.it.name,qty:null,open:0,pour:0,src:null,type:guessType(x.it.name),glass:false,menu:!!c.noMenu,size:x.sz||750,price:'',gprice:''}; c.inv.push(w); x.o.newId=w.id; made++;}
       }
       if(!sums[w.id]){sums[w.id]={w:w,t:0}; order.push(w.id);}
       sums[w.id].t+=e.q;
-      if(x.it.code)w.code=x.it.code;
+      if(x.it.code&&!w.code&&!codeOwner(c,x.it.code,w))w.code=x.it.code;
       if(x.it.raw)w.sheet=x.it.raw;
       aliasSet(c,x.it,w);
     });
@@ -8254,11 +8308,11 @@ function openSheet(id,sid){
   var info=el('p',null,''); info.style.cssText='margin:8px 0 0;font-size:13px;color:var(--muted)'; c2.appendChild(info); bx.appendChild(c2);
   var rc=el('div','card'); rc.hidden=true; bx.appendChild(rc);
   inp.addEventListener('input',function(){
-    var q=foldS(inp.value).toLowerCase().split(/\s+/).filter(Boolean); rc.textContent='';
-    if(!q.length){rc.hidden=true; info.textContent=''; return;}
-    var hit=sh.rows.filter(function(r){var t=foldS(r[0]+' '+r[1]).toLowerCase(); return q.every(function(w){return t.indexOf(w)>=0;});});
-    info.textContent=hit.length?hit.length+' found'+(hit.length>40?' (showing 40)':''):'Nothing found in this count.'; rc.hidden=!hit.length;
-    hit.slice(0,40).forEach(function(r){var row=el('div','rp'), tt=el('div','t'); tt.appendChild(el('b',null,r[1])); tt.appendChild(el('span',null,r[0]||'no code')); row.appendChild(tt); var q2=el('b',null,num(+r[2])); q2.style.fontSize='17px'; row.appendChild(q2); rc.appendChild(row);});
+    var q=inp.value.trim(); rc.textContent='';
+    if(!q){rc.hidden=true; info.textContent=''; return;}
+    var sm=stockSearch(sh.rows.map(function(r){var it=r[0]?codeOwner(c,r[0]):null; return {name:it?it.name:r[1],sheet:r[1],code:r[0],_r:r};}),q,40), hit=sm.map(function(x){return x._r;});
+    info.textContent=sm.total?(sm.total>hit.length?'Showing '+hit.length+' of '+sm.total+'. Type more to find it.':sm.total+' found'):'Nothing found in this count.'; rc.hidden=!hit.length;
+    hit.forEach(function(r){var row=el('div','rp'), tt=el('div','t'); tt.appendChild(el('b',null,r[1])); tt.appendChild(el('span',null,r[0]||'no code')); row.appendChild(tt); var q2=el('b',null,num(+r[2])); q2.style.fontSize='17px'; row.appendChild(q2); rc.appendChild(row);});
   });
 }
 
@@ -8271,7 +8325,7 @@ function attachSuggest(wrap,inp,getPool,onPick,showOnFocus){
     if(!res.length){box.hidden=true; return;}
     res.forEach(function(it){
       var b=el('button'); b.type='button'; b.appendChild(el('span',null,it.name));
-      var meta=[it.type,it.price?String(it.price):null].filter(Boolean).join(' · '); if(meta)b.appendChild(el('small',null,meta));
+      var meta=[it.sheet!=null||it.code!=null?ssSub(it):'',it.type,it.price?String(it.price):null].filter(Boolean).join(' · '); if(meta)b.appendChild(el('small',null,meta));
       b.addEventListener('mousedown',function(e){e.preventDefault();});
       b.addEventListener('click',function(){box.hidden=true; onPick(it);});
       box.appendChild(b);
@@ -8806,7 +8860,7 @@ function renderStockPage(id){
   function build(){
     list.textContent='';
     if(!c.noMenu&&stkOpen(c)){stkList(id,c,list,stockQ); return;}
-    var q=stockQ.trim(), items=c.inv.filter(function(i){return !q||scoreName(q,i.name)>=0.5||i.name.toLowerCase().indexOf(q.toLowerCase())>-1;});
+    var q=stockQ.trim(), cf=q?celFind(c,q):[], items=c.inv.filter(function(i){return !q||cf.indexOf(i)>-1||scoreName(q,i.name)>=0.5||i.name.toLowerCase().indexOf(q.toLowerCase())>-1;});
     if(!items.length){var e=el('div','card'); e.appendChild(el('p',null,q?'No '+(c.noMenu?'item':'wine')+' matches “'+q+'”.':(c.noMenu?'No items yet. Tap '+a.name+'’s name, then Add stock list.':'No wines yet. Add your wine list first.'))); if(q&&!c.noMenu&&id==='sofia'){var eb2=el('div','btns'); eb2.appendChild(mkBtn('Add \u201c'+q+'\u201d to stock','',function(){stockAddSheet(id,c,q,function(it){stockQ=it.name; renderStockPage(id);});})); e.appendChild(eb2);} list.appendChild(e); return;}
     function rowsCard(label,arr,tag){
       var cd=el('div','card'), th=el('div','th'); th.appendChild(el('span',null,label+' · '+arr.length)); th.appendChild(el('span','pl','Count')); cd.appendChild(th);
@@ -10157,13 +10211,13 @@ function fabExport(title,rows){
   });
   ov.appendChild(bx); document.body.appendChild(ov);
 }
-function cnMatching(c,r){var a=cnAnalyze(c,r); function go(){cnFinish(c,r); modGo('counting','res');} if(a.pct<100)mmAsk('Only '+a.pct+'% of the wine lines are counted. Finish anyway? The rest is listed as not counted.','Finish','Keep counting',go); else go();}
+function cnMatching(c,r){var a=cnAnalyze(c,r); function go(){cnFinish(c,r); modGo('counting','res');} if(a.pct<100)mmAsk('Only '+a.pct+'% of the wine lines are counted. Finish anyway? The rest is asked in the recount.','Finish','Keep counting',go); else go();}
 function cnFabHome(c,r){
   var mc=mcStore(r), last=(mc.reps||[]).slice().sort(function(a,b){return b.t-a.t;})[0];
   fabSet([
     {l:'Matching',i:'check',f:function(){cnMatching(c,r);},w:1},
     {l:'Saved reports',i:'hist',f:function(){modGo('counting','hist');}},
-    {l:'Start new count',i:'renew',w:1,f:function(){mmAsk('Clear all counted numbers and start again? Stock is not changed. Saved reports stay.','Clear numbers','Keep',function(){mcUnits(r).forEach(function(u){mc.lists[u.key].forEach(function(x){x.q=null;});}); mc.fin=null; save(); renderMod();});}},
+    {l:'Start new count',i:'renew',w:1,f:function(){mmAsk('Clear all counted numbers and start again? Stock is not changed. Saved reports stay.','Clear numbers','Keep',function(){mcUnits(r).forEach(function(u){mc.lists[u.key].forEach(function(x){x.q=null;});}); mc.fin=null; mc.rc=null; save(); renderMod();});}},
     {l:'Export',i:'exp',t:'Export',x:[
       {l:'PDF',s:last?'Last finished count':'Finish the count first',i:'doc',f:function(){if(!last){toast('Finish the count first (Matching).'); return;} printDoc('Count '+dmyShort(last.date),'<p>'+last.pct+'% counted. '+cnTx(last)+'</p>'+tbl(['Stock code','Stock name','Counted','Stock','Difference'],last.all.map(function(x){return [x.c,x.n,cnFmt(x.q),cnFmt(x.e),x.e==null?'':cnFmt(Math.round((x.q-x.e)*100)/100)];}),[2,3,4]),'Count '+last.date);}},
       {l:'Excel',s:'Current count',i:'xls',f:function(){mcExport(c,r);}},
@@ -11294,6 +11348,7 @@ function mcLookup(c,q){
   if(c.micros&&c.micros[qs])add(mmItem(c,c.micros[qs]),1,'micros');
   var rows=(c.mm&&c.mm.rows)||[];
   rows.forEach(function(r){if(!r.sid)return; var k=mmKey(q); if(k&&(mmKey(r.bt)===k||mmKey(r.gl)===k))add(mmItem(c,r.sid),1,'name');});
+  ssFind(c.inv,q).slice(0,5).forEach(function(i){add(i,0.95,'name');});
   var rk=[];
   c.inv.forEach(function(x){var a=x.sheet?mmSc(qq,microsClean(x.sheet),W):0, b=mmSc(qq,microsClean(x.name),W); rows.forEach(function(r){if(r.sid===x.id){a=Math.max(a,r.bt?mmSc(qq,microsClean(r.bt),W):0,r.gl?mmSc(qq,microsClean(r.gl),W):0);}}); var sc=Math.max(a,b); if(sc>=0.3)rk.push({it:x,sc:sc});});
   rk.sort(function(a,b){return b.sc-a.sc;}).slice(0,5).forEach(function(x){add(x.it,x.sc,'near');});
@@ -11317,10 +11372,10 @@ function chgApply(a,c,it,f,v,ns){var _lk=(f!=='qty')?qtyLock(c):null;
     else{it.qty=Math.round(n*100)/100; var st=stOf8685(it.qty); if(st==='ok'){if(c.lstSeen)delete c.lstSeen[it.id];} else{c.lstSeen=c.lstSeen||{}; c.lstSeen[it.id]={w:st,d:tdy()};}}
   } else if(f==='code'){
     var code=v.replace(/\s/g,''); if(!code)return {err:'The code cannot be empty.'};
-    var cu=c.inv.filter(function(x){return x!==it&&x.code===code;})[0]; if(cu)return {err:'Stock code '+code+' is already used by '+cu.name+'. Change that one first.'};
+    var cu=codeOwner(c,code,it); if(cu)return {err:'Stock code '+code+' is already used by '+cu.name+'. Change that one first.'};
     if(!ns)snap(c); it.code=code;
   } else if(f==='name'||f==='sheet'){
-    if(!v)return {err:'The name cannot be empty.'}; if(!ns)snap(c); if(f==='name')it.name=cap(v); else it.sheet=v;
+    if(!v)return {err:'The name cannot be empty.'}; if(!ns)snap(c); if(f==='name'){it.name=cap(v); delete it.nmAuto;} else it.sheet=v;
   } else if(f==='vintage'){
     var y=v.match(/\b(?:19|20)\d{2}\b/), nv=/^\s*(nv|n\/v|non[- ]vintage)\s*$/i.test(v); if(!y&&!nv)return {err:'Give me a year like 2019, or NV.'};
     var yy=nv?'NV':y[0], re=/\b(?:(?:19|20)\d{2}|NV)\b(?![\s\S]*\b(?:(?:19|20)\d{2}|NV)\b)/;
@@ -11803,6 +11858,7 @@ function renderMatchOne(id,key,box){
   function commit(){
     var _lk=qtyLock(c);
     var lk=mmItem(c,work.sid);
+    var cdo=lk&&codeOwner(c,work.code,lk); if(cdo){toast('Stock code '+work.code.trim()+' is already used by '+cdo.name+'.'); return;}
     if(lk){var sh=work.sheet.trim(), cdn=work.code.trim(), mn=work.menu.trim(); lk.sheet=sh; lk.code=cdn; if(mn)lk.name=mn;}
     var r=row; if(!r){r={id:uid(),bt:'',gl:'',btc:'',glc:'',sid:'',conf:'',sc:0,near:'',mn:''}; m.rows.push(r);}
     var was=r.sid; r.bt=work.bt.trim(); r.gl=work.gl.trim(); r.btc=work.btc||''; r.glc=work.glc||''; r.sid=work.sid; if(work.sid)r.conf='Manual'; if(!work.sid){r.conf=''; r.mn=work.menu.trim();} else r.mn='';
@@ -13438,10 +13494,8 @@ function trPool(){
   return out;
 }
 function trFind(pool,q){
-  var t=foldS(q).split(/\s+/).filter(Boolean); if(!t.length)return [];
-  var r=pool.filter(function(p){return t.every(function(w){return p.h.indexOf(w)>-1;});});
-  r.sort(function(a,b){var sa=a.h.indexOf(t[0])===0?0:1, sb=b.h.indexOf(t[0])===0?0:1; return sa-sb||a.stock.length-b.stock.length;});
-  return r.slice(0,40);
+  if(!String(q||'').trim())return [];
+  var m=pool.map(function(p){return {name:p.menu||p.stock,sheet:p.stock,code:p.code,_p:p};}), hit=stockSearch(m,q,40), out=hit.map(function(x){return x._p;}); out.total=hit.total; return out;
 }
 function trOutSel(label,val,fn){
   var t=trS(), w=el('div'); w.style.marginTop='8px'; var l=el('div','lbl',label); l.style.cssText='font-size:12px;opacity:.7;margin-bottom:4px'; w.appendChild(l);
@@ -13482,7 +13536,7 @@ function trNew(id,box){
   function addLine(p,manual){var ex=d.lines.filter(function(l){return manual?(l.man&&l.stock.toLowerCase()===p.stock.toLowerCase()):(p.code?normCode(l.code)===normCode(p.code):nameKey(l.stock)===nameKey(p.stock));})[0]; if(ex)ex.qty=(+ex.qty||0)+1; else d.lines.push({code:p.code||'',stock:p.stock,menu:p.menu||'',qty:1,unit:p.unit||'',man:!!manual}); save(); TRV.q=''; q.value=''; showRes(); showLines(); TRV.err=''; err.textContent='';}
   function showRes(){res.textContent=''; var v=q.value.trim(); TRV.q=q.value; if(!v)return; var r=trFind(pool,v);
     r.forEach(function(p){var row=el('button','chip'); row.type='button'; row.style.cssText='display:block;width:100%;text-align:left;border-radius:12px;padding:9px 12px;margin:0 0 6px;line-height:1.3'; var a=el('b',null,p.stock); row.appendChild(a); var s=el('div',null,(p.code?p.code:'no code')+(p.menu?' · '+p.menu:'')); s.style.cssText='font-size:12px;opacity:.7'; row.appendChild(s); row.addEventListener('click',function(){addLine(p,false);}); res.appendChild(row);});
-    if(!r.length){var n=el('div',null,'Not found in stock.'); n.style.cssText='font-size:13px;opacity:.7;margin-bottom:6px'; res.appendChild(n);}
+    if(!r.length){var n=el('div',null,'Not found in stock.'); n.style.cssText='font-size:13px;opacity:.7;margin-bottom:6px'; res.appendChild(n);} var trm=ssMore(r); if(trm)res.appendChild(trm);
     res.appendChild(mkBtn('+ Add “'+v+'” as typed (no stock code)','ghost',function(){addLine({stock:v,code:'',menu:'',unit:''},true);}));}
   q.addEventListener('input',showRes);
   lc.appendChild(el('h4',null,'Items')); var ls=el('div'); lc.appendChild(ls);
@@ -13893,9 +13947,9 @@ MODS.parlevel={who:'sofia',title:'Par level',render:function(id,sub,box){
   }
   function chipsD(){chips.textContent=''; [['all','All'],['set','Par set'],['unset','No par'],['below','Below par'],['zero','Zero']].forEach(function(f){var b=el('button',PL.f===f[0]?'on':'',f[1]); b.type='button'; b.addEventListener('click',function(){PL.f=f[0]; PL.n=60; tiles(); chipsD(); draw();}); chips.appendChild(b);});}
   function draw(){
-    list.textContent=''; var q=foldS(PL.q).trim(), rows=parRows(c).filter(function(r){var i=r.it;
+    list.textContent=''; var q=foldS(PL.q).trim(), plHit=q?ssKeep(parRows(c).map(function(r){return r.it;}),PL.q):null, rows=parRows(c).filter(function(r){var i=r.it;
       if(PL.f==='set'&&!(i.pmax>0))return false; if(PL.f==='unset'&&i.pmax>0)return false; if(PL.f==='below'&&!(i.pmax>0&&i.qty!=null&&i.qty<i.pmax))return false; if(PL.f==='zero'&&!(i.qty!=null&&i.qty<=0))return false;
-      if(!q)return true; return foldS((i.name||'')+' '+(i.sheet||'')+' '+(i.code||'')).indexOf(q)>-1;});
+      if(!q)return true; return plHit.indexOf(i)>-1;});
     var lastM=null, lastT=null; rows.slice(0,PL.n).forEach(function(r){var it=r.it;
       if(r.menu!==lastM){lastM=r.menu; lastT=null; var h=el('h3',null,r.menu?'On the menu':'Off menu'); h.style.cssText='margin:14px var(--gl) 4px;font-size:15px'; list.appendChild(h);}
       if(r.type!==lastT){lastT=r.type; var h2=el('div',null,(STK_LAB[r.type]||r.type).toUpperCase()); h2.style.cssText='margin:8px var(--gl) 2px;font-size:11px;font-weight:700;letter-spacing:.8px;color:var(--muted)'; list.appendChild(h2);}
@@ -13975,7 +14029,7 @@ function radarHtml(series,k){
 MODS.tasting={who:'sofia',title:'Tasting radar',render:function(id,sub,box){
   var it=sub?wnFind(sub):null;
   if(!it){var cd=el('div','card'); cd.appendChild(el('h3',null,'Tasting radar')); cd.appendChild(el('p',null,'Pick a wine to see its character as a shape: body, acidity, tannin, sweetness and oak. Adjust the sliders to your own taste and compare two wines on top of each other.')); box.appendChild(cd);
-    var wrap=el('div'); function draw(q){wrap.textContent=''; wnList().filter(function(i){return !q||i.name.toLowerCase().indexOf(q)>-1;}).slice(0,60).forEach(function(i){var mark=i.tp?el('span',null,'✓'):null; if(mark)mark.style.cssText='color:#0b6b5c;font-weight:800'; wrap.appendChild(wnRow(i,(i.type||'wine')+(i.tp?' · profile saved':' · estimated'),mark,function(){modGo('tasting',i.id);}));});} wnSearch(box,draw); box.appendChild(wrap); draw(''); return;}
+    var wrap=el('div'); function draw(q){wrap.textContent=''; var wt60=ssTake(wnList(),q,60); setTimeout(function(){var mo=ssMore(wt60,'margin:6px var(--gr) 6px var(--gl)'); if(mo)wrap.appendChild(mo);},0); wt60.forEach(function(i){var mark=i.tp?el('span',null,'✓'):null; if(mark)mark.style.cssText='color:#0b6b5c;font-weight:800'; wrap.appendChild(wnRow(i,(i.type||'wine')+(i.tp?' · profile saved':' · estimated'),mark,function(){modGo('tasting',i.id);}));});} wnSearch(box,draw); box.appendChild(wrap); draw(''); return;}
   var cd2=el('div','card'); cd2.style.textAlign='center'; cd2.appendChild(el('h3',null,it.name)); var rd=el('div'); cd2.appendChild(rd); var lg=el('div'); lg.style.cssText='display:flex;justify-content:center;gap:14px;font-size:12px;font-weight:700;margin-top:4px'; cd2.appendChild(lg); box.appendChild(cd2);
   var other=null; function show(k){var s=[tpOf(it)]; if(other)s.push(tpOf(other)); rd.innerHTML=radarHtml(s,k); lg.textContent=''; var a=el('span',null,'● '+it.name); a.style.color=TP_COL[0]; lg.appendChild(a); if(other){var b=el('span',null,'● '+other.name); b.style.color=TP_COL[1]; lg.appendChild(b);}}
   var t0=Date.now(); (function tk(){var x=Math.min(1,(Date.now()-t0)/700), e=1-Math.pow(1-x,3)*Math.cos(x*9)*(1-x); show(Math.max(.05,Math.min(1.08,x<1?e:1))); if(x<1)requestAnimationFrame(tk);})();
@@ -14010,7 +14064,7 @@ function mgSvg(cp){var m=100-cp; var cx=130, cy=130; function arc(a0,a1,c){var x
 MODS.margin={who:'sofia',title:'Margin gauge',render:function(id,sub,box){
   var it=sub?wnFind(sub):null;
   if(!it){var cd=el('div','card'); cd.appendChild(el('h3',null,'Margin gauge')); cd.appendChild(el('p',null,'Pick a wine, then move the menu price and watch the cost % change. It is the cost as a share of the menu price. Green is 35% or less, amber 35 to 45, red above 45.')); box.appendChild(cd); var wrap=el('div');
-    function draw(q){wrap.textContent=''; wnList().filter(function(i){return pnum(i.price)>0&&(!q||i.name.toLowerCase().indexOf(q)>-1);}).slice(0,60).forEach(function(i){var c=wnCost(i), p=pnum(i.price), m=c>0?Math.round((p-c)/p*100):null; var chip=el('b',null,m==null?'no cost':(100-m)+'%'); chip.style.cssText='font-size:13px;color:'+(m==null?'#6a7a75':mgColor(m)); wrap.appendChild(wnRow(i,fm2(p)+' AED'+(c>0?' · cost '+fm2(c):''),chip,function(){modGo('margin',i.id);}));});} wnSearch(box,draw); box.appendChild(wrap); draw(''); return;}
+    function draw(q){wrap.textContent=''; var mg60=ssTake(wnList().filter(function(i){return pnum(i.price)>0;}),q,60); setTimeout(function(){var mo=ssMore(mg60,'margin:6px var(--gr) 6px var(--gl)'); if(mo)wrap.appendChild(mo);},0); mg60.forEach(function(i){var c=wnCost(i), p=pnum(i.price), m=c>0?Math.round((p-c)/p*100):null; var chip=el('b',null,m==null?'no cost':(100-m)+'%'); chip.style.cssText='font-size:13px;color:'+(m==null?'#6a7a75':mgColor(m)); wrap.appendChild(wnRow(i,fm2(p)+' AED'+(c>0?' · cost '+fm2(c):''),chip,function(){modGo('margin',i.id);}));});} wnSearch(box,draw); box.appendChild(wrap); draw(''); return;}
   var cost=wnCost(it), price=pnum(it.price)||Math.round(cost*3.2/5)*5||100, orig=price;
   var cd2=el('div','card'); cd2.style.textAlign='center'; cd2.appendChild(el('h3',null,it.name)); var cl=el('small',null,''); cd2.appendChild(cl); var g=el('div'); cd2.appendChild(g); var pc=el('div'); pc.style.cssText='font-size:38px;font-weight:800;margin-top:-6px'; cd2.appendChild(pc); var st=el('small',null,''); cd2.appendChild(st); box.appendChild(cd2);
   var cur=0; function paint(){var m=cost>0?(price-cost)/price*100:0; g.innerHTML=mgSvg(cost>0?100-m:0); var from=cur, t0=Date.now(); cur=m; (function tk(){var k=Math.min(1,(Date.now()-t0)/260); pc.textContent=cost>0?Math.round(100-(from+(m-from)*k))+'%':'–'; if(k<1)requestAnimationFrame(tk);})(); pc.style.color=cost>0?mgColor(m):''; st.textContent=cost>0?(m<55?'cost too high':m<65?'ok':'healthy'):'Enter the cost to see the cost %'; cl.textContent=cost>0?'Cost '+fm2(cost)+' AED · of the menu price':'';}
@@ -14265,10 +14319,10 @@ MODS.scan={who:'sofia',title:'Scan bottle',render:function(id,sub,box){
   var q=el('input'); q.type='search'; q.placeholder='Or type a code or wine name'; q.style.cssText='width:calc(100% - var(--gl) - var(--gr));margin:0 var(--gr) 8px var(--gl);padding:11px 14px;border-radius:14px;border:1px solid var(--line);font:inherit;box-sizing:border-box;background:var(--surface);color:var(--ink)'; bar.appendChild(q); bar.appendChild(found); setTab(SCAN.tab||'bar');
   function show(it,bc){found.textContent=''; cur=it; var r=el('div','card'); r.style.animation='tdin .4s both'; var b=el('b',null,it.name); b.style.fontSize='17px'; r.appendChild(b); var s=el('div',null,num(it.qty==null?0:it.qty)+' in stock'+(pnum(it.price)>0?' · '+fm2(pnum(it.price))+' AED':'')); s.style.cssText='color:var(--muted);margin:4px 0 12px'; r.appendChild(s); scanWhere(r,c,it); var row=el('div','btns');
     row.appendChild(mkBtn('Sold 1','',function(){var res=doChange(a,c,'Sold 1 '+(it.code||it.name),'sub'); save(); toast('Sold 1 · '+it.name); show(it);})); row.appendChild(mkBtn('Received 1','ghost',function(){doChange(a,c,'Received 1 '+(it.code||it.name),'add'); save(); toast('Received 1 · '+it.name); show(it);})); row.appendChild(mkBtn('Scan next','ghost',function(){found.textContent=''; start();})); r.appendChild(row); found.appendChild(r);}
-  function link(bc){found.textContent=''; var r=el('div','card'); r.appendChild(el('h3',null,'New barcode')); r.appendChild(el('p',null,bc+' is not linked yet. Search the wine it belongs to.')); var s=el('input'); s.type='search'; s.placeholder='Wine name'; s.style.cssText='width:100%;padding:10px;border-radius:12px;border:1px solid var(--line);font:inherit;box-sizing:border-box;background:var(--surface);color:var(--ink)'; r.appendChild(s); var l=el('div'); r.appendChild(l); function d(){l.textContent=''; var t=s.value.trim().toLowerCase(); if(t.length<2)return; wnList().filter(function(i){return i.name.toLowerCase().indexOf(t)>-1;}).slice(0,6).forEach(function(i){var x=el('div',null,i.name); x.style.cssText='padding:10px 0;border-top:1px solid var(--line);cursor:pointer;font-weight:700'; x.addEventListener('click',function(){i.bc=bc; save(); toast('Barcode linked.'); show(i);}); l.appendChild(x);});} s.addEventListener('input',d); found.appendChild(r);}
+  function link(bc){found.textContent=''; var r=el('div','card'); r.appendChild(el('h3',null,'New barcode')); r.appendChild(el('p',null,bc+' is not linked yet. Search the wine it belongs to.')); var s=el('input'); s.type='search'; s.placeholder='Wine name'; s.style.cssText='width:100%;padding:10px;border-radius:12px;border:1px solid var(--line);font:inherit;box-sizing:border-box;background:var(--surface);color:var(--ink)'; r.appendChild(s); var l=el('div'); r.appendChild(l); function d(){l.textContent=''; var t=s.value.trim().toLowerCase(); if(t.length<2)return; stockSearch(wnList(),t,6).forEach(function(i){var x=el('div',null,i.name); x.style.cssText='padding:10px 0;border-top:1px solid var(--line);cursor:pointer;font-weight:700'; x.addEventListener('click',function(){i.bc=bc; save(); toast('Barcode linked.'); show(i);}); l.appendChild(x);});} s.addEventListener('input',d); found.appendChild(r);}
   function hit(v){var it=scanFind(v); if(it)show(it,v); else link(v);}
   function start(){found.textContent=''; if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!('BarcodeDetector' in window)){toast('Barcode scanning is not supported on this phone. Type the code instead.'); return;} cam.style.display='block'; navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}}).then(function(st){SCAN.stream=st; vid.srcObject=st; vid.play(); var det=new BarcodeDetector(); clearInterval(SCAN.timer); SCAN.timer=setInterval(function(){if(vid.readyState<2)return; det.detect(vid).then(function(r){if(r&&r.length){scanStop(); cam.style.display='none'; if(navigator.vibrate)try{navigator.vibrate(30);}catch(e){} hit(r[0].rawValue);}}).catch(function(){});},300);}).catch(function(){cam.style.display='none'; toast('Camera is not allowed. Type the code instead.');});}
-  q.addEventListener('input',function(){var t=q.value.trim().toLowerCase(); found.textContent=''; if(t.length<2)return; var ex=scanFind(t); if(ex){show(ex); return;} var L=wnList().filter(function(i){return i.name.toLowerCase().indexOf(t)>-1;}).slice(0,6); L.forEach(function(i){var r=el('div','card'); r.style.cssText='cursor:pointer;padding:12px 14px'; r.appendChild(el('b',null,i.name)); r.addEventListener('click',function(){show(i);}); found.appendChild(r);});});
+  q.addEventListener('input',function(){var t=q.value.trim().toLowerCase(); found.textContent=''; if(t.length<2)return; var ex=scanFind(t); if(ex){show(ex); return;} var L=stockSearch(wnList(),t,6); L.forEach(function(i){var r=el('div','card'); r.style.cssText='cursor:pointer;padding:12px 14px'; r.appendChild(el('b',null,i.name)); r.addEventListener('click',function(){show(i);}); found.appendChild(r);});});
 }};
 function rTbl(r){try{var t=r.table?tableBy(rsv(S.chats.hana),r.table):null; return t?t.name:'';}catch(e){return '';}}
 /* 32 allergy alerts: used by live floor and stories */
@@ -14881,15 +14935,20 @@ function celNext(r,u,from){var cs=u.sh, i; for(i=(from||0);i<cs.length;i++)if(!c
 function celCollect(r){var out=[]; r.units.forEach(function(u){u.sh.forEach(function(sh,si){if(!r.cnt.sd[sh.id])return; sh.w.forEach(function(x){var v=r.cnt.cq[x.id]; if(v==null)v=celQ(x)||0; out.push({u:u,sh:sh,si:si,x:x,sys:celQ(x),cnt:v});});});}); return out;}
 function celTotals(r){var col=celCollect(r), t={cnt:0,sys:0,diff:0,nd:0}; col.forEach(function(e){t.cnt+=e.cnt; if(e.sys!=null){t.sys+=e.sys; if(e.cnt!==e.sys){t.diff+=e.cnt-e.sys; t.nd++;}}}); t.units=r.units.filter(function(u){var p=celProg(r,u); return p.n&&p.d===p.n;}).length; return t;}
 function celWhere(r,wid,skip){var out=[]; if(!wid)return out; r.units.forEach(function(u){u.sh.forEach(function(sh,si){if(sh!==skip&&sh.w.some(function(x){return x.wid===wid;}))out.push(celUName(u).replace('EuroCave','EC').replace('Swisscave','SC')+' · shelf '+(si+1));});}); return out;}
-function celFind(c,q){
-  var tk=(foldS(q).match(/[a-z0-9]+/g)||[]).map(fbStem); if(!tk.length)return [];
-  return c.inv.map(function(i){var nm=foldS(i.name+' '+(i.sheet||'')+' '+(i.code||'')), ws=nm.split(/[^a-z0-9]+/), sc=0, ok=true; tk.forEach(function(w){var wi=ws.some(function(k){return k.indexOf(w)===0;}); if(wi)sc+=3; else if(nm.indexOf(w)>-1)sc+=1; else ok=false;}); if(ok&&i.menu)sc+=0.5; return {i:i,sc:ok?sc:0};}).filter(function(o){return o.sc>0;}).sort(function(a,b){return b.sc-a.sc;}).slice(0,10).map(function(o){return o.i;});
-}
-function celMatch(c,name){
-  var f=foldS(name).trim(), ex=c.inv.filter(function(i){return foldS(i.name).trim()===f||(i.sheet&&foldS(i.sheet).trim()===f)||(i.code&&String(i.code)===String(name).trim());})[0]; if(ex)return ex;
-  var ta=fbTok(foldS(name)), na=Object.keys(ta); if(!na.length)return null; var best=null, bs=0;
-  c.inv.forEach(function(i){var tb=fbTok(foldS(i.name+' '+(i.sheet||''))), nb=Object.keys(tb), n=0; na.forEach(function(w){if(tb[w])n++;}); var u=na.length+nb.length-n, sc=u?n/u:0; if(sc>bs){bs=sc;best=i;}});
-  return bs>=0.6?best:null;
+/* every wine that has all the typed words in its menu name, stock name or code. Nothing is cut off here: a list that is too long says so on the screen. */
+function celFind(c,q){return ssFind(c.inv,q);}
+/* close names, for a typing mistake or one word too many. Only shown to choose from, never picked by itself. */
+function celNear(c,q){return ssNear(c.inv,q);}
+function mlIn(s){var m=foldS(s).match(/\b(\d{3,4})\s*ml\b/), l=foldS(s).match(/\b(\d+(?:\.\d+)?)\s*l\b/); return m?+m[1]:l?Math.round(parseFloat(l[1])*1000):0;}
+/* one sure wine or none. A different code, year or bottle size is never the same wine, and two equal candidates are nobody. */
+function celMatch(c,name,code){
+  var own=codeOwner(c,code)||codeOwner(c,String(name).trim()); if(own)return own;
+  var f=foldS(name).trim(), can=c.inv.filter(function(i){return !codeClash(i,code);});
+  var ex=can.filter(function(i){return foldS(i.name).trim()===f;}); if(!ex.length)ex=can.filter(function(i){return i.sheet&&foldS(i.sheet).trim()===f;}); if(ex.length)return ex.length===1?ex[0]:null;
+  if(wineKey(code))return null;
+  var ta=fbTok(foldS(name)), na=Object.keys(ta); if(!na.length)return null; var best=null, bs=0, tie=false, ml=mlIn(name)||750;
+  can.forEach(function(i){if(yearClash(name,i.name)||(i.size||750)!==ml)return; var tb=fbTok(foldS(i.name+' '+(i.sheet||''))), nb=Object.keys(tb), n=0; na.forEach(function(w){if(tb[w])n++;}); var u=na.length+nb.length-n, sc=u?n/u:0; if(sc>bs+0.001){bs=sc;best=i;tie=false;} else if(best&&Math.abs(sc-bs)<=0.001)tie=true;});
+  return bs>=0.6&&!tie?best:null;
 }
 /* ----- wall ----- */
 function celBtns(c,r,box){
@@ -14994,9 +15053,30 @@ function mcSync(mu,l){
   var same=out.length===l.length&&out.every(function(x,i){return x===l[i];});
   if(!same){l.length=0; out.forEach(function(x){l.push(x);});}
 }
+/* rule 61 (step 3 of rule 59): Wine cellar and Counting are the same shelves, both ways. Never touches stock (rules 6, 24). */
+var SHHL=null; // the line to light up after "Already on this shelf"
+function shHas(sh,it,nm){var k=mcKey({wid:it?it.id:'',n:it?it.name:nm}); return sh.w.filter(function(w){return mcKey(w)===k;})[0]||null;}
+function shPut(sh,it,nm){var ex=shHas(sh,it,nm); if(ex)return {w:ex,had:true}; var w={id:uid(),wid:it?it.id:'',n:it?it.name:nm,q:null}; sh.w.push(w); return {w:w,had:false};}
+/* lines typed by hand onto a shelf go onto that shelf; two lines of one wine on one shelf become one (asks when both have a number) */
+function cnJoin(mu,l){
+  var asks=[];
+  l.forEach(function(x){if(x.man&&x.s&&mu.src[x.s-1]){shPut(mu.src[x.s-1],x.wid?{id:x.wid,name:x.n}:null,x.n); delete x.man;}});
+  mu.src.forEach(function(sh,si){
+    var g={}, ord=[]; sh.w.forEach(function(w){var k=mcKey(w); if(!g[k]){g[k]=[]; ord.push(k);} g[k].push(w);});
+    ord.forEach(function(k){
+      var ws=g[k], ls=l.filter(function(x){return (x.s||0)===si+1&&mcKey(x)===k;}), qn=ls.filter(function(x){return x.q!=null;});
+      if(ws.length<2&&ls.length<2)return;
+      if(qn.length>=2){asks.push({sh:sh,si:si,k:k,ls:ls,qn:qn,n:(ls[0]&&ls[0].n)||ws[0].n}); return;}
+      var keep=ws[0]; ws.slice(1).forEach(function(w){if(celQ(w)!=null)keep.q=Math.round(((celQ(keep)||0)+celQ(w))*100)/100; sh.w.splice(sh.w.indexOf(w),1);});
+      var kl=qn[0]||ls[0]; ls.forEach(function(x){if(x!==kl)l.splice(l.indexOf(x),1);});
+    });
+  });
+  mcSync(mu,l); return asks;
+}
+function cnJoinPick(mu,l,a,v){a.ls.forEach(function(x,i){x.q=i===0?v:null;}); return cnJoin(mu,l);}
 function mcStore(r){
   r.mc=r.mc||{lists:{},date:tdy()}; r.mc.lists=r.mc.lists||{};
-  mcUnits(r).forEach(function(mu){ if(!r.mc.lists[mu.key]){var l=[]; mu.src.forEach(function(sh){sh.w.forEach(function(x){l.push({id:uid(),wid:x.wid||'',n:x.n,q:null});});}); r.mc.lists[mu.key]=l;} else mcSync(mu,r.mc.lists[mu.key]); });
+  mcUnits(r).forEach(function(mu){ if(!r.mc.lists[mu.key]){var l=[]; mu.src.forEach(function(sh,si){var seen={}; sh.w.forEach(function(x){var k=mcKey(x); if(seen[k])return; seen[k]=1; l.push({id:uid(),wid:x.wid||'',n:x.n,q:null,s:si+1});});}); r.mc.lists[mu.key]=l; cnJoin(mu,l);} else cnJoin(mu,r.mc.lists[mu.key]); });
   return r.mc;
 }
 function mcItem(c,x){if(!x.wid)return null; return c.inv.filter(function(i){return i.id===x.wid;})[0]||null;}
@@ -15279,7 +15359,7 @@ function celFindBox(c,r,box){
   var out=el('div'); box.appendChild(out);
   function draw(){
     out.textContent=''; var q=inp.value.trim(); celFindQ=inp.value; if(!q)return false;
-    var hits=celFind(c,q).slice(0,6);
+    var hits=stockSearch(c.inv,q,6); setTimeout(function(){var mo=ssMore(hits); if(mo)out.appendChild(mo);},0);
     if(!hits.length){out.appendChild(Object.assign(el('p',null,'Nothing found for "'+q+'" in menu names, stock names or codes.'),{style:'padding:6px 4px;color:var(--muted)'}));}
     hits.forEach(function(it){
       var locs=celLocs(r,it.id), placed=celPlaced(locs), stock=celStockN(it), k=el('div','card');
@@ -15377,18 +15457,23 @@ function celUnit(c,r,u,box){
 function celPick(c,r,title,skipSh,onPick){
   fpSheet(title,function(bx,close){
     var inp=el('input'); inp.type='search'; inp.placeholder='Menu name, stock name or code'; inp.setAttribute('aria-label','Search your wine list and stock'); inp.style.cssText='width:100%;padding:10px;border-radius:12px;border:1.5px solid #0b6b5c;font:inherit'; bx.appendChild(inp);
-    var out=el('div'); out.style.cssText='margin-top:8px;max-height:270px;overflow-y:auto'; bx.appendChild(out);
-    var hand=el('div'); bx.appendChild(hand);
+    var out=el('div','keep'); out.id='celPickOut'; out.style.cssText='margin-top:8px;max-height:46vh;overflow-y:auto'; bx.appendChild(out);
+    var hand=el('div','keep'); bx.appendChild(hand);
     function pick(it,nm){close(); onPick(it,nm);}
-    function manual(q){hand.textContent=''; var h=el('input'); h.type='text'; h.value=q||''; h.placeholder='Type the wine name'; h.setAttribute('aria-label','Wine name typed by hand'); h.style.cssText='width:100%;padding:10px;border-radius:12px;border:1.5px solid #b7791f;font:inherit;margin-top:8px'; hand.appendChild(h); var go=mkBtn('Add as typed','',function(){var v=h.value.trim(); if(!v){toast('Type a name first.');return;} pick(null,v);}); go.style.cssText='width:100%;margin-top:8px'; hand.appendChild(go); hand.appendChild(Object.assign(el('p',null,'It is kept by name. You can link it to your stock list later by tapping its name.'),{style:'font-size:11.5px;color:var(--muted);margin:6px 0 0'})); try{h.focus();}catch(e){}}
-    function draw(){out.textContent=''; var q=inp.value.trim(); if(q){var hits=celFind(c,q), all0=hits.length; if(!hits.length)out.appendChild(Object.assign(el('p',null,'Nothing found for "'+q+'" in menu names, stock names or codes.'),{style:'color:var(--muted);font-size:13px;margin:8px 2px'}));
-      hits.forEach(function(i){var b=el('button'); b.type='button'; b.style.cssText='display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:9px 2px;font:inherit;color:inherit;min-height:48px;cursor:pointer'; var t=el('div'); t.style.flex='1'; t.appendChild(el('b',null,i.name)); if(skipSh)t.appendChild(Object.assign(el('div',null,(celWineFree(c,r,i,null)>0?num(celWineFree(c,r,i,null))+' of '+num(celStockN(i))+' not placed yet':'Stock '+num(celStockN(i))+' · all placed')),{style:'font-size:11px;color:#1f7a4d;font-weight:700'})); if(i.sheet&&foldS(i.sheet)!==foldS(i.name))t.appendChild(Object.assign(el('div',null,'Stock: '+i.sheet),{style:'font-size:11px;color:var(--muted)'})); if(!i.menu)t.appendChild(Object.assign(el('div',null,'Not on the wine list · stock only'),{style:'font-size:11px;color:#7a4f06'})); var wh=celWhere(r,i.id,skipSh); if(wh.length){var s2=el('div',null,'Also on '+wh.slice(0,3).join(', ')); s2.style.cssText='font-size:11px;color:#7a4f06;background:#f6e6bd;border-radius:8px;padding:1px 7px;display:inline-block;margin-top:3px'; t.appendChild(s2);} b.appendChild(t); var st=el('div'); st.style.cssText='text-align:right;font-size:12px;color:var(--muted)'; st.innerHTML='<b style="font-size:14px;color:inherit">'+(i.qty||0)+'</b><br>in stock'; b.appendChild(st); b.addEventListener('click',function(){pick(i);}); out.appendChild(b);});}
-      var nb=el('button',null,'Not found? Type the name by hand'); nb.type='button'; nb.style.cssText='display:block;width:100%;text-align:left;background:none;border:0;padding:12px 2px;font:inherit;font-weight:700;color:var(--accent,#0b6b5c);cursor:pointer'; nb.addEventListener('click',function(){manual(inp.value.trim());}); out.appendChild(nb);}
+    function note(t){return Object.assign(el('div',null,t),{style:'color:var(--muted);font-size:13px;margin:8px 2px'});}
+    function rowOf(i){var b=el('button'); b.type='button'; b.setAttribute('data-wid',i.id); b.style.cssText='display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:9px 2px;font:inherit;color:inherit;min-height:48px;cursor:pointer'; var t=el('div'); t.style.cssText='flex:1;min-width:0'; t.appendChild(el('b',null,i.name)); t.appendChild(Object.assign(el('div',null,i.code?'Code '+i.code:'No stock code yet'),{style:'font-size:12px;font-weight:700;color:'+(i.code?'#0b6b5c':'#7a4f06')})); if(skipSh)t.appendChild(Object.assign(el('div',null,(celWineFree(c,r,i,null)>0?num(celWineFree(c,r,i,null))+' of '+num(celStockN(i))+' not placed yet':'Stock '+num(celStockN(i))+' · all placed')),{style:'font-size:11px;color:#1f7a4d;font-weight:700'})); if(i.sheet&&foldS(i.sheet)!==foldS(i.name))t.appendChild(Object.assign(el('div',null,'Stock: '+i.sheet),{style:'font-size:11px;color:var(--muted)'})); if(!i.menu)t.appendChild(Object.assign(el('div',null,'Not on the wine list · stock only'),{style:'font-size:11px;color:#7a4f06'})); var wh=celWhere(r,i.id,skipSh); if(wh.length){var s2=el('div',null,'Also on '+wh.slice(0,3).join(', ')); s2.style.cssText='font-size:11px;color:#7a4f06;background:#f6e6bd;border-radius:8px;padding:1px 7px;display:inline-block;margin-top:3px'; t.appendChild(s2);} b.appendChild(t); var st=el('div'); st.style.cssText='text-align:right;font-size:12px;color:var(--muted)'; st.innerHTML='<b style="font-size:14px;color:inherit">'+num(celStockN(i))+'</b><br>in stock'; b.appendChild(st); b.addEventListener('click',function(){pick(i);}); return b;}
+    function manual(q){hand.textContent=''; var h=el('input'); h.type='text'; h.value=q||''; h.placeholder='Type the wine name'; h.setAttribute('aria-label','Wine name typed by hand'); h.style.cssText='width:100%;padding:10px;border-radius:12px;border:1.5px solid #b7791f;font:inherit;margin-top:8px'; hand.appendChild(h); var sure=false, go=mkBtn('Add as typed','',function(){var v=h.value.trim(); if(!v){toast('Type a name first.');return;}
+        var ow=codeOwner(c,v)||c.inv.filter(function(i){return foldS(i.name)===foldS(v)||(i.sheet&&foldS(i.sheet)===foldS(v));})[0]; if(ow){pick(ow); return;}
+        var nr=celFind(c,v).slice(0,8); if(!nr.length)nr=celNear(c,v); if(nr.length&&!sure){sure=true; sg.textContent=''; sg.appendChild(note('This looks like a wine in your stock. Is it one of these? Tap it, so its bottles are counted on the right code.')); nr.forEach(function(i){sg.appendChild(rowOf(i));}); go.textContent='No, it is another wine'; return;}
+        pick(null,v);}); h.addEventListener('input',function(){sure=false; sg.textContent=''; go.textContent='Add as typed';}); var sg=el('div'); sg.id='celPickSure'; sg.style.cssText='max-height:34vh;overflow-y:auto'; hand.appendChild(sg); go.style.cssText='width:100%;margin-top:8px'; hand.appendChild(go); hand.appendChild(Object.assign(el('div',null,'A wine typed by hand has no code. Its bottles do not go into your stock until you link it: tap its name in the count.'),{style:'font-size:12px;color:#7a4f06;margin:6px 0 0'})); try{h.focus();}catch(e){}}
+    function draw(){out.textContent=''; var q=inp.value.trim(); if(q){var hits=celFind(c,q), MAX=60; if(!hits.length){hits=celNear(c,q); out.appendChild(note(hits.length?'No wine has all these words. Closest in your stock:':'Nothing found for "'+q+'" in menu names, stock names or codes.'));}
+      hits.slice(0,MAX).forEach(function(i){out.appendChild(rowOf(i));}); if(hits.length>MAX)out.appendChild(note('Showing '+MAX+' of '+hits.length+'. Type more to find your wine.'));}
+      var nb=el('button',null,'Not in your stock? Type the name by hand'); nb.type='button'; nb.style.cssText='display:block;width:100%;text-align:left;background:none;border:0;padding:12px 2px;font:inherit;font-weight:700;color:var(--accent,#0b6b5c);cursor:pointer'; nb.addEventListener('click',function(){manual(inp.value.trim());}); out.appendChild(nb);}
     inp.addEventListener('input',function(){hand.textContent=''; draw();}); draw(); setTimeout(function(){try{inp.focus();}catch(e){}},50);
   });
 }
 function celAddSheet(c,r,u,sh,done){
-  celPick(c,r,'Add wine to shelf '+(u.sh.indexOf(sh)+1),sh,function(it,nm){sh.w.push({id:uid(),wid:it?it.id:'',n:it?it.name:nm,q:null}); save(); done();});
+  celPick(c,r,'Add wine to shelf '+(u.sh.indexOf(sh)+1),sh,function(it,nm){var p=shPut(sh,it,nm); SHHL=p.w.id; if(p.had)toast('Already on this shelf. Type the number here.'); save(); done();});
 }
 /* ----- wine bubble ----- */
 var celBub=null;
@@ -15473,7 +15558,7 @@ function stockPicker(c,title,filter,onPick,emptyNote){
     var list=el('div'); bx.appendChild(list);
     function draw(){
       list.textContent=''; var tk=foldS(q.trim()).split(/\s+/).filter(Boolean);
-      var arr=c.inv.filter(function(it){if(filter&&!filter(it))return false; if(!tk.length)return true; var hay=foldS(it.name+' '+(it.sheet||'')+' '+(it.code||'')); return tk.every(function(w){return hay.indexOf(w)>-1;});}).sort(function(x,y){return x.name.localeCompare(y.name);});
+      var arr=c.inv.filter(function(it){return !filter||filter(it);}); arr=tk.length?ssKeep(arr,q):arr.sort(function(x,y){return x.name.localeCompare(y.name);});
       arr.slice(0,60).forEach(function(it){
         var b=el('button'); b.type='button'; b.style.cssText='display:block;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:10px 2px;font:inherit;color:inherit;cursor:pointer;min-height:46px';
         b.appendChild(Object.assign(el('div',null,it.name),{style:'font-weight:600;font-size:14px'})); b.appendChild(Object.assign(el('div',null,(it.code?it.code+' · ':'')+(it.type||'')+(it.qty!=null?' · '+num(it.qty)+' in stock':'')),{style:'font-size:12px;color:var(--muted)'}));
@@ -15486,22 +15571,37 @@ function stockPicker(c,title,filter,onPick,emptyNote){
   });
 }
 function sheetFld(bx,l,v,mode){var w=el('div'); w.style.margin='8px 0'; w.appendChild(Object.assign(el('div',null,l),{style:'font-size:11px;font-weight:800;letter-spacing:.06em;color:var(--muted);text-transform:uppercase;margin-bottom:3px'})); var i=mkInput('',v,l,mode||''); i.style.cssText='width:100%;padding:12px;border-radius:12px;border:1px solid var(--line);font:inherit;background:var(--surface,#fff);color:inherit'; w.appendChild(i); bx.appendChild(w); return i;}
+/* rule 59.3 / 59.4: a new item enters the stock list with its stock code and stock name; the menu name is optional */
 function stockAddSheet(id,c,pre,done){
-  fpSheet('Add a new wine to stock',function(bx,close){
-    var nm=sheetFld(bx,'Wine name',pre||''), sn=sheetFld(bx,'Stock name',''), cd=sheetFld(bx,'Stock code','','numeric'), qy=sheetFld(bx,'Count (bottles)','','numeric');
-    var ty=typeSel('Type','Red',function(){}), sz=sizeSel('Bottle size',750,function(v){sz.dataset.v=v;}); sz.dataset.v='750';
-    var w1=el('div'); w1.style.cssText='display:flex;gap:8px;margin:8px 0'; ty.style.flex='1'; sz.style.flex='1'; w1.appendChild(ty); w1.appendChild(sz); bx.appendChild(w1);
-    nm.addEventListener('change',function(){if(nm.value.trim())ty.value=guessType(nm.value);});
-    var sv=mkBtn('Add to stock','',function(){
-      var n=cap(nm.value.trim()); if(!n){toast('Type the wine name first.'); return;}
-      var code=cd.value.replace(/\s/g,''); if(code&&c.inv.some(function(x){return x.code===code;})){toast('Stock code '+code+' is already used.'); return;}
-      var szv=parseInt(sz.dataset.v||'750',10), full=sizeName(n,szv); if(findMatch(c,{name:full,code:''})){toast('That wine is already in stock.'); return;}
-      var q=cd&&qy.value.trim()!==''?Math.max(0,parseFloat(qy.value.replace(',','.'))||0):0, it=newWine(full,ty.value,false,'','',q,0); it.size=szv; it.sheet=sn.value.trim(); it.code=code; CHGSRC='Stock'; c.inv.push(it); save(); CHGSRC='';
-      close(); toast('Added to stock. It shows under Off menu until you put it on the wine list.'); done(it);
-    }); sv.style.cssText='width:100%;min-height:48px;margin-top:8px'; bx.appendChild(sv);
+  var wine=!c.noMenu;
+  fpSheet(wine?'Add a new wine to stock':'Add a new item to stock',function(bx,close){
+    var p0=String(pre||'').trim(), pc=/^\d{5,}$/.test(p0.replace(/\s/g,''));
+    var cd=sheetFld(bx,'Stock code',pc?p0.replace(/\s/g,''):'','numeric'), sn=sheetFld(bx,'Stock name',pc?'':p0), nm=sheetFld(bx,'Menu name (optional)',''), qy=sheetFld(bx,wine?'Count (bottles)':'Count','','decimal');
+    nm.placeholder='Empty: the stock name is shown'; cd.id='saCode'; sn.id='saStock'; nm.id='saMenu'; qy.id='saQty';
+    var ty=typeSel('Type',wine?'Red':'Other',function(){}), sz=sizeSel('Bottle size',750,function(v){sz.dataset.v=v;}); sz.dataset.v='750';
+    var w1=el('div'); w1.style.cssText='display:flex;gap:8px;margin:8px 0'; ty.style.flex='1'; sz.style.flex='1'; w1.appendChild(ty); if(wine)w1.appendChild(sz); bx.appendChild(w1);
+    function guess(){var t=nm.value.trim()||sn.value.trim(); if(t)ty.value=guessType(t);} nm.addEventListener('change',guess); sn.addEventListener('change',guess);
+    function add(noCode){
+      var stn=sn.value.trim().replace(/\s+/g,' '), mnv=cap(nm.value.trim()), code=cd.value.replace(/\s/g,'');
+      if(!stn){toast('Type the stock name first.'); sn.focus(); return;}
+      if(!noCode&&!code){toast('Type the stock code, or tap Add without a code.'); cd.focus(); return;}
+      if(noCode)code='';
+      var ow=code?codeOwner(c,code):null; if(ow){toast('Stock code '+code+' is already used by '+ow.name+'.'); return;}
+      var same=c.inv.filter(function(i){return i.sheet&&foldS(i.sheet).trim()===foldS(stn).trim();})[0]; if(same){toast('That stock name is already in stock: '+(same.code?same.code+' \u00b7 ':'')+same.name+'.'); return;}
+      var szv=wine?parseInt(sz.dataset.v||'750',10):750, nmFull=mnv?sizeName(mnv,szv):stn;
+      if(mnv&&findMatch(c,{name:nmFull,code:''})){toast('That menu name is already in stock.'); return;}
+      var q=qy.value.trim()!==''?Math.max(0,parseFloat(qy.value.replace(',','.'))||0):0, it=newWine(nmFull,ty.value,false,'','',q,0); it.size=szv; it.sheet=stn; it.code=code; if(!mnv)it.nmAuto=true;
+      CHGSRC='Stock'; c.inv.push(it); save(); CHGSRC='';
+      close(); toast(wine?'Added to stock. It shows under Off menu until you put it on the wine list.':'Added to stock.'); done(it);
+    }
+    var sv=mkBtn('Add to stock','',function(){add(false);}); sv.id='saAdd'; sv.style.cssText='width:100%;min-height:48px;margin-top:8px'; bx.appendChild(sv);
+    var nc=mkBtn('Add without a code','ghost sm',function(){add(true);}); nc.id='saNoCode'; nc.style.cssText='width:100%;margin-top:6px'; bx.appendChild(nc);
+    bx.appendChild(Object.assign(el('div',null,'Without a code it shows under \u201cIn stock without a stock code\u201d until you type one.'),{style:'font-size:12px;color:var(--muted);margin:6px 2px 0'}));
   });
 }
-function stockRows(c){
+/* an item without a menu name shows its stock name (it.name = it.sheet, mark nmAuto). The mark goes when a menu name is typed. */
+function nmFollow(){Object.keys(S.chats).forEach(function(k){var c=S.chats[k]; (c&&c.inv||[]).forEach(function(i){if(i.nmAuto){var st=String(i.sheet||'').trim(); if(st&&i.name!==st)i.name=st;}});});}
+function stockSheetRows(c){ /* was a second stockRows that replaced the pasted-sheet stockRows (same scope), so Add stock list broke */
   var sh=(c.sheets||[]).filter(function(x){return x.kind==='count'&&x.rows&&x.rows.length;}).sort(function(a,b){return (a.ts||0)-(b.ts||0);}).pop();
   if(sh)return sh.rows.map(function(r){return {code:String(r[0]||''),name:String(r[1]||''),q:r[2]};});
   return (typeof BASE!=='undefined'&&BASE.rows?BASE.rows:[]).map(function(r){return {code:String(r[0]||''),name:String(r[1]||''),q:r[2]};});
@@ -15509,7 +15609,7 @@ function stockRows(c){
 function stockFind(c,it,bx,sn,sc){
   var si=sheetFld(bx,'Search the stock list (code or name)',''), wrap=si.parentNode, res=el('div'); res.style.cssText='margin:-2px 0 6px';
   bx.insertBefore(wrap,sn.parentNode); bx.insertBefore(res,sn.parentNode);
-  var rows=stockRows(c), owner={}; c.inv.forEach(function(x){if(x.code)owner[normCode(x.code)]=x;});
+  var rows=stockSheetRows(c), owner={}; c.inv.forEach(function(x){if(x.code)owner[normCode(x.code)]=x;});
   function draw(){
     res.textContent=''; var q=foldS(si.value).split(/\s+/).filter(Boolean); if(!q.length)return;
     var hits=rows.filter(function(r){var h=foldS(r.code+' '+r.name); return q.every(function(t){return h.indexOf(t)>-1;});}).slice(0,6);
@@ -15525,22 +15625,23 @@ function qtyLock(c){var m={}; (c.inv||[]).forEach(function(i){m[i.id]=[i.qty,i.o
 function wineEditSheet(c,it,done){
   var rb0=mxFind(c,it,'bt'), rg0=mxFind(c,it,'gl'), rb=rb0||{}, rg=rg0||{};
   fpSheet('Edit · '+it.name,function(bx,close){
-    var mn=sheetFld(bx,'Menu name',it.name), pb=sheetFld(bx,'Menu price, bottle (AED)',it.price||'','decimal'), pg=sheetFld(bx,'Menu price, glass (AED)',it.gprice||'','decimal'),
+    var mn=sheetFld(bx,'Menu name (optional)',it.nmAuto?'':it.name), pb=sheetFld(bx,'Menu price, bottle (AED)',it.price||'','decimal'), pg=sheetFld(bx,'Menu price, glass (AED)',it.gprice||'','decimal'),
         sn=sheetFld(bx,'Stock name',it.sheet||''), sc=sheetFld(bx,'Stock code',it.code||'','numeric'),
         bn=sheetFld(bx,'Micros name, bottle',rb.bt||''), bc=sheetFld(bx,'Micros code, bottle',rb.btc||'','numeric'), gn=sheetFld(bx,'Micros name, glass',rg.gl||''), gc=sheetFld(bx,'Micros code, glass',rg.glc||'','numeric');
+    mn.placeholder='Empty: the stock name is shown'; mn.id='weMenu'; sn.id='weStock';
     stockFind(c,it,bx,sn,sc);
     var ty=typeSel('Type',it.type||'Other',function(){}), sz=sizeSel('Bottle size',it.size||750,function(v){sz.dataset.v=v;}); sz.dataset.v=String(it.size||750);
     var w1=el('div'); w1.style.cssText='display:flex;gap:8px;margin:8px 0'; ty.style.flex='1'; sz.style.flex='1'; w1.appendChild(ty); w1.appendChild(sz); bx.appendChild(w1);
     var sv=mkBtn('Save','',function(){
-      var nmv=cap(mn.value.trim()); if(!nmv){toast('The menu name cannot be empty.'); return;}
-      var code=sc.value.replace(/\s/g,''); var cu=code&&c.inv.filter(function(x){return x!==it&&x.code===code;})[0]; if(cu){toast('Stock code '+code+' is used by '+cu.name+'. Open that wine and change its code first.'); return;}
+      var nmv=cap(mn.value.trim()), snv=sn.value.trim().replace(/\s+/g,' '); if(!nmv&&!snv){toast('Type a menu name or a stock name.'); return;}
+      var code=sc.value.replace(/\s/g,''); var cu=codeOwner(c,code,it); if(cu){toast('Stock code '+code+' is used by '+cu.name+'. Open that wine and change its code first.'); return;}
       var a=bc.value.replace(/\s/g,''), b=gc.value.replace(/\s/g,'');
       if((a&&!/^\d{6,10}$/.test(a))||(b&&!/^\d{6,10}$/.test(b))){toast('A Micros code is only digits, like 37140063.'); return;}
       var oa=a&&mxOwner(c,a,rb0), ob=b&&mxOwner(c,b,rg0); if(oa&&oa.id!==it.id){toast('Code '+a+' is already used by '+oa.name+'.'); return;} if(ob&&ob.id!==it.id){toast('Code '+b+' is already used by '+ob.name+'.'); return;}
       var _lk=qtyLock(c); CHGSRC='Wine page';
-      var szv=parseInt(sz.dataset.v||String(it.size||750),10); if(szv!==(it.size||750)){it.size=szv; nmv=sizeName(nmv,szv);}
-      it.name=nmv; var pv=cleanPrice(pb.value), gv=cleanPrice(pg.value); if(pv)it.price=pv; else delete it.price; if(gv){it.gprice=gv; it.glass=true;} else delete it.gprice;
-      it.sheet=sn.value.trim(); it.code=code; it.type=ty.value;
+      var szv=parseInt(sz.dataset.v||String(it.size||750),10); if(szv!==(it.size||750)){it.size=szv; if(nmv)nmv=sizeName(nmv,szv);}
+      if(nmv){it.name=nmv; delete it.nmAuto;} else {it.name=snv; it.nmAuto=true;} var pv=cleanPrice(pb.value), gv=cleanPrice(pg.value); if(pv)it.price=pv; else delete it.price; if(gv){it.gprice=gv; it.glass=true;} else delete it.gprice;
+      it.sheet=snv; it.code=code; it.type=ty.value;
       var bv=bn.value.trim(), gv2=gn.value.trim();
       if(bv||a||(rb0&&(rb0.bt||rb0.btc))){var r1=rb0||mxRowFor(c,it,'bt'); r1.bt=bv; r1.btc=a; if(!r1.conf)r1.conf='Manual';}
       if(gv2||b||(rg0&&(rg0.gl||rg0.glc))){var r2=rg0||mxRowFor(c,it,'gl'); r2.gl=gv2; r2.glc=b; if(!r2.conf)r2.conf='Manual';}
@@ -15587,7 +15688,8 @@ function celShelf(c,r,u,sh,box){
   var cd=el('div','card'); cd.appendChild(el('h3',null,'Shelf '+(si+1)+(sh.tag?' · '+sh.tag:'')));
   if(!sh.w.length)cd.appendChild(el('p',null,'No wines on this shelf yet. Add the wines you see on it.'));
   sh.w.forEach(function(x,wi){
-    var q=celQ(x), v=r.cnt.cq[x.id], row=el('div','wr'); row.style.alignItems='center';
+    var q=celQ(x), v=r.cnt.cq[x.id], row=el('div','wr'); row.style.alignItems='center'; row.setAttribute('data-wrow',x.id);
+    if(SHHL===x.id){SHHL=null; row.classList.add('shhl'); row.style.cssText+=';background:#fff4c2;border-radius:12px;transition:background 1.6s'; setTimeout(function(){try{row.scrollIntoView({block:'center'}); var ii=row.querySelector('input'); if(ii)ii.focus();}catch(e){} setTimeout(function(){row.style.background='';},1800);},60);}
     if(!cnRO())row.appendChild(celArrows(wi,sh.w.length,function(d){var t=sh.w[wi]; sh.w[wi]=sh.w[wi+d]; sh.w[wi+d]=t; save(); renderMod();}));
     var nm=el('div'); nm.style.flex='1'; var wn=el('button',null,x.n); wn.type='button'; wn.setAttribute('aria-label','Details of '+x.n); wn.style.cssText='background:none;border:0;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer;text-decoration:underline dotted #9aa5a0;text-underline-offset:3px'; wn.addEventListener('click',function(ev){ev.stopPropagation(); celBubble(c,r,x,wn,function(){renderMod();});}); nm.appendChild(wn); if(!x.wid){nm.appendChild(Object.assign(el('small',null,'typed by hand · not linked'),{style:'display:block;color:#7a4f06'}));} var sub=el('small',null,q==null?'new on this shelf':'system '+q); sub.style.cssText='display:block;color:'+((v!=null&&q!=null&&v!==q)?'#b7791f':'var(--muted)')+';font-weight:'+((v!=null&&q!=null&&v!==q)?'700':'400'); if(v!=null&&q!=null&&v!==q)sub.textContent='system '+q+' · counted '+v; nm.appendChild(sub); (function(){var de=celDeltaEl(c,r,celItem(c,x)); if(de){var wr0=el('div'); wr0.appendChild(de); nm.appendChild(wr0);}})(); row.appendChild(nm);
     var st=el('div'); st.style.cssText='display:flex;align-items:center;gap:5px';
@@ -15768,47 +15870,123 @@ function cnShelves(r){
     if(seq.length===l.length)l.forEach(function(x,i){x.s=seq[i];});
   });
 }
-function cnAnalyze(c,r){
+/* difference counted - stock; less than a small rounding of glasses is no difference */
+function cnDiff(q,e){var d=Math.round((q-e)*100)/100; return Math.abs(d)<0.02?0:d;}
+function cnSys(c,it){return Math.round(stkSys(c,it)*100)/100;}
+function cnAnalyze(c,r,E){
   var mc=mcStore(r), W={}, order=[], rows=0, done=0;
   mcUnits(r).forEach(function(mu){(mc.lists[mu.key]||[]).forEach(function(x){
     rows++; var it=mcItem(c,x), k=it?it.id:'n:'+foldS(x.n);
     if(!W[k]){W[k]={k:k,it:it,n:it?it.name:x.n,rows:0,done:0,q:0}; order.push(k);}
     var w=W[k]; w.rows++; if(x.q!=null){w.done++; done++; w.q=Math.round((w.q+(parseFloat(x.q)||0))*10000)/10000;}
   });});
-  order.forEach(function(k){var w=W[k]; w.e=w.it?celStockN(w.it):null; w.st='open';
-    if(w.done&&w.done===w.rows){ if(w.e==null)w.st='ok'; else {var d=Math.round((w.q-w.e)*10000)/10000; w.st=Math.abs(d)<0.001?'ok':(d>0?'more':'less');}}
+  order.forEach(function(k){var w=W[k]; w.e=w.it?(E&&w.it.id in E?E[w.it.id]:cnSys(c,w.it)):null; w.st='open';
+    if(w.done&&w.done===w.rows){ if(w.e==null)w.st='ok'; else {var d=cnDiff(w.q,w.e); w.st=!d?'ok':(d>0?'more':'less');}}
     else if(w.done)w.st='part';});
-  var none=[]; order.forEach(function(k){var w=W[k]; if(!w.done)none.push({c:w.it&&w.it.code?String(w.it.code):'',n:w.it?(w.it.sheet||w.it.name):w.n+' (not linked to stock)'});});
+  var none=[]; order.forEach(function(k){var w=W[k]; if(!w.done&&!(w.it&&w.e<=0.004))none.push({id:w.it?w.it.id:'',c:w.it&&w.it.code?String(w.it.code):'',n:w.it?(w.it.sheet||w.it.name):w.n+' (not linked to stock)'});});
   var listed={}; order.forEach(function(k){if(W[k].it)listed[W[k].it.id]=1;});
-  (c.inv||[]).forEach(function(it){ if(!listed[it.id]&&celStockN(it)>0.004)none.push({c:it.code?String(it.code):'',n:it.sheet||it.name}); });
+  (c.inv||[]).forEach(function(it){ if(!listed[it.id]&&(E?E[it.id]||0:cnSys(c,it))>0.004)none.push({id:it.id,c:it.code?String(it.code):'',n:it.sheet||it.name}); });
   none.sort(function(a,b){return foldS(a.n)<foldS(b.n)?-1:1;});
   var cabs=mcUnits(r).map(function(mu){var p=mcProg(mc.lists[mu.key]||[]); return {key:mu.key,n:mu.name,d:p.d,t:p.n};});
   var cnt={ok:0,more:0,less:0,open:0};
   order.forEach(function(k){var s=W[k].st; if(s==='part')s='open'; cnt[s]++;});
-  return {W:W,order:order,rows:rows,done:done,pct:rows?Math.round(done/rows*100):0,none:none,cabs:cabs,cnt:cnt};
+  return {unl:order.filter(function(k){return !W[k].it&&W[k].done;}).map(function(k){return {n:W[k].n,q:W[k].q};}),W:W,order:order,rows:rows,done:done,pct:rows?Math.round(done/rows*100):0,none:none,cabs:cabs,cnt:cnt};
 }
 function cnFmt(n){return n==null?'':String(Math.round(n*100)/100);}
 function cnSnap(c,r,a){
   var under=[], over=[], all=[];
-  a.order.forEach(function(k){var w=a.W[k]; if(!w.done)return; var row={c:w.it&&w.it.code?String(w.it.code):'',n:w.it?(w.it.sheet||w.it.name):w.n,e:w.e,q:w.q,s:w.st}; all.push(row); if(w.st==='less')under.push(row); if(w.st==='more')over.push(row);});
+  a.order.forEach(function(k){var w=a.W[k]; if(!w.done)return; var row={id:w.it?w.it.id:'',c:w.it&&w.it.code?String(w.it.code):'',n:w.it?(w.it.sheet||w.it.name):w.n,e:w.e,q:w.q,s:w.st}; all.push(row); if(w.st==='less')under.push(row); if(w.st==='more')over.push(row);});
   var srt=function(x,y){return foldS(x.n)<foldS(y.n)?-1:1;}; all.sort(srt); under.sort(srt); over.sort(srt);
   return {t:Date.now(),date:tdy(),pct:a.pct,rows:a.rows,done:a.done,cnt:a.cnt,under:under,over:over,all:all,none:a.none,cabs:a.cabs.filter(function(x){return x.d<x.t;}).map(function(x){return {n:x.n,d:x.d,t:x.t};})};
 }
 function cnPrune(mc){var lim=Date.now()-183*86400000; mc.reps=(mc.reps||[]).filter(function(p){return p.t>=lim;});}
 function cnFinish(c,r){
-  var mc=mcStore(r), a=cnAnalyze(c,r), sn=cnSnap(c,r,a); cnPrune(mc); sn.ft=sn.t;
-  var old=mc.reps.filter(function(p){return p.t===mc.fin;})[0];
-  if(old){mc.reps.splice(mc.reps.indexOf(old),1); sn.t=old.t; sn.ft=old.ft||old.t; sn.date=old.date; if(old.ap)sn.ap=old.ap;
-    /* the same count again: keep the stock of the first finish, so the report still shows the real differences */
-    var E={}; old.all.forEach(function(x){E[x.c+'|'+x.n]=x.e;}); sn.under=[]; sn.over=[]; sn.cnt={ok:0,more:0,less:0,open:sn.cnt.open};
-    sn.all.forEach(function(x){var k=x.c+'|'+x.n; if(k in E)x.e=E[k]; if(x.s==='part')return; var d=x.e==null?0:Math.round((x.q-x.e)*10000)/10000; x.s=Math.abs(d)<0.001?'ok':d>0?'more':'less'; sn.cnt[x.s]++; if(d&&x.s==='less')sn.under.push(x); if(d&&x.s==='more')sn.over.push(x);});}
-  mc.reps.push(sn); mc.fin=sn.t; save(); return sn;
+  var mc=mcStore(r); cnPrune(mc); var old=cnCur(r), E=cnExp(c,old), a=cnAnalyze(c,r,E), sn=cnSnap(c,r,a); sn.ft=sn.t;
+  /* the same count again: keep the stock of the first finish (E), so the report still shows the real differences */
+  if(old){mc.reps.splice(mc.reps.indexOf(old),1); sn.t=old.t; sn.ft=old.ft||old.t; sn.date=old.date; if(old.ap)sn.ap=old.ap;}
+  sn.E=E; cnRcSnap(c,r,sn,a); sn.sg=cnSg(r,a); mc.reps.push(sn); mc.fin=sn.t; save(); return sn;
+}
+/* ----- rule 62: recount. Only the short, the extra and the not counted items; every one needs an answer before the count can be the stock ----- */
+/* stock of every item when the count was first finished. Reports from before Sidekick 203 have no E: today's stock without the later moves, and what the report says */
+function cnExp(c,sn){
+  if(sn&&sn.E)return sn.E; var E={}, m=sn?cnMoves(c,sn).m:{};
+  (c.inv||[]).forEach(function(i){E[i.id]=Math.max(0,Math.round((stkSys(c,i)-(m[i.id]||0))*100)/100);});
+  if(sn)(sn.all||[]).forEach(function(x){if(x.e==null)return; var it=(c.inv||[]).filter(function(i){return x.c?String(i.code||'')===x.c:(i.sheet||i.name)===x.n;})[0]; if(it)E[it.id]=x.e;});
+  return E;
+}
+function cnAns(r,sn){var mc=mcStore(r); if(!sn)return {}; if(!mc.rc||mc.rc.t!==sn.t)mc.rc={t:sn.t,a:{}}; return mc.rc.a;}
+function cnSg(r,a){var t=a.order.map(function(k){var w=a.W[k]; return k+':'+w.done+'/'+w.rows+':'+w.q;}).join('|')+JSON.stringify((r.mc.rc&&r.mc.rc.a)||{}), h=0; for(var i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))|0; return h;}
+/* one record per item that has to be recounted. f = the first count the answer belongs to: when the count changes, the item is asked again */
+function cnRecs(c,r,sn,a){
+  var E=cnExp(c,sn), A=cnAns(r,sn), mv=cnMoves(c,sn).m, L={}, out=[]; a=a||cnAnalyze(c,r,E);
+  mcUnits(r).forEach(function(mu){(r.mc.lists[mu.key]||[]).forEach(function(x){var it=mcItem(c,x); if(it)(L[it.id]=L[it.id]||[]).push({n:mu.name+(x.s?', shelf '+x.s:''),q:x.q==null?null:parseFloat(x.q)||0});});});
+  (c.inv||[]).forEach(function(it){
+    var w=a.W[it.id], e=E[it.id], g='', part=false; if(w&&e==null)e=0;
+    if(w&&w.done&&w.done===w.rows){var d=cnDiff(w.q,e); if(!d)return; g=d<0?'less':'more';}
+    else if(w&&w.done){g='none'; part=true;}
+    else {if(!(e>0.004))return; g='none';}
+    var f=w?w.done+'/'+w.rows+':'+w.q:'-', x=A[it.id]||null, ok=x&&x.f===f, first=w&&w.done?w.q:null;
+    out.push({it:it,g:g,part:part,e:e,q:first,f:f,mv:mv[it.id]||0,at:L[it.id]||[],ans:ok?x:null,stale:!!(x&&!ok),base:ok?cnBase(x,first):null});
+  });
+  return out;
+}
+/* the number at the time of the count. A number typed in the recount is what stands there now, so sales typed in between (mv) are given back: they are taken off once, by cnMoves */
+function cnBase(x,first){return x.ok?(first||0):Math.max(0,Math.round((x.q-(x.mv||0))*10000)/10000);}
+/* the report keeps the first number too: "First count 4, recount 5" */
+function cnRcSnap(c,r,sn,a){
+  var R=cnRecs(c,r,sn,a), by={}; R.forEach(function(x){if(x.ans)by[x.it.id]=x;}); if(!Object.keys(by).length)return;
+  sn.none=sn.none.filter(function(x){return !by[x.id];});
+  Object.keys(by).forEach(function(id){var x=by[id], row=sn.all.filter(function(y){return y.id===id;})[0]; if(!row){row={id:id,c:x.it.code?String(x.it.code):'',n:x.it.sheet||x.it.name}; sn.all.push(row);}
+    row.e=x.e; row.q=x.base; row.f=x.q; row.rc=x.ans.ok&&x.q!=null?'ok':'new'; var d=cnDiff(row.q,row.e); row.s=!d?'ok':d>0?'more':'less';});
+  var srt=function(x,y){return foldS(x.n)<foldS(y.n)?-1:1;}; sn.all.sort(srt); sn.under=sn.all.filter(function(x){return x.s==='less';}); sn.over=sn.all.filter(function(x){return x.s==='more';});
+  sn.cnt={ok:sn.all.filter(function(x){return x.s==='ok';}).length,more:sn.over.length,less:sn.under.length,open:sn.none.length+sn.all.filter(function(x){return x.s==='part';}).length};
+}
+function cnRecount(c,r,box){
+  var sn=cnCur(r), ro=cnRO(); if(!sn)return cnHome(c,r,box); cnShelves(r);
+  var A=cnAns(r,sn), R=cnRecs(c,r,sn), G=[['less','Short'],['more','Extra'],['none','Not counted']], tm=null;
+  function later(){clearTimeout(tm); tm=setTimeout(function(){save();},400);}
+  var hd=el('div','card'); hd.style.padding='16px'; hd.appendChild(Object.assign(el('b',null,'Recount'),{style:'font-size:20px;display:block'}));
+  hd.appendChild(Object.assign(el('div',null,'Only what is short, extra or not counted. Look again, then type the new total or confirm. Stock stays the same until you use the count as stock.'),{style:'font-size:13px;color:var(--muted);margin:4px 0 10px'}));
+  var pt=el('div'); pt.id='cnRcN'; pt.style.cssText='font-size:13px;font-weight:700;margin-bottom:6px'; hd.appendChild(pt); var bw=el('div'); hd.appendChild(bw); box.appendChild(hd);
+  if(!R.length)box.appendChild(Object.assign(el('div','card','Everything you counted matches the stock.'),{style:'margin-top:10px'}));
+  var ft=el('div');
+  function prog(){var n=R.filter(function(x){return x.ans;}).length, left=R.length-n; pt.textContent=n+' of '+R.length+' answered'; bw.textContent=''; bw.appendChild(cnBar(R.length?n/R.length*100:100,8)); ft.textContent='';
+    if(ro)return; var b=mkBtn(left?left+(left===1?' line still needs':' lines still need')+' an answer':'Use as stock',left?'ghost':'',function(){clearTimeout(tm); save(); cnFinishAsk(c,r);}); b.id='cnRcUse'; b.style.cssText='width:100%;min-height:52px;margin-top:14px'; ft.appendChild(b);}
+  function put(x,v){if(v)A[x.it.id]=Object.assign({f:x.f,t:Date.now()},v); else delete A[x.it.id]; x.ans=v?A[x.it.id]:null; x.stale=false; x.base=v?cnBase(x.ans,x.q):null; later(); prog();}
+  G.forEach(function(g){
+    var L=R.filter(function(x){return x.g===g[0];}); if(!L.length)return; L.sort(function(x,y){return (x.ans?1:0)-(y.ans?1:0)||(foldS(x.it.name)<foldS(y.it.name)?-1:1);});
+    var h=el('div'); h.setAttribute('data-rg',g[0]); h.style.cssText='display:flex;justify-content:space-between;font-size:13px;font-weight:800;margin:18px 4px 8px'; h.appendChild(el('span',null,g[1])); h.appendChild(el('span',null,String(L.length))); box.appendChild(h);
+    L.forEach(function(x){box.appendChild(rowFor(x));});
+  });
+  function rowFor(x){
+    var cd=el('div','card'), it=x.it, d=x.q==null||x.part?0:cnDiff(x.q,x.e); cd.setAttribute('data-rc',it.id); cd.style.cssText='padding:12px 14px;margin:0 0 8px;transition:background .2s';
+    cd.appendChild(Object.assign(el('b',null,it.name),{style:'display:block;font-size:15px;line-height:1.25'})); cd.appendChild(Object.assign(el('small',null,ssSub(it)),{style:'color:var(--muted);display:block;font-size:12px;overflow-wrap:anywhere'}));
+    var tx=x.part?'Stock '+cnFmt(x.e)+' \u00b7 '+cnFmt(x.q)+' counted so far. Some places are still empty:':x.g==='none'?'Stock '+cnFmt(x.e)+'. You did not count this. Is it 0?':'Stock '+cnFmt(x.e)+' \u00b7 counted '+cnFmt(x.q)+' \u00b7 '+cnFmt(Math.abs(d))+(d<0?' short':' extra');
+    cd.appendChild(Object.assign(el('div',null,tx),{style:'font-size:14px;font-weight:600;margin-top:6px'}));
+    var at=x.at.length?x.at.map(function(l){return l.n+': '+(l.q==null?'not counted':cnFmt(l.q));}).join(' \u00b7 '):'In no location'; cd.appendChild(Object.assign(el('div',null,at),{style:'font-size:12.5px;color:var(--muted);margin-top:3px'}));
+    if(x.part)cd.appendChild(Object.assign(el('div',null,'Is it 0 there?'),{style:'font-size:14px;font-weight:600;margin-top:4px'}));
+    if(x.mv)cd.appendChild(Object.assign(el('div',null,'Typed after the count: '+(x.mv>0?'+':'\u2212')+cnFmt(Math.abs(x.mv))+'. If you count again, type what is there now.'),{style:'font-size:12.5px;color:#7a5200;margin-top:3px'}));
+    var st=el('div','rcst'); st.style.cssText='font-size:13px;font-weight:700;margin-top:6px'; cd.appendChild(st);
+    var w=el('div'); w.style.cssText='display:flex;gap:8px;align-items:center;margin-top:8px'; cd.appendChild(w);
+    var bt=mkBtn(x.part?'Yes, 0 there':x.g==='none'?'Yes, it is 0':'It is correct','ghost',function(){inp.value=''; put(x,x.q==null?{q:0,mv:x.mv}:{ok:1}); paint();}); bt.style.cssText='flex:1;min-height:44px;margin:0';
+    var inp=el('input'); inp.type='text'; inp.inputMode='decimal'; inp.placeholder='New total'; inp.setAttribute('aria-label','New total for '+it.name); inp.style.cssText='width:112px;height:44px;border:1.5px solid var(--line);border-radius:11px;text-align:center;font:inherit;font-size:16px;font-weight:700;background:var(--surface);color:inherit;flex:none'; if(x.ans&&!x.ans.ok&&!(x.ans.q===0&&x.q==null))inp.value=String(x.ans.q);
+    inp.addEventListener('input',function(){var v=inp.value.replace(',','.').trim(), n=/^\d*\.?\d+$|^\d+\.$/.test(v)?parseFloat(v):NaN; put(x,isNaN(n)?null:{q:n,mv:x.mv}); paint();});
+    inp.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault(); inp.blur();}});
+    if(!ro){w.appendChild(bt); w.appendChild(inp);}
+    function paint(){var y=x.ans; cd.style.background=y?'rgba(31,156,110,.16)':''; bt.setAttribute('aria-pressed',y&&(y.ok||y.q===0&&!inp.value)?'true':'false');
+      st.textContent=!y?(x.stale?'The count changed after your answer. Please answer again.':''):y.ok?'\u2713 '+cnFmt(x.q)+' is correct':x.q==null?(y.q===0?'\u2713 It is 0':'\u2713 Recount '+cnFmt(y.q)):'\u2713 First count '+cnFmt(x.q)+', recount '+cnFmt(y.q);}
+    paint(); return cd;
+  }
+  box.appendChild(ft); prog();
+  var bk=mkBtn('\u2039 All locations','ghost',function(){modGo('counting');}); bk.style.cssText='width:100%;margin-top:8px'; box.appendChild(bk);
+  cnFabResult(c,r,sn);
 }
 /* ----- Sidekick 193 (rule 52): the finished count becomes the stock, only after a confirm ----- */
 function cnCur(r){var mc=mcStore(r); return (mc.reps||[]).filter(function(p){return p.t===mc.fin;})[0]||null;}
 function cnTx(sn){return sn.ap?'These counted numbers became the stock.':'Stock numbers were not changed.';}
 /* sold / received / transferred / wasted AFTER the count was finished: these stay on top of the counted number. Older days typed in later were already gone when we counted. */
 function cnMoves(c,sn){
+  if(!sn)return {m:{},n:0,sk:0};
   var ft=sn.ft||sn.t, M={}, n=0, sk=0;
   (c.log||[]).forEach(function(e){if(!(e.ts>ft))return; if(e.date&&e.date<sn.date){sk+=(e.lines||[]).length; return;} (e.lines||[]).forEach(function(l){
     var it=(l.code&&c.inv.filter(function(x){return String(x.code||'')===String(l.code);})[0])||c.inv.filter(function(x){return x.name===l.name||(l.sheet&&x.sheet===l.sheet);})[0], q=parseFloat(l.qty)||0; if(!it||!q)return;
@@ -15817,13 +15995,15 @@ function cnMoves(c,sn){
   return {m:M,n:n,sk:sk};
 }
 function cnPlan(c,r,sn){
-  var a=cnAnalyze(c,r), mv=sn?cnMoves(c,sn):{m:{},n:0,sk:0}, P={rows:[],part:[],less:0,more:0,chg:0,none:a.none.length,mv:0,sk:mv.sk};
-  a.order.forEach(function(k){var w=a.W[k]; if(!w.it||!w.done)return; if(w.done<w.rows){P.part.push(w.n); return;}
-    var d=mv.m[w.it.id]||0, sp=splitCount(Math.max(0,Math.round((w.q+d)*10000)/10000),stkG(c,w.it)), x=Math.round((sp.qty+sp.open/stkG(c,w.it)-stkSys(c,w.it))*100)/100; if(d)P.mv++; if(x<0)P.less++; if(x>0)P.more++; if(x||w.it.qty==null)P.chg++; P.rows.push({it:w.it,q:sp.qty,o:sp.open});});
+  var E=cnExp(c,sn), a=cnAnalyze(c,r,E), mv=cnMoves(c,sn), R=cnRecs(c,r,sn,a), P={rows:[],unl:a.unl,pend:0,recs:R.length,less:0,more:0,zero:0,chg:0,mv:0,sk:mv.sk}, by={};
+  function add(it,base){var d=mv.m[it.id]||0, g=stkG(c,it), sp=splitCount(Math.max(0,Math.round((base+d)*10000)/10000),g), n=sp.qty+sp.open/g, x=Math.round((n-stkSys(c,it))*100)/100;
+    if(d)P.mv++; if(x&&n<0.004)P.zero++; else if(x<0)P.less++; else if(x>0)P.more++; if(x||it.qty==null)P.chg++; P.rows.push({it:it,q:sp.qty,o:sp.open});}
+  R.forEach(function(x){by[x.it.id]=1; if(x.ans)add(x.it,x.base); else P.pend++;});
+  a.order.forEach(function(k){var w=a.W[k]; if(w.it&&w.done&&!by[w.it.id])add(w.it,w.q);});
   return P;
 }
 function cnUseStock(c,r){
-  var sn=cnFinish(c,r), P=cnPlan(c,r,sn), st=stkStore(c), oh=st.hist.filter(function(h){return h.cid===sn.t;})[0]; if(!P.rows.length)return null;
+  var sn=cnFinish(c,r), P=cnPlan(c,r,sn), st=stkStore(c), oh=st.hist.filter(function(h){return h.cid===sn.t;})[0]; if(!P.rows.length||P.pend)return null;
   try{var z=snapNow('Before the count became the stock',true); if(z&&z.catch)z.catch(function(){});}catch(e){}
   snap(c); if(oh)st.hist.splice(st.hist.indexOf(oh),1);
   st.cur={date:sn.date,cnt:{}}; P.rows.forEach(function(x){st.cur.cnt[x.it.id]={q:x.q,o:x.o};});
@@ -15831,25 +16011,60 @@ function cnUseStock(c,r){
   var h=st.hist[0]; h.cid=sn.t; if(oh){var O={}; oh.rows.forEach(function(x){O[x[0]]=x[1];}); h.mn=h.pl=h.ma=0; h.rows.forEach(function(x){if(x[0] in O)x[1]=O[x[0]]; var d=x[2]-x[1]; if(Math.abs(d)<.005)h.ma++; else if(d<0)h.mn++; else h.pl++;}); h.tot0=oh.tot0;}
   sn.ap=Date.now(); save(); try{renderList();}catch(e){} return P;
 }
-function cnFinishAsk(c,r){
+/* a line typed by hand gets its stock wine: every line with the same typed name, in the count and on the shelves. The counted number stays. */
+function cnLost(c,x){return !mcItem(c,x);}
+function cnLink(c,r,name,it){var k=foldS(name), n=0; function fix(x){if(cnLost(c,x)&&foldS(x.n)===k){x.wid=it.id; x.n=it.name; n++;}} var mc=mcStore(r); r.units.forEach(function(u){u.sh.forEach(function(sh){sh.w.forEach(fix);});}); Object.keys(mc.lists).forEach(function(y){mc.lists[y].forEach(fix);}); save(); return n;}
+function cnLinkSheet(c,r,name,done){celPick(c,r,'Which stock wine is \u201c'+name+'\u201d?',null,function(it){if(!it){toast('Pick a wine from your stock, so its bottles have a code.'); return;} cnLink(c,r,name,it); toast('Linked to '+(it.code?it.code+' \u00b7 ':'')+it.name); done&&done();});}
+function cnUnlSheet(c,r,L,skip){
+  fpSheet('Not linked to a stock code',function(bx,close){bx.classList.add('keep');
+    bx.appendChild(Object.assign(el('div',null,'These lines were typed by hand. Without a stock code their bottles cannot go into your stock. Tap a line and pick the wine.'),{style:'font-size:13px;color:var(--muted);margin:0 2px 8px'}));
+    L.forEach(function(x){var b=el('button'); b.type='button'; b.setAttribute('data-unl',x.n); b.style.cssText='display:flex;gap:10px;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:11px 2px;font:inherit;color:inherit;cursor:pointer;min-height:48px'; b.appendChild(Object.assign(el('b',null,x.n),{style:'flex:1;min-width:0'})); b.appendChild(Object.assign(el('span',null,x.q==null?'Link \u203a':num(x.q)+' counted \u203a'),{style:'color:#7a4f06;font-weight:700;font-size:13px'})); b.addEventListener('click',function(){close(); cnLinkSheet(c,r,x.n,renderMod);}); bx.appendChild(b);});
+    if(skip){var g=mkBtn('Finish without these lines','ghost',function(){close(); skip();}); g.style.cssText='width:100%;margin-top:12px'; bx.appendChild(g);}});
+}
+/* what could make a count wrong, before it is finished */
+function cnChecks(c,r,a){
+  var by={}, dup=[], out=[]; c.inv.forEach(function(i){var k=wineKey(i.code); if(k)(by[k]=by[k]||[]).push(i);}); Object.keys(by).forEach(function(k){if(by[k].length>1)dup.push(by[k]);});
+  var seen={}, unl=[]; a.order.forEach(function(k){var w=a.W[k]; if(w.it)seen[w.it.id]=1; else unl.push({n:w.n,q:w.done?w.q:null});});
+  return {dup:dup,unl:unl,loc:c.inv.filter(function(i){return !seen[i.id]&&celStockN(i)>0.004;}),noc:c.inv.filter(function(i){return !wineKey(i.code)&&celStockN(i)>0.004;})};
+}
+function cnListSheet(title,tx,L,sub,tap){fpSheet(title,function(bx,close){bx.classList.add('keep'); bx.appendChild(Object.assign(el('div',null,tx),{style:'font-size:13px;color:var(--muted);margin:0 2px 8px'})); var w=el('div'); w.style.cssText='max-height:52vh;overflow-y:auto'; L.forEach(function(i){var b=el('button'); b.type='button'; b.style.cssText='display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:10px 2px;font:inherit;color:inherit;min-height:48px'+(tap?';cursor:pointer':''); b.appendChild(Object.assign(el('b',null,i.name),{style:'display:block;font-size:14px'})); b.appendChild(Object.assign(el('small',null,sub(i)),{style:'color:var(--muted);font-size:12px'})); if(tap)b.addEventListener('click',function(){close(); tap(i);}); w.appendChild(b);}); bx.appendChild(w);});}
+function cnPlace(c,r,it){var mc=mcStore(r); fpSheet('Where is '+it.name+'?',function(bx,close){bx.classList.add('keep'); mcUnits(r).forEach(function(mu){var b=mkBtn(mu.name,'ghost',function(){mc.lists[mu.key].push({id:uid(),wid:it.id,n:it.name,q:null,man:true}); save(); close(); toast('Added to '+mu.name+'. Stock is not changed.'); renderMod();}); b.style.cssText='width:100%;margin-bottom:6px'; bx.appendChild(b);});});}
+function cnCheckCard(c,r,a,box){
+  var K=cnChecks(c,r,a), ro=cnRO(), cs=function(i){return (i.code?'Code '+i.code:'No stock code')+' \u00b7 '+num(celStockN(i))+' in stock';}, rows=[];
+  if(K.dup.length)rows.push(['Same code on two wines',K.dup.length,1,function(){var L=[]; K.dup.forEach(function(g){L=L.concat(g);}); cnListSheet('Same code on two wines','Every wine needs its own code. Open the wine in Stock and correct the code.',L,cs);}]);
+  if(K.unl.length)rows.push(['Not linked to a stock code',K.unl.length,1,function(){if(ro)return; cnUnlSheet(c,r,K.unl);}]);
+  if(K.loc.length)rows.push(['In stock, but in no location',K.loc.length,0,function(){cnListSheet('In stock, but in no location','Nobody will count these, because no location lists them. '+(ro?'':'Tap a wine to add it to a location.'),K.loc,cs,ro?null:function(i){cnPlace(c,r,i);});}]);
+  if(K.noc.length)rows.push(['In stock without a stock code',K.noc.length,0,function(){cnListSheet('In stock without a stock code','Open the wine in Stock, tap Edit and type its code.',K.noc,cs);}]);
+  if(!rows.length)return; box.appendChild(Object.assign(el('div',null,'Check before you finish'),{style:'font-size:12px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin:14px 4px 6px'}));
+  var cd=el('div','card'); cd.id='cnCheck'; cd.style.cssText='padding:0;overflow:hidden';
+  rows.forEach(function(x,i){var b=el('button'); b.type='button'; b.style.cssText='display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0;'+(i?'border-top:1px solid var(--line);':'')+'background:transparent;padding:12px 14px;font:inherit;color:inherit;cursor:pointer;min-height:52px'; b.appendChild(Object.assign(el('b',null,x[0]),{style:'flex:1;font-size:14.5px'})); b.appendChild(Object.assign(el('span',null,String(x[1])),{style:'border-radius:99px;font-size:12px;font-weight:800;padding:3px 10px;'+(x[2]?'background:#fde9e7;color:#8f1d14':'background:#fff7dc;color:#7a5200')})); b.appendChild(Object.assign(el('span',null,'\u203a'),{style:'color:#8a9a96;font-size:20px'})); b.addEventListener('click',x[3]); cd.appendChild(b);}); box.appendChild(cd);
+}
+function cnFinishAsk(c,r,go){
   var sn=cnCur(r); if(sn&&sn.ap&&Date.now()-(sn.ft||sn.t)>7*864e5){toast('This count is already closed. Tap Start new count for the next one.'); return;}
-  var P=cnPlan(c,r,sn); if(!P.rows.length){toast('Count at least one wine first.'); return;}
-  var L=['Finish the count and use it as your stock?','',P.rows.length+(P.rows.length===1?' counted wine becomes':' counted wines become')+' the new stock: '+P.less+' go down, '+P.more+' go up.'];
-  if(P.none)L.push(P.none+(P.none===1?' wine is':' wines are')+' not counted. The old number stays.');
-  if(P.part.length)L.push('Counted in only some places, the old number stays: '+P.part.slice(0,5).join('; ')+(P.part.length>5?' and '+(P.part.length-5)+' more':'')+'.');
+  if(!sn){cnMatching(c,r); return;}
+  var P=cnPlan(c,r,sn); if(P.pend){toast(P.pend+(P.pend===1?' line still needs':' lines still need')+' an answer.'); if(!/-counting-rec$/.test(location.hash))modGo('counting','rec'); return;}
+  if(P.unl.length&&!go){cnUnlSheet(c,r,P.unl,P.rows.length?function(){cnFinishAsk(c,r,true);}:null); return;}
+  if(!P.rows.length){toast('Count at least one wine first.'); return;}
+  var L=['Use this count as your stock?','',P.rows.length+(P.rows.length===1?' wine follows':' wines follow')+' the count: '+P.less+' go down, '+P.more+' go up, '+P.zero+' go to 0.'];
+  if(P.unl.length)L.push('Not linked to a stock code, so not in your stock: '+P.unl.slice(0,5).map(function(x){return x.n+' ('+num(x.q)+')';}).join('; ')+(P.unl.length>5?' and '+(P.unl.length-5)+' more':'')+'.');
   if(P.mv)L.push('Sales and deliveries typed after the count are kept ('+P.mv+(P.mv===1?' wine':' wines')+').');
   if(P.sk)L.push('Typed after the count but for a day before '+dmyShort(sn.date)+': '+P.sk+(P.sk===1?' line':' lines')+'. Not taken off again, those bottles were already gone when you counted.');
   L.push('The report is saved.');
-  mmAsk(L.join('\n'),'Finish and use as stock','Not yet',function(){var p=cnUseStock(c,r); if(!p)return; toast('Done. '+p.rows.length+' wines now follow your count.'); if(location.hash.replace('#','')==='sofia-counting-res')renderMod(); else modGo('counting','res');});
+  mmAsk(L.join('\n'),'Use as stock','Not yet',function(){var p=cnUseStock(c,r); if(!p)return; toast('Done. '+p.rows.length+' wines now follow your count.'); if(location.hash.replace('#','')==='sofia-counting-res')renderMod(); else modGo('counting','res');});
 }
 function cnStockCard(c,r,box,sn){
-  if(cnRO())return; var P=cnPlan(c,r,sn), old=sn&&sn.ap&&Date.now()-(sn.ft||sn.t)>3*864e5, cd=el('div','card'); cd.id='cnStock'; cd.style.cssText='padding:16px;margin-top:12px';
-  if(sn&&sn.ap){cd.appendChild(Object.assign(el('b',null,'✓ This count is your stock'),{style:'display:block;color:#0b6b5c;font-size:16px'})); cd.appendChild(Object.assign(el('div',null,'Since '+dmyShort(isoL(new Date(sn.ap)))+' '+hm(sn.ap)+'. Sales and deliveries continue from it. For the next month tap Start new count in the + menu.'),{style:'font-size:13px;color:var(--muted);margin-top:4px'}));
-    if(!old&&P.chg){var b2=mkBtn('Update the stock again','ghost',function(){cnFinishAsk(c,r);}); b2.style.cssText='width:100%;margin-top:12px'; cd.appendChild(b2);}}
-  else{var b=mkBtn('Finish the count and use as stock','',function(){cnFinishAsk(c,r);}); b.style.cssText='width:100%;min-height:52px'; cd.appendChild(b); cd.appendChild(Object.assign(el('div',null,'The counted numbers become your stock and the report is saved. You are asked once more before anything changes.'),{style:'font-size:12.5px;color:var(--muted);margin-top:10px'}));}
+  if(cnRO())return; var P=sn?cnPlan(c,r,sn):null, old=sn&&sn.ap&&Date.now()-(sn.ft||sn.t)>3*864e5, cd=el('div','card'); cd.id='cnStock'; cd.style.cssText='padding:16px;margin-top:12px';
+  function bt(t,k,f){var b=mkBtn(t,k,f); b.style.cssText='width:100%;min-height:'+(k?44:52)+'px'+(cd.querySelector('button')?';margin-top:8px':''); cd.appendChild(b);}
+  function note(t){cd.appendChild(Object.assign(el('div',null,t),{style:'font-size:12.5px;color:var(--muted);margin-top:10px'}));}
+  function rec(){modGo('counting','rec');}
+  if(!sn){bt('I finished the count','',function(){if(!cnAnalyze(c,r).done){toast('Count at least one wine first.'); return;} var ul=cnPlan(c,r,null).unl; if(ul.length)cnUnlSheet(c,r,ul,function(){cnMatching(c,r);}); else cnMatching(c,r);}); note('Next comes the recount of what is short, extra or not counted. Your stock does not change yet.');}
+  else if(sn.ap){cd.appendChild(Object.assign(el('b',null,'✓ This count is your stock'),{style:'display:block;color:#0b6b5c;font-size:16px'})); cd.appendChild(Object.assign(el('div',null,'Since '+dmyShort(isoL(new Date(sn.ap)))+' '+hm(sn.ap)+'. Sales and deliveries continue from it. For the next month tap Start new count in the + menu.'),{style:'font-size:13px;color:var(--muted);margin:4px 0 12px'}));
+    if(!old&&P.pend)bt('Recount \u00b7 '+P.pend,'ghost',rec); else if(!old&&P.chg)bt('Update the stock again','ghost',function(){cnFinishAsk(c,r);});}
+  else if(P.pend){bt('Recount \u00b7 '+P.pend,'',rec); bt('Use as stock','ghost',function(){cnFinishAsk(c,r);}); note('Every line needs an answer before the count can become your stock.');}
+  else{bt('Use as stock','',function(){cnFinishAsk(c,r);}); if(P.recs)bt('Recount again','ghost',rec); note('The counted numbers become your stock and the report is saved. You are asked once more before anything changes.');}
   box.appendChild(cd);
 }
-function cnWine(c,it,x,q){
+function cnWine(c,it,x,q,link){
   var ov=el('div','mmov fpbot'), bx=el('div','mmbox'); bx.setAttribute('role','dialog'); bx.setAttribute('aria-modal','true'); bx.style.cssText+=';max-height:66vh;overflow-y:auto;width:100%;max-width:480px;padding:0';
   var hd=el('div'); hd.style.cssText='position:sticky;top:0;background:var(--surface);padding:14px 16px 8px;border-bottom:1px solid var(--line)';
   var cpl=[]; var nm=el('b',null,it?it.name:x.n); nm.style.cssText='font-size:16px;line-height:1.25;display:block;padding-right:44px'; cnHold(nm,it?it.name:x.n); hd.appendChild(nm); var cpb=cpBtn(function(){return (it?it.name:x.n)+'\n'+cpl.filter(function(y){return y[1]!=='\u2014';}).map(function(y){return y[0]+': '+y[1];}).join('\n');}); cpb.style.cssText+=';position:absolute;right:12px;top:10px'; hd.appendChild(cpb); hd.appendChild(Object.assign(el('small',null,'Hold a name or code to copy it, or tap the copy icon for everything. Nothing here changes stock.'),{style:'color:var(--muted);font-size:11.5px'})); bx.appendChild(hd);
@@ -15862,7 +16077,7 @@ function cnWine(c,it,x,q){
     ln('System stock',num(celStockN(it))); if(q!=null)ln('Counted in this list',num(q));
     mx.bt.forEach(function(p){ln('Micros, bottle',p[0]); ln('Micros code, bottle',p[1]||'—',p[1]);}); mx.gl.forEach(function(p){ln('Micros, glass',p[0]); ln('Micros code, glass',p[1]||'—',p[1]);});
   } else ln('Stock','Not linked to a stock wine');
-  bx.appendChild(b);
+  bx.appendChild(b); if(!it&&link){var lk=mkBtn('Link to a stock wine','',function(){ov.remove(); link();}); lk.id='cnLinkBtn'; lk.style.cssText='width:calc(100% - 32px);margin:12px 16px 0'; bx.appendChild(lk);}
   var ok=mkBtn('OK','',function(){ov.remove();}); ok.style.cssText='width:calc(100% - 32px);margin:12px 16px 16px'; bx.appendChild(ok);
   ov.appendChild(bx); ov.addEventListener('click',function(e){if(e.target===ov)ov.remove();}); document.body.appendChild(ov);
 }
@@ -15880,7 +16095,7 @@ function cnHome(c,r,box){
     var mid=el('div'); mid.style.cssText='flex:1;min-width:0'; mid.appendChild(Object.assign(el('b',null,u.n),{style:'display:block;font-size:15px;margin-bottom:5px'})); mid.appendChild(cnBar(pc,5)); b.appendChild(mid);
     var pl=el('span',null,u.t?(full?'Done':u.d+' / '+u.t):'Empty'); pl.style.cssText='border-radius:99px;font-size:12px;font-weight:800;padding:3px 10px;flex:none;'+(full?'background:#e1f0ec;color:#0a4d42':'background:#eef1f0;color:#55657f'); b.appendChild(pl); b.appendChild(Object.assign(el('span',null,'›'),{style:'color:#8a9a96;font-size:20px'}));
     b.addEventListener('click',function(){modGo('counting','c'+u.key);}); cd.appendChild(b);});
-  box.appendChild(cd); cnStockCard(c,r,box,cnCur(r));
+  box.appendChild(cd); cnCheckCard(c,r,a,box); cnStockCard(c,r,box,cnCur(r));
   box.appendChild(Object.assign(el('div',null,'Open a location, type the number next to each wine. Stock stays the same until you finish the count.'),{style:'font-size:12px;color:var(--muted);margin:10px 4px'}));
   cnFabHome(c,r);
 }
@@ -15907,10 +16122,13 @@ function cnUnit(c,r,key,box){
   function repaint(){A=cnAnalyze(c,r); inputs.forEach(function(p){var it=mcItem(c,p.x), w=A.W[it?it.id:'n:'+foldS(p.x.n)], s=(w&&w.st)||'open', col=CN_ST[s]||CN_ST.open; p.inp.style.background=col.bg; p.inp.style.borderColor=col.bd; p.inp.style.color=col.co; p.row.style.background=(s==='ok'||s==='more'||s==='less')?col.bg:'';});}
   function rowFor(x){
     var it=mcItem(c,x), wrap=el('div'); wrap.style.cssText='position:relative;margin:0 0 7px;border-radius:14px;overflow:hidden';
-    var rm=el('button',null,'Remove'); rm.type='button'; rm.style.cssText='position:absolute;right:0;top:0;bottom:0;width:84px;border:0;background:#d6453a;color:#fff;font:inherit;font-weight:700;cursor:pointer'; rm.addEventListener('click',function(){mmAsk('Remove '+(it?it.name:x.n)+' from this list?','Remove','Keep',function(){l.splice(l.indexOf(x),1); save(); draw();});}); if(!ro)wrap.appendChild(rm);
-    var row=el('div','card'); row.style.cssText='position:relative;display:flex;align-items:center;gap:10px;padding:8px 10px;margin:0;touch-action:pan-y;transition:transform .18s ease,background .2s';
+    var rm=el('button',null,'Remove'); rm.type='button'; rm.style.cssText='position:absolute;right:0;top:0;bottom:0;width:84px;border:0;background:#d6453a;color:#fff;font:inherit;font-weight:700;cursor:pointer';
+    rm.addEventListener('click',function(){var sh=x.s?mu.src[x.s-1]:null, sw=sh?shHas(sh,x.wid?{id:x.wid,name:x.n}:null,x.n):null;
+      if(sw)mmAsk('Remove '+(it?it.name:x.n)+' from the shelf too?\nYes takes it off shelf '+x.s+' in Wine cellar and out of this list. No keeps it in both. Stock is not changed.','Yes, remove','No, keep',function(){sh.w.splice(sh.w.indexOf(sw),1); try{delete r.cnt.cq[sw.id];}catch(e){} l.splice(l.indexOf(x),1); mcSync(mu,l); save(); draw();});
+      else mmAsk('Remove '+(it?it.name:x.n)+' from this list?','Remove','Keep',function(){l.splice(l.indexOf(x),1); save(); draw();});}); if(!ro)wrap.appendChild(rm);
+    var row=el('div','card'); row.style.cssText='position:relative;display:flex;align-items:center;gap:10px;padding:8px 10px;margin:0;touch-action:pan-y;transition:transform .18s ease,background .2s'; row.setAttribute('data-cline',x.id);
     if(!ro){var G=l.filter(function(y){return (y.s||0)===(x.s||0);}); row.appendChild(celArrows(G.indexOf(x),G.length,function(d){cnMove(mu,l,x,d); draw();}));}
-    var nm=el('div'); nm.style.cssText='flex:1;min-width:0;cursor:pointer'; nm.appendChild(Object.assign(el('b',null,it?it.name:x.n),{style:'display:block;font-size:14px;line-height:1.25'})); nm.appendChild(Object.assign(el('small',null,it?(it.code?'Code '+it.code:'No stock code'):'Not linked to stock'),{style:'color:var(--muted);font-size:11.5px'})); nm.addEventListener('click',function(){cnWine(c,it,x,x.q);}); row.appendChild(nm);
+    var nm=el('div'); nm.style.cssText='flex:1;min-width:0;cursor:pointer'; nm.appendChild(Object.assign(el('b',null,it?it.name:x.n),{style:'display:block;font-size:14px;line-height:1.25'})); nm.appendChild(Object.assign(el('small',null,it?(it.code?'Code '+it.code:'No stock code'):'Not linked to a stock code. Tap to link'),{style:'color:'+(it?'var(--muted)':'#8f1d14;font-weight:700')+';font-size:11.5px'})); nm.addEventListener('click',function(){cnWine(c,mcItem(c,x),x,x.q,ro?null:function(){cnLinkSheet(c,r,x.n,draw);});}); row.appendChild(nm);
     var inp=el('input'); inp.type='text'; inp.inputMode='decimal'; inp.placeholder='—'; inp.readOnly=ro; inp.value=x.q==null?'':String(x.q); inp.setAttribute('aria-label','Counted number for '+(it?it.name:x.n)); inp.style.cssText='width:68px;height:42px;border:1.5px solid;border-radius:11px;text-align:center;font:inherit;font-size:18px;font-weight:800;flex:none';
     inp.addEventListener('input',function(){var v=inp.value.replace(',','.').trim(); if(v==='')x.q=null; else {var n=parseFloat(v); x.q=isNaN(n)||n<0?null:n;} repaint(); prog(); later();});
     inp.addEventListener('focus',function(){spacer.style.height='55vh'; try{inp.select();}catch(e){} setTimeout(function(){try{wrap.scrollIntoView({block:'center',behavior:'smooth'});}catch(e){}},320);});
@@ -15924,14 +16142,25 @@ function cnUnit(c,r,key,box){
       row.addEventListener('pointerup',end); row.addEventListener('pointercancel',end);}
     return wrap;
   }
-  function addTo(s){celPick(c,r,'Add wine to '+mu.name+(s?' · shelf '+s:''),null,function(it,nm){l.push({id:uid(),wid:it?it.id:'',n:it?it.name:nm,q:null,man:true,s:s||undefined}); l.sort(function(p,q){return (p.s||0)-(q.s||0);}); save(); draw();});}
+  function addTo(s){celPick(c,r,'Add wine to '+mu.name+(s?' · shelf '+s:''),null,function(it,nm){
+    var sh=s?mu.src[s-1]:null;
+    if(sh){var p=shPut(sh,it,nm); mcSync(mu,l); var ln=l.filter(function(x){return (x.s||0)===s&&mcKey(x)===mcKey(p.w);})[0]; SHHL=ln?ln.id:null; if(p.had)toast('Already on this shelf. Type the number here.'); save(); draw(); return;}
+    var k=mcKey({wid:it?it.id:'',n:it?it.name:nm}), ex=l.filter(function(x){return !(x.s>0)&&mcKey(x)===k;})[0];
+    if(ex){SHHL=ex.id; toast('Already in this list. Type the number here.'); draw(); return;}
+    var nl={id:uid(),wid:it?it.id:'',n:it?it.name:nm,q:null,man:true}; l.push(nl); SHHL=nl.id; l.sort(function(p,q){return (p.s||0)-(q.s||0);}); save(); draw();});}
   function draw(){list.textContent=''; inputs=[];
+    var asks=cnJoin(mu,l);
+    asks.forEach(function(a){var v=a.qn.map(function(x){return x.q;}), sum=Math.round(v.reduce(function(t,y){return t+y;},0)*100)/100, cd=el('div','card cnjoin'); cd.setAttribute('data-join',a.k); cd.style.cssText='border:1.5px solid #e0b100;background:#fff8dc';
+      var ait=mcItem(c,a.ls[0]); cd.appendChild(Object.assign(el('b',null,(ait?ait.name:a.n)+' · shelf '+(a.si+1)),{style:'display:block;font-size:14px'}));
+      cd.appendChild(Object.assign(el('div',null,v.map(function(y){return num(y);}).join(' and ')+' were typed for this wine. Is it '+num(v[0])+' or '+num(sum)+'?'),{style:'font-size:13px;margin:4px 0 8px'}));
+      if(!ro){var bs=el('div','btns'); var b1=mkBtn(num(v[0]),'ghost',function(){cnJoinPick(mu,l,a,v[0]); save(); draw();}); b1.setAttribute('data-jv','one'); var b2=mkBtn(num(sum),'',function(){cnJoinPick(mu,l,a,sum); save(); draw();}); b2.setAttribute('data-jv','sum'); bs.appendChild(b1); bs.appendChild(b2); cd.appendChild(bs);}
+      list.appendChild(cd);});
     if(!l.length)list.appendChild(Object.assign(el('div',null,'No wines in this location yet.'),{style:'color:var(--muted);font-size:13px;margin:8px 2px'}));
     var groups=[], seen={}; l.forEach(function(x){var s=x.s||0; if(seen[s]==null){seen[s]=groups.length; groups.push({s:s,rows:[]});} groups[seen[s]].rows.push(x);});
     var shelfed=groups.some(function(g){return g.s>0;});
     groups.forEach(function(g){
       if(shelfed){var h=el('div'); h.style.cssText='display:flex;align-items:center;justify-content:space-between;margin:12px 4px 6px'; h.appendChild(Object.assign(el('span',null,g.s?'Shelf '+g.s:'Added'),{style:'font-size:12px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)'})); if(!ro){var ad=el('button',null,'+ Add wine'); ad.type='button'; ad.style.cssText='border:0;background:none;color:#0b6b5c;font:inherit;font-size:13px;font-weight:700;cursor:pointer;padding:4px'; ad.addEventListener('click',function(){addTo(g.s);}); h.appendChild(ad);} list.appendChild(h);}
-      g.rows.forEach(function(x){list.appendChild(rowFor(x));});});
+      g.rows.forEach(function(x){var w=rowFor(x); list.appendChild(w); if(SHHL===x.id){SHHL=null; var rw=w.querySelector('[data-cline]'); rw.classList.add('shhl'); rw.style.background='#fff4c2'; setTimeout(function(){try{w.scrollIntoView({block:'center'}); var ii=w.querySelector('input'); if(ii)ii.focus();}catch(e){}},60); setTimeout(function(){rw.style.background='';},1900);}});});
     if(!shelfed&&!ro){var ab=mkBtn('+ Add wine from stock','ghost',function(){addTo(0);}); ab.style.cssText='width:100%;margin-top:6px;border:1.5px dashed #0b6b5c'; list.appendChild(ab);}
     repaint(); prog();}
   draw();
@@ -15941,6 +16170,7 @@ function cnIssuesHtml(sn){
   h+='<h2>Possibly under-counted wines ('+sn.under.length+')</h2>'; h+=sn.under.length?tbl(['Stock code','Wine','Stock','Counted'],sn.under.map(function(x){return [x.c,x.n,cnFmt(x.e),cnFmt(x.q)];}),[2,3]):'<p>None.</p>';
   h+='<h2>Counted more than stock ('+sn.over.length+')</h2>'; h+=sn.over.length?tbl(['Stock code','Wine','Stock','Counted'],sn.over.map(function(x){return [x.c,x.n,cnFmt(x.e),cnFmt(x.q)];}),[2,3]):'<p>None.</p>';
   h+='<h2>Not counted at all ('+sn.none.length+')</h2>'; h+=sn.none.length?tbl(['Stock code','Stock name'],sn.none.map(function(x){return [x.c,x.n];})):'<p>None.</p>';
+  var rc=sn.all.filter(function(x){return x.rc;}); if(rc.length)h+='<h2>Recounted ('+rc.length+')</h2>'+tbl(['Stock code','Wine','Stock','First count','Recount'],rc.map(function(x){return [x.c,x.n,cnFmt(x.e),x.f==null?'not counted':cnFmt(x.f),x.rc==='ok'?cnFmt(x.q)+' (confirmed)':cnFmt(x.q)];}),[2,3,4]);
   h+='<h2>Locations not finished ('+sn.cabs.length+')</h2>'; h+=sn.cabs.length?tbl(['Location','Counted','Wines'],sn.cabs.map(function(x){return [x.n,x.d,x.t];}),[1,2]):'<p>None.</p>';
   return h;
 }
@@ -15952,10 +16182,11 @@ function cnExportSheet(c,r,sn){
 }
 function cnResult(c,r,box,sn){
   var mc=mcStore(r); sn=sn||(mc.reps||[]).filter(function(p){return p.t===mc.fin;})[0]; if(!sn)return cnHome(c,r,box);
+  if(sn.t===mc.fin&&!sn.ap&&!cnRO()){cnShelves(r); if(sn.sg!==cnSg(r,cnAnalyze(c,r,cnExp(c,sn))))sn=cnFinish(c,r);}
   var cd=el('div','card'); cd.style.padding='18px'; cd.appendChild(Object.assign(el('small',null,'Count finished · '+dmyShort(sn.date)),{style:'color:var(--muted);font-weight:700'}));
   var big=el('div'); big.style.cssText='font-size:56px;font-weight:800;line-height:1.05;margin:4px 0 6px;color:#0b6b5c'; big.textContent=sn.pct+'%'; cd.appendChild(big); cd.appendChild(Object.assign(el('div',null,sn.done+' of '+sn.rows+' wine lines counted'),{style:'color:var(--muted);font-size:13px;margin-bottom:10px'})); cd.appendChild(cnBar(sn.pct,8)); box.appendChild(cd);
   var g=el('div'); g.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px';
-  [['Matches stock',sn.cnt.ok,'ok'],['Counted more',sn.cnt.more,'more'],['Counted less',sn.cnt.less,'less'],['Not counted',sn.none.length,'open']].forEach(function(p){var col=CN_ST[p[2]], d=el('div'); d.style.cssText='border:1.5px solid '+col.bd+';background:'+col.bg+';border-radius:14px;padding:10px 12px'; d.appendChild(Object.assign(el('span',null,String(p[1])),{style:'font-weight:800;font-size:22px;display:block;color:'+col.co})); d.appendChild(Object.assign(el('small',null,p[0]),{style:'color:var(--muted)'})); g.appendChild(d);}); box.appendChild(g);
+  [['Matches stock',sn.cnt.ok,'ok'],['Counted more',sn.cnt.more,'more'],['Counted less',sn.cnt.less,'less'],['Not counted',sn.none.length+sn.all.filter(function(x){return x.s==='part';}).length,'open']].forEach(function(p){var col=CN_ST[p[2]], d=el('div'); d.style.cssText='border:1.5px solid '+col.bd+';background:'+col.bg+';border-radius:14px;padding:10px 12px'; d.appendChild(Object.assign(el('span',null,String(p[1])),{style:'font-weight:800;font-size:22px;display:block;color:'+col.co})); d.appendChild(Object.assign(el('small',null,p[0]),{style:'color:var(--muted)'})); g.appendChild(d);}); box.appendChild(g);
   if(sn.t===mc.fin)cnStockCard(c,r,box,sn);
   if(!sn.ap)box.appendChild(Object.assign(el('div',null,'Your stock numbers were not changed'+(sn.t===mc.fin?' yet.':' by this count.')),{style:'font-size:12px;color:var(--muted);margin:12px 4px'}));
   cnFabResult(c,r,sn);
@@ -15973,6 +16204,7 @@ function cnHist(c,r,box){
 MODS.counting={who:'sofia',title:'Counting',render:function(id,sub,box){
   var c=S.chats[id], r=celStore(c); mcStore(r); r.mc.reps=r.mc.reps||[];
   if(sub==='res')return cnResult(c,r,box);
+  if(sub==='rec')return cnRecount(c,r,box);
   if(sub==='hist')return cnHist(c,r,box);
   if(sub&&/^h\d+$/.test(sub)){var sn=r.mc.reps.filter(function(p){return 'h'+p.t===sub;})[0]; if(sn)return cnResult(c,r,box,sn); return cnHist(c,r,box);}
   if(sub&&/^c[a-z0-9]+$/.test(sub))return cnUnit(c,r,sub.slice(1),box);
@@ -16106,10 +16338,10 @@ function wineOpen(c,it,done){
   function draw(){
     pg.textContent=''; var cpl=[]; var r=celStore(c), mx=celMicros(c,it);
     var hd=el('div'); hd.style.cssText='position:sticky;top:0;background:var(--surface,#fff);border-bottom:1px solid var(--line);padding:12px 14px;display:flex;align-items:center;gap:8px;z-index:2';
-    hd.style.paddingLeft='62px'; hd.appendChild(Object.assign(el('b',null,it.name),{style:'font-size:17px;line-height:1.25;flex:1'})); hd.appendChild(cpBtn(function(){return it.name+'\n'+cpl.filter(function(x){return x[1]!=='\u2014';}).map(function(x){return x[0]+': '+x[1];}).join('\n');})); hd.appendChild(repStar(c,it,draw)); var bk=el('button',null,'Done'); bk.type='button'; bk.style.cssText='border:0;background:#e1f0ec;color:#0a4d42;font:inherit;font-weight:800;border-radius:99px;padding:8px 14px;cursor:pointer'; bk.addEventListener('click',function(){wineClose(); done&&done();}); hd.appendChild(bk); pg.appendChild(hd);
+    hd.style.paddingLeft='62px'; var hn=el('div'); hn.style.cssText='flex:1;min-width:0'; hn.appendChild(Object.assign(el('b',null,it.name),{style:'font-size:17px;line-height:1.25;display:block'})); if(it.nmAuto){var nmy=el('small','nmy','No menu name yet'); nmy.style.cssText='display:block;font-size:12.5px;color:var(--muted);margin-top:2px'; hn.appendChild(nmy);} hd.appendChild(hn); hd.appendChild(cpBtn(function(){return it.name+'\n'+cpl.filter(function(x){return x[1]!=='\u2014';}).map(function(x){return x[0]+': '+x[1];}).join('\n');})); hd.appendChild(repStar(c,it,draw)); var bk=el('button',null,'Done'); bk.type='button'; bk.style.cssText='border:0;background:#e1f0ec;color:#0a4d42;font:inherit;font-weight:800;border-radius:99px;padding:8px 14px;cursor:pointer'; bk.addEventListener('click',function(){wineClose(); done&&done();}); hd.appendChild(bk); pg.appendChild(hd);
     var cd=el('div','card'); cd.style.cssText='padding:0;overflow:hidden;margin:12px 16px';
     function ln(k,v,last){if(v==null||v==='')return; cpl.push([k,String(v)]); var w=el('div'); w.style.cssText='display:flex;justify-content:space-between;gap:12px;padding:11px 14px;border-bottom:1px solid var(--line);font-size:14px'; w.appendChild(Object.assign(el('span',null,k),{style:'color:var(--muted)'})); w.appendChild(Object.assign(el('b',null,String(v)),{style:'text-align:right;max-width:62%;word-break:break-word'})); cd.appendChild(w);}
-    ln('Menu name',it.menu?it.name:'\u2014'); ln('Price, bottle',pnum(it.price)>0?winePrice(it):'\u2014'); if(it.glass||pnum(it.gprice)>0)ln('Price, glass',pnum(it.gprice)>0?fm2(pnum(it.gprice))+' AED':'\u2014'); ln('Stock name',it.sheet||'(no stock name)'); ln('Stock code',it.code||'\u2014');
+    ln('Menu name',it.nmAuto?'No menu name yet':(it.menu?it.name:'\u2014')); ln('Price, bottle',pnum(it.price)>0?winePrice(it):'\u2014'); if(it.glass||pnum(it.gprice)>0)ln('Price, glass',pnum(it.gprice)>0?fm2(pnum(it.gprice))+' AED':'\u2014'); ln('Stock name',it.sheet||'(no stock name)'); ln('Stock code',it.code||'\u2014');
     (mx.bt.length?mx.bt:[['\u2014','']]).forEach(function(p){ln('Micros name, bottle',p[0]); ln('Micros code, bottle',p[1]||'\u2014');}); (mx.gl.length?mx.gl:[['\u2014','']]).forEach(function(p){ln('Micros name, glass',p[0]); ln('Micros code, glass',p[1]||'\u2014');});
     var pr=[]; if(it.type)pr.push(it.type); pr.push((it.size||750)+' ml'); ln('Details',pr.join(' · '));
     ln('Bottles',celStockN(it)+(it.open?' · '+it.open+' open':'')); pg.appendChild(cd);
@@ -16358,9 +16590,11 @@ function stkParse(c,rows){
     var r=rows[i]; if(!r||!r.some(function(x){return String(x==null?'':x).trim()!=='';}))continue;
     var v=String(r[col.ct]==null?'':r[col.ct]).trim().replace(',','.'); if(v===''){out.blank++; continue;} var n=parseFloat(v); if(isNaN(n)){out.miss.push(v); continue;}
     var code=col.code>-1?String(r[col.code]==null?'':r[col.code]).trim():'', nm=(col.mn>-1&&r[col.mn])||(col.sn>-1&&r[col.sn])||'', it=null;
-    if(code)it=c.inv.filter(function(x){return String(x.code)===code;})[0]||null;
-    if(!it&&col.sn>-1&&r[col.sn])it=c.inv.filter(function(x){return x.sheet&&foldS(x.sheet)===foldS(r[col.sn]);})[0]||null;
-    if(!it&&nm)it=celMatch(c,String(nm));
+    if(code)it=codeOwner(c,code);
+    if(it&&nm&&nameDiffers(String(nm),it)&&!(col.sn>-1&&r[col.sn]&&!nameDiffers(String(r[col.sn]),it))){out.miss.push(code+' '+nm+' (code and name differ: '+code+' is '+it.name+')'); (out.clash=out.clash||[]).push({code:code,name:String(nm),own:it}); continue;}
+    if(!it&&col.sn>-1&&r[col.sn]){var sm=c.inv.filter(function(x){return x.sheet&&foldS(x.sheet)===foldS(r[col.sn])&&!codeClash(x,code);}); if(sm.length===1)it=sm[0];}
+    if(!it&&nm)it=celMatch(c,String(nm),code);
+    if(it&&out.hit.some(function(h){return h.it===it;})){out.miss.push((code||nm)+' (twice in the file)'); continue;}
     if(it)out.hit.push({it:it,n:n}); else out.miss.push(String(nm||code||'?'));
   }
   return out;
@@ -16374,7 +16608,7 @@ function stkImport(c,again){
   fi.addEventListener('change',async function(){var f=fi.files&&fi.files[0]; fi.remove(); if(!f)return;
     try{var rows; if(/\.csv$/i.test(f.name))rows=celParseCsv(await f.text()); else{await loadLib(XLSXL); var wb=window.XLSX.read(await f.arrayBuffer(),{type:'array'}); rows=window.XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:'',raw:false});}
       var res=stkParse(c,rows); if(!res){toast('I could not find a Counted column. The sheet needs Stock code or a name, and Counted.'); return;}
-      mmAsk('The file has counts for '+res.hit.length+' wines'+(res.miss.length?'. '+res.miss.length+' lines did not match your stock list and are skipped':'')+(res.blank?'. '+res.blank+' lines have no count':'')+'. Add these counts to the stock check?','Add counts','Cancel',function(){var n=stkApplyImport(c,res); toast(n+' wines counted.'); again();});}
+      mmAsk('The file has counts for '+res.hit.length+' wines'+(res.miss.length?'. '+res.miss.length+' lines did not match your stock list and are skipped'+(res.clash&&res.clash.length?' ('+res.clash.length+' of them have a code and a name that do not belong together: '+res.clash.slice(0,3).map(function(x){return x.code+' is '+x.own.name;}).join('; ')+')':''):'')+(res.blank?'. '+res.blank+' lines have no count':'')+'. Add these counts to the stock check?','Add counts','Cancel',function(){var n=stkApplyImport(c,res); toast(n+' wines counted.'); again();});}
     catch(e){toast('Could not read this file. Save it as .xlsx or .csv and try again.');}});
   fi.click();
 }
@@ -16537,12 +16771,12 @@ function viewSheet(){
     var lk=el('div','vlock'); lk.innerHTML='<svg width="14" height="14" viewBox="0 0 24 24"><path fill="#7a5a00" d="M6 10V8a6 6 0 1112 0v2h1v12H5V10zm2 0h8V8a4 4 0 00-8 0z"/></svg>View only. You can read, nothing can be changed.'; bx.appendChild(lk);
     var q=el('input'); q.type='search'; q.placeholder='Search stock'; q.setAttribute('aria-label','Search stock'); q.style.cssText='width:100%;padding:10px;border-radius:12px;border:1px solid var(--line);font:inherit;margin-bottom:6px'; bx.appendChild(q);
     var box=el('div'); bx.appendChild(box);
-    function draw(){var f=q.value.toLowerCase().trim(), n=0; box.textContent='';
-      c.inv.forEach(function(it){var hay=(it.name+' '+(it.code||'')).toLowerCase(); if(f&&hay.indexOf(f)<0)return; if(n++>=80)return;
+    function draw(){var f=q.value.trim(), n=0; box.textContent=''; var vl=ssTake(c.inv,f,80);
+      vl.forEach(function(it){n++;
         var r=el('div','vrow'), L=el('div'); L.innerHTML=''; var nm=el('span',null,it.name); L.appendChild(nm); var sm=el('small',null,(it.code||'no code')+(it.size&&it.size!==750?' · '+it.size+' ml':'')); L.appendChild(sm);
         var qt=el('b',null,(it.qty||0)+(it.open?' +'+it.open+' gl':'')); var pr=el('span',null,it.price?String(it.price):''); pr.style.color='var(--muted)';
         r.appendChild(L); r.appendChild(qt); r.appendChild(pr); box.appendChild(r);});
-      if(!n)box.appendChild(el('p',null,'Nothing found.'));}
+      if(!n)box.appendChild(el('p',null,'Nothing found.')); var vm=ssMore(vl); if(vm)box.appendChild(vm);}
     q.addEventListener('input',draw); draw();
   });
 }
@@ -16613,14 +16847,19 @@ function sqItems(id,q){
   function money(v){return (v==null||v==='')?'':'AED '+num(+v);}
   if(stkUI(a)){
     var mc={}; Object.keys(c.micros||{}).forEach(function(k){var w=c.micros[k]; (mc[w]=mc[w]||[]).push(k);});
-    (c.inv||[]).forEach(function(it){if(out.length>=8)return; var mk=mc[it.id]||[]; if(!ok(it.name+' '+(it.sheet||'')+' '+(it.code||'')+' '+mk.join(' ')+' '+(it.price==null?'':it.price)+' '+(it.gprice==null?'':it.gprice)))return;
+    /* the shared stock search (menu name, stock name, code); Micros codes and prices still find an item here (rule 14) */
+    var inv=c.inv||[], hits=qs.length?stockSearch(inv,q,60):inv.slice(0,8); if(qs.length){var ex=inv.filter(function(it){if(hits.indexOf(it)>-1)return false; var mk=mc[it.id]||[]; return ok(mk.join(' ')+' '+(it.price==null?'':it.price)+' '+(it.gprice==null?'':it.gprice));}); var tot=hits.total+ex.length; ex.slice(0,Math.max(0,60-hits.length)).forEach(function(it){hits.push(it);}); hits.total=tot;}
+    if(hits.total>hits.length)out.stkMore={n:hits.length,t:hits.total};
+    hits.forEach(function(it){var mk=mc[it.id]||[];
       var ch=[]; if(it.code)ch.push(['Stock code',it.code]); if(mk.length)ch.push(['Micros',mk.slice(0,3).join(', ')]); if(it.price!=null&&it.price!=='')ch.push(['Bottle',money(it.price)]); if(it.gprice!=null&&it.gprice!=='')ch.push(['Glass',money(it.gprice)]); ch.push(['In stock',it.qty==null?'no count':num(it.qty)]);
-      out.push({t:it.name,s:[it.code||'',it.qty==null?'no count':num(it.qty)+' in stock',money(it.price)].filter(Boolean).join(' · '),chips:ch,it:it});});
+      var shn=it.sheet&&foldS(it.sheet).trim()!==foldS(it.name).trim()?it.sheet:''; if(shn)ch.splice(1,0,['Stock name',shn]);
+      out.push({t:it.name,s:[it.code?'Code '+it.code:'No stock code',shn,it.qty==null?'no count':num(it.qty)+' in stock',money(it.price)].filter(Boolean).join(' · '),chips:ch,it:it});});
   }
-  if(id==='hana'||id==='lina'){try{rsv(S.chats.hana).list.forEach(function(r){if(out.length<8&&ok(r.name+' '+(r.table||'')+' '+(r.time||'')))out.push({t:r.name+' · '+r.pax,s:(r.time||'')+(r.status?' · '+r.status:''),chips:[['Time',r.time||'-'],['Guests',String(r.pax||'-')],['Table',String(r.table||'-')]]});});}catch(e){}}
-  if(id==='omar'){try{trS().list.forEach(function(r){var l=(r.lines&&r.lines[0])||{}; if(out.length<8&&ok(trNo(r.no)+' '+r.from+' '+r.to+' '+(l.stock||'')+' '+(l.menu||'')))out.push({t:trNo(r.no)+' · '+r.from+' → '+r.to,s:(l.menu||l.stock||'')+' × '+num(l.qty||0),chips:[['Wine',l.menu||l.stock||'-'],['Qty',num(l.qty||0)],['Date',new Date(r.ts).toLocaleDateString()]]});});}catch(e){}}
-  if(id==='karim'){try{stf(S.chats.karim).forEach(function(x){if(out.length<8&&ok(x.name+' '+(x.pos||'')+' '+(x.dept||'')))out.push({t:x.name,s:x.pos||x.role||'Staff',chips:[['Role',x.pos||x.role||'-'],['Dept',x.dept||'-']]});});}catch(e){}}
-  if(id==='leo'){try{gst(S.chats.leo).forEach(function(g){if(out.length<8&&ok(g.name+' '+(g.note||'')))out.push({t:g.name,s:g.vip?'VIP':'Guest',chips:[['Type',g.vip?'VIP':'Guest']].concat(g.note?[['Note',String(g.note).slice(0,40)]]:[])});});}catch(e){}}
+  var sb=out.length;
+  if(id==='hana'||id==='lina'){try{rsv(S.chats.hana).list.forEach(function(r){if(out.length<sb+8&&ok(r.name+' '+(r.table||'')+' '+(r.time||'')))out.push({t:r.name+' · '+r.pax,s:(r.time||'')+(r.status?' · '+r.status:''),chips:[['Time',r.time||'-'],['Guests',String(r.pax||'-')],['Table',String(r.table||'-')]]});});}catch(e){}}
+  if(id==='omar'){try{trS().list.forEach(function(r){var l=(r.lines&&r.lines[0])||{}; if(out.length<sb+8&&ok(trNo(r.no)+' '+r.from+' '+r.to+' '+(l.stock||'')+' '+(l.menu||'')))out.push({t:trNo(r.no)+' · '+r.from+' → '+r.to,s:(l.menu||l.stock||'')+' × '+num(l.qty||0),chips:[['Wine',l.menu||l.stock||'-'],['Qty',num(l.qty||0)],['Date',new Date(r.ts).toLocaleDateString()]]});});}catch(e){}}
+  if(id==='karim'){try{stf(S.chats.karim).forEach(function(x){if(out.length<sb+8&&ok(x.name+' '+(x.pos||'')+' '+(x.dept||'')))out.push({t:x.name,s:x.pos||x.role||'Staff',chips:[['Role',x.pos||x.role||'-'],['Dept',x.dept||'-']]});});}catch(e){}}
+  if(id==='leo'){try{gst(S.chats.leo).forEach(function(g){if(out.length<sb+8&&ok(g.name+' '+(g.note||'')))out.push({t:g.name,s:g.vip?'VIP':'Guest',chips:[['Type',g.vip?'VIP':'Guest']].concat(g.note?[['Note',String(g.note).slice(0,40)]]:[])});});}catch(e){}}
   if(!qs.length||ok(a.name+' '+a.role+' profile'))out.push({t:a.name,s:a.role+' · profile',chips:[['Role',a.role]],prof:true});
   return out;
 }
@@ -16628,6 +16867,7 @@ function sqRender(){
   var id=cur, box=$('sqRes'); if(!box||!id)return; box.textContent=''; var q=$('sqIn').value.trim(); var items=sqItems(id,q), rec=false;
   if(!q){var cc0=S.chats[id], rl=(cc0.sqRec||[]).map(function(t){return sqItems(id,t).filter(function(x){return x.t===t&&!x.prof;})[0];}).filter(Boolean); if(id==='marco'&&cc0.sqCnt)rl.sort(function(x,y){return (cc0.sqCnt[y.t]||0)-(cc0.sqCnt[x.t]||0);}); if(rl.length){items=rl; rec=true;} box.appendChild(el('div','sqh',rec?(id==='marco'?'MOST SEARCHED':'RECENTLY VIEWED'):sqPlace(byId[id]).toUpperCase()));}
   if(!items.length){box.appendChild(el('div','sqh','NOTHING FOUND'));}
+  if(items.stkMore){var smn=el('div','sqh ssmore','SHOWING '+items.stkMore.n+' OF '+items.stkMore.t+' \u00b7 TYPE MORE'); smn.setAttribute('data-more',items.stkMore.t); box.appendChild(smn);}
   var canAct=!(VIEWONLY||CRO);
   items.forEach(function(r,i){
     var b=el('button','sqr'); b.type='button'; var d=el('div'); d.appendChild(el('b',null,r.t)); d.appendChild(el('small',null,r.s)); b.appendChild(d);
@@ -17031,7 +17271,7 @@ function cnMatchRows(c,r,sn){
   var W=(c.waste||[]).filter(function(w){return w.ts>prev&&w.ts<=sn.t+864e5;}), out=[];
   sn.all.forEach(function(x){
     if(x.q==null||x.e==null)return; var d=Math.round((x.q-x.e)*100)/100; if(!d)return;
-    var it=(c.inv||[]).filter(function(i){return (x.c&&String(i.code)===x.c)||i.name===x.n||(i.sheet&&i.sheet===x.n);})[0];
+    var it=(c.inv||[]).filter(function(i){return x.id?i.id===x.id:(x.c&&String(i.code)===x.c)||i.name===x.n||(i.sheet&&i.sheet===x.n);})[0];
     var ws=W.filter(function(w){return it&&((w.sid&&w.sid===it.id)||(w.code&&String(w.code)===String(it.code)));}).map(function(w){var R=wsR(w.why); return (R?R.l:w.why)+' '+num(w.qty)+(w.unit==='glass'?' gl':'')+(w.take?' (taken from stock)':' (not taken from stock)');});
     var mx=it?celMicros(c,it):null, ok=!!(mx&&(mx.bt.some(function(p){return p[1];})||mx.gl.some(function(p){return p[1];})||mx.codes.length));
     out.push({c:x.c,n:x.n,e:x.e,q:x.q,d:d,w:ws.join('; '),m:ok?'Matched':'Unmatched'});
@@ -17292,7 +17532,7 @@ A.forEach(function(x){kbLoad(x.id).then(function(){kbResumeAll(x.id); kbBarUpdat
 kbLoad('lib').then(function(){kbResumeAll('lib'); kbBarUpdate(); if(libId==='lib'&&!$('libView').hidden)renderLib('lib');});
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'){A.forEach(function(x){kbResumeAll(x.id);}); kbWake(); kbBarUpdate();}});
 setTimeout(bkNag,6000);
-if(window.__DB_TEST__)window.__DB_TEST__({PHPEND:PHPEND,ocrPhotoFlow:ocrPhotoFlow,aiSet:function(o,t,n){aiOff=o;AIOFFT=t;AINOTE=n;},wsParse:wsParse,wsHandle:wsHandle,wsApply:wsApply,wsInfo:wsInfo,cnMatchRows:cnMatchRows,respond:respond,mcStore:mcStore,mcUnits:mcUnits,celU:celU,celCap:celCap,wlFind:wlFind,WL26:WL26,CELLAY:CELLAY,rsSeat:rsSeat,rsvCheck:rsvCheck,saveFile:saveFile,shareOut:shareOut,seatFull:seatFull,fsV:fsV,fsRender:fsRender,setUnlock:function(v){rsUnlock=v;},pzAttach:pzAttach,repParse:repParse,repHandle:repHandle,repApply:repApply,repFavSet:repFavSet,rpData:rpData,rpLayout:rpLayout,rpPdf:rpPdf,rpHtml:rpHtml,bkAuto:bkAuto,bkSt:bkSt,bkHealth:bkHealth,reqPull:reqPull,reqMineSync:reqMineSync,reqList:reqList,reqDecide:reqDecide,reqAsk:reqAsk,mxFix26:mxFix26,shareMake:shareMake,cloudSignIn:cloudSignIn,cloudSync:cloudSync,save:save,shareLive:shareLive,shareFetch:shareFetch,cmGet:cmGet,emDoc:emDoc,emPdf:emPdf,emPull:emPull,emMenu:emMenu,emPick:emPick,cmPrice:cmPrice,emExport:emExport,emHas:emHas,wlPdf:wlPdf,wlHtml:wlHtml,wlCmd:wlCmd,wlRows:wlRows,wlOpt:wlOpt,sendPhoto:sendPhoto,send:send,getSample:getSample,beginDraft:beginDraft,dsave:dsave,getDraft:function(){return draft;},KEY:KEY,wineEditSheet:wineEditSheet,celDiffs:celDiffs,photoFollow:photoFollow,PHPEND:PHPEND,push:push,save:save,modGo:modGo,mcRows:mcRows,celOutIt:celOutIt,celIn:celIn,celLocs:celLocs,celApply:celApply,renderSettings:renderSettings,renderInfo:renderInfo,celStore:celStore,celShFree:celShFree,celWineFree:celWineFree,celShTot:celShTot,SS:function(){return S;},kbBest:kbBest,kbClean:kbClean,kbBuild:kbBuild,studySend:studySend,rsPlan:rsPlan,tbDim:tbDim,tbShape:tbShape,tbMerge:tbMerge,tbSnap:tbSnap,tbSplit:tbSplit,wineAny:wineAny,mxInit:mxInit,mxLearn:mxLearn,wineOpen:wineOpen,photoOrOcr:photoOrOcr,gqCount:gqCount,kbSlot:kbSlot,libAll:libAll,renderLib:renderLib,libPicker:libPicker,kbShare:kbShare,celInvTotals:celInvTotals,stkPdfRes:stkPdfRes,stkReportRes:stkReportRes,bkStatus:bkStatus,openBackup:openBackup,packData:packData,unpackData:unpackData,applyPacked:applyPacked,bkNag:bkNag,todoPoke:todoPoke,save:save,barPlan:barPlan,celSale:celSale,wineOpen:wineOpen,chgLoad:chgLoad,openSettings:openSettings,chgStore:chgStore,chgDiff:chgDiff,stkRows:stkRows,stkCounts:stkCounts,stkParse:stkParse,stkApplyImport:stkApplyImport,stkAccept:stkAccept,stkSheets:stkSheets,stkStore:stkStore,celParseCsv:celParseCsv,celStore:celStore,celParseRows:celParseRows,celParseCsv:celParseCsv,celApplyImport:celApplyImport,celRows:celRows,celXlsx:celXlsx,celCollect:celCollect,celApply:celApply,celSwap:celSwap,rtSeed:rtSeed,evMenuItems:evMenuItems,evFind:evFind,evAddDish:evAddDish,rtGridArr:rtGridArr,rtXlsx:rtXlsx,rtDiff:rtDiff,rtPages:rtPages,rtGrid:rtGrid,rtParseGrid:rtParseGrid,rtHandle:rtHandle,rtApplyImport:rtApplyImport,fpImportBuf:fpImportBuf,fpPut:fpPut,fpPlan:fpPlan,fpHandle:fpHandle,fpTablesOf:fpTablesOf,getS:function(){return S;},cmGet:cmGet,fileRoute:fileRoute,costRefresh:costRefresh,pbL:pbL,pbSearch:pbSearch,cmRecipeSheets:cmRecipeSheets,cmDishCost:cmDishCost,pcTeam:pcTeam,cxList:cxList,pbSet:pbSet,cmTouch:cmTouch,emMenu:emMenu,emPick:emPick,emCount:emCount,emPages:emPages,emDoc:emDoc,emOpenDiff:emOpenDiff,emApply:emApply,emTeam:emTeam,emCmd:emCmd,evIntentRx:evIntentRx,save:save,send:send,openChat:openChat,teamFlow:teamFlow,foreignGuard:foreignGuard,kbDetail:kbDetail,baseApply:baseApply,BASE:BASE,kbAdd:kbAdd,kbEnqueue:kbEnqueue,kbSearch:kbSearch,kbLoad:kbLoad,kbRemove:kbRemove,kbCloze:kbCloze,kbSlot:kbSlot,kbAnswer:kbAnswer,readAny:readAny,exportRows:exportRows,xlsxBuild:xlsxBuild,pdfBuild:pdfBuild,csvBuild:csvBuild,handleExport:handleExport,exportStock:exportStock,needsRules:needsRules,buildPrompt:buildPrompt,teamSpeakersFor:teamSpeakersFor,dataBlock:dataBlock,stockRows:stockRows,parseCount:parseCount,splitCount:splitCount,idfWeights:idfWeights,rankMatches:rankMatches,aliasSet:aliasSet,handleMatches:handleMatches,respond:respond,respondTeam:respondTeam,parseList:parseList,applyList:applyList,avatarSVG:avatarSVG,glassCard:glassCard,parseMenuText:parseMenuText,looksMenu:looksMenu,autoMatch:autoMatch,searchPool:searchPool,scoreName:scoreName,sendGlassEdit:sendGlassEdit,guessType:guessType,getS:function(){return S;},A:A});
+if(window.__DB_TEST__)window.__DB_TEST__({cnFinish:cnFinish,cnRecs:cnRecs,stockSearch:stockSearch,ssKeep:ssKeep,trFind:trFind,profileSearch:profileSearch,sqItems:sqItems,stockAddSheet:stockAddSheet,wineEditSheet:wineEditSheet,wineOpen:wineOpen,mcLookup:mcLookup,stockRowsP:stockRowsPaste,nameDiffers:nameDiffers,cntDupes:cntDupes,countSave:countSave,celFind:celFind,celMatch:celMatch,cnPlan:cnPlan,cnLink:cnLink,cnUseStock:cnUseStock,mcItem:mcItem,findMatch:findMatch,applyChg:applyChg,buildPlan:buildPlan,PHPEND:PHPEND,ocrPhotoFlow:ocrPhotoFlow,aiSet:function(o,t,n){aiOff=o;AIOFFT=t;AINOTE=n;},wsParse:wsParse,wsHandle:wsHandle,wsApply:wsApply,wsInfo:wsInfo,cnMatchRows:cnMatchRows,respond:respond,mcStore:mcStore,mcUnits:mcUnits,celU:celU,celCap:celCap,wlFind:wlFind,WL26:WL26,CELLAY:CELLAY,rsSeat:rsSeat,rsvCheck:rsvCheck,saveFile:saveFile,shareOut:shareOut,seatFull:seatFull,fsV:fsV,fsRender:fsRender,setUnlock:function(v){rsUnlock=v;},pzAttach:pzAttach,repParse:repParse,repHandle:repHandle,repApply:repApply,repFavSet:repFavSet,rpData:rpData,rpLayout:rpLayout,rpPdf:rpPdf,rpHtml:rpHtml,bkAuto:bkAuto,bkSt:bkSt,bkHealth:bkHealth,reqPull:reqPull,reqMineSync:reqMineSync,reqList:reqList,reqDecide:reqDecide,reqAsk:reqAsk,mxFix26:mxFix26,shareMake:shareMake,cloudSignIn:cloudSignIn,cloudSync:cloudSync,save:save,shareLive:shareLive,shareFetch:shareFetch,cmGet:cmGet,emDoc:emDoc,emPdf:emPdf,emPull:emPull,emMenu:emMenu,emPick:emPick,cmPrice:cmPrice,emExport:emExport,emHas:emHas,wlPdf:wlPdf,wlHtml:wlHtml,wlCmd:wlCmd,wlRows:wlRows,wlOpt:wlOpt,sendPhoto:sendPhoto,send:send,getSample:getSample,beginDraft:beginDraft,dsave:dsave,getDraft:function(){return draft;},KEY:KEY,wineEditSheet:wineEditSheet,celDiffs:celDiffs,photoFollow:photoFollow,PHPEND:PHPEND,push:push,save:save,modGo:modGo,mcRows:mcRows,celOutIt:celOutIt,celIn:celIn,celLocs:celLocs,celApply:celApply,renderSettings:renderSettings,renderInfo:renderInfo,celStore:celStore,celShFree:celShFree,celWineFree:celWineFree,celShTot:celShTot,SS:function(){return S;},kbBest:kbBest,kbClean:kbClean,kbBuild:kbBuild,studySend:studySend,rsPlan:rsPlan,tbDim:tbDim,tbShape:tbShape,tbMerge:tbMerge,tbSnap:tbSnap,tbSplit:tbSplit,wineAny:wineAny,mxInit:mxInit,mxLearn:mxLearn,wineOpen:wineOpen,photoOrOcr:photoOrOcr,gqCount:gqCount,kbSlot:kbSlot,libAll:libAll,renderLib:renderLib,libPicker:libPicker,kbShare:kbShare,celInvTotals:celInvTotals,stkPdfRes:stkPdfRes,stkReportRes:stkReportRes,bkStatus:bkStatus,openBackup:openBackup,packData:packData,unpackData:unpackData,applyPacked:applyPacked,bkNag:bkNag,todoPoke:todoPoke,save:save,barPlan:barPlan,celSale:celSale,wineOpen:wineOpen,chgLoad:chgLoad,openSettings:openSettings,chgStore:chgStore,chgDiff:chgDiff,stkRows:stkRows,stkCounts:stkCounts,stkParse:stkParse,stkApplyImport:stkApplyImport,stkAccept:stkAccept,stkSheets:stkSheets,stkStore:stkStore,celParseCsv:celParseCsv,celStore:celStore,celParseRows:celParseRows,celParseCsv:celParseCsv,celApplyImport:celApplyImport,celRows:celRows,celXlsx:celXlsx,celCollect:celCollect,celApply:celApply,celSwap:celSwap,rtSeed:rtSeed,evMenuItems:evMenuItems,evFind:evFind,evAddDish:evAddDish,rtGridArr:rtGridArr,rtXlsx:rtXlsx,rtDiff:rtDiff,rtPages:rtPages,rtGrid:rtGrid,rtParseGrid:rtParseGrid,rtHandle:rtHandle,rtApplyImport:rtApplyImport,fpImportBuf:fpImportBuf,fpPut:fpPut,fpPlan:fpPlan,fpHandle:fpHandle,fpTablesOf:fpTablesOf,getS:function(){return S;},cmGet:cmGet,fileRoute:fileRoute,costRefresh:costRefresh,pbL:pbL,pbSearch:pbSearch,cmRecipeSheets:cmRecipeSheets,cmDishCost:cmDishCost,pcTeam:pcTeam,cxList:cxList,pbSet:pbSet,cmTouch:cmTouch,emMenu:emMenu,emPick:emPick,emCount:emCount,emPages:emPages,emDoc:emDoc,emOpenDiff:emOpenDiff,emApply:emApply,emTeam:emTeam,emCmd:emCmd,evIntentRx:evIntentRx,save:save,send:send,openChat:openChat,teamFlow:teamFlow,foreignGuard:foreignGuard,kbDetail:kbDetail,baseApply:baseApply,BASE:BASE,kbAdd:kbAdd,kbEnqueue:kbEnqueue,kbSearch:kbSearch,kbLoad:kbLoad,kbRemove:kbRemove,kbCloze:kbCloze,kbSlot:kbSlot,kbAnswer:kbAnswer,readAny:readAny,exportRows:exportRows,xlsxBuild:xlsxBuild,pdfBuild:pdfBuild,csvBuild:csvBuild,handleExport:handleExport,exportStock:exportStock,needsRules:needsRules,buildPrompt:buildPrompt,teamSpeakersFor:teamSpeakersFor,dataBlock:dataBlock,stockRows:stockRows,parseCount:parseCount,splitCount:splitCount,idfWeights:idfWeights,rankMatches:rankMatches,aliasSet:aliasSet,handleMatches:handleMatches,respond:respond,respondTeam:respondTeam,parseList:parseList,applyList:applyList,avatarSVG:avatarSVG,glassCard:glassCard,parseMenuText:parseMenuText,looksMenu:looksMenu,autoMatch:autoMatch,searchPool:searchPool,scoreName:scoreName,sendGlassEdit:sendGlassEdit,guessType:guessType,getS:function(){return S;},A:A});
 })();
 </script>
 
