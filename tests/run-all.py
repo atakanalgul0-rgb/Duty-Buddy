@@ -3,6 +3,7 @@
 #   python3 tests/run-all.py --part 2/3 only the second third (GitHub runs three parts side by side)
 # It starts its own server on :8768. A test that fails is tried once more; if it fails twice, the release stops.
 import os,sys,glob,subprocess,time,threading,http.server,functools,socketserver
+os.environ['TZ']='Asia/Dubai' # the clock of the restaurant: GitHub runs on UTC, where the night before 4:00 is another day (find-everything.py failed at 00:30 UTC)
 from concurrent.futures import ThreadPoolExecutor
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__))); os.chdir(ROOT)
 class H(http.server.SimpleHTTPRequestHandler):
