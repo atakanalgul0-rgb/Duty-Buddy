@@ -35,7 +35,7 @@ with sync_playwright() as p:
     g.locator('#prBand').click(); g.get_by_role('button',name='Leave practice').click(); g.wait_for_timeout(5000); assert g.url.rstrip('/')==U.rstrip('/'); assert g.evaluate("__T.getS().chats.sofia.inv.some(i=>i.name==='Real wine'&&i.qty===3)") and g.locator('#prBand').count()==0
     ck=g.evaluate("caches.keys()"); assert any(k.startswith('practice-') for k in ck) and any(k.startswith('dutybuddy-sidekick') for k in ck),ck
     # Settings > Practice goes there
-    g.evaluate("__T.openSettings()"); g.wait_for_timeout(500); r=g.locator('#setPg button',has_text='Practice'); r.scroll_into_view_if_needed(); r.click(); g.wait_for_timeout(4000); assert g.url==U+'test/'
+    g.evaluate("__T.openSettings()"); g.wait_for_timeout(500); r=g.locator('#setPg button',has_text='Practice'); r.scroll_into_view_if_needed(); r.click(position={'x':20,'y':20}); g.wait_for_timeout(4000); assert g.url==U+'test/'
     # a phone that does not allow own storage: the page stops
     c2=b.new_context(); c2.add_init_script("var od=Object.defineProperty; Object.defineProperty=function(o,k,d){if(o===window&&k==='localStorage')throw new Error('no'); return od(o,k,d);}"); c2.route('**/fonts.*/**',lambda r:r.abort()); h=c2.new_page(); h.goto(U+'test/',wait_until='commit'); h.wait_for_timeout(2500); assert 'cannot run' in h.locator('body').inner_text() and h.evaluate("localStorage.length")==0
     assert not errs,errs; b.close()
