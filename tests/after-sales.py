@@ -35,7 +35,7 @@ with sync_playwright() as p:
     assert '1 bottle less' in str(pg.evaluate("i=>window.__T.csOpen(window.__T.getS().chats.sofia,i)",I['moet'][0]))
     # kept after closing
     pg.wait_for_timeout(500); pg.reload(); pg.wait_for_timeout(4500); assert cs()==1 and '\u2713 Correct' in row('red').inner_text() and 'Different: 6' in row('moet').inner_text()
-    pg.screenshot(path='s.png')
+    pg.screenshot(path='/tmp/s.png')
     # shown in the recount
     pg.evaluate("""i=>{const T=window.__T,c=T.getS().chats.sofia,r=T.cntStore(c); T.mcUnits(r); T.cnFinish(c,r); location.hash='sofia-counting-rec';}""",I['moet'][0]); pg.wait_for_timeout(1200)
     k=pg.locator('[data-rc="%s"]'%I['moet'][0])

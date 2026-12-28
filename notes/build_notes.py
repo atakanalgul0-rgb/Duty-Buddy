@@ -297,7 +297,7 @@ W=[
 ('Signature cocktail list','Names and recipes (ml) of your classic and signature cocktails (about 12 signatures).','B03','Waiting'),
 ('Cocktail Micros codes and names','Needed so a cocktail sale takes the ingredients out by recipe.','B08','Waiting'),
 ('Who counts in the kitchen','Which role counts kitchen stock and holds the kitchen recount.','M01, K01','Waiting'),
-('Evening files (earlier request)','Ling Ling approval limits and any other documents you planned to send.','S02, I01','Waiting'),
+('Evening files (earlier request)','Approval limits and any other documents you planned to send.','S02, I01','Waiting'),
 ]
 sheet('Waiting for you','Waiting for you','Things I cannot invent. Send them any time; I will mark the row Done.',['Item','What exactly','Unlocks','Status'],[34,90,20,12],W,{4:{'Waiting':'F6D5D5'}})
 

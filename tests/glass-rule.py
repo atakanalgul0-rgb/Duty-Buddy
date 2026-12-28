@@ -14,7 +14,7 @@ with sync_playwright() as p:
     print(pg.locator('.chg .s2').all_inner_texts()); print(pg.locator('.chg .nm').all_inner_texts())
     pg.evaluate("()=>{[...document.querySelectorAll('button')].filter(b=>b.innerText.trim()==='Skip').forEach(b=>b.click())}"); pg.wait_for_timeout(300)
     print(pg.evaluate("()=>[...document.querySelectorAll('.chg')].map(e=>e.innerText)"))
-    pg.screenshot(path='s.png')
+    pg.screenshot(path='/tmp/s.png')
     pg.locator('button:has-text("Yes, we sold")').first.dispatch_event('click'); pg.wait_for_timeout(600)
     print(pg.evaluate("()=>{const S=window.__T.getS();const c=S.chats[Object.keys(S.chats)[0]];const w=c.inv.filter(x=>x.id==='w1')[0];return [w.qty,w.open,JSON.stringify(c.log.slice(-1))]}"))
     print(pg.locator('.msg, .bub').last.inner_text()[:300]); print(errs)

@@ -9,7 +9,7 @@ SEED="""()=>{const T=window.__T,S=T.getS(),c=S.chats.sofia,d=new Date(),iso=x=>{
  S.chats.victor.sales=[{id:'f',date:t,food:1200,bev:0,other:0,covers:20}]; S.chats.victor.costs=[{id:'k',date:t,cat:'Food cost',amount:360},{id:'l',date:t,cat:'Staff',amount:500}];
  c.waste=[{id:'w',ts:1,date:t,name:W[0].name,sid:W[0].id,code:W[0].code,qty:1,unit:'bottle',why:'corked',take:false}];
  S.chats.omar.sOrd=[{id:'o',ts:Date.now(),st:0,lines:[{id:W[4].id,name:W[4].name,q:7}]}];
- S.chats.omar.tr=Object.assign(S.chats.omar.tr||{},{list:[{id:'t',no:12,ts:Date.now(),from:'Ling Ling',to:'Elements',by:'Omar',note:'',lines:[{code:W[5].code,stock:W[5].name,menu:'',qty:2,unit:'BT'}]}]});
+ S.chats.omar.tr=Object.assign(S.chats.omar.tr||{},{list:[{id:'t',no:12,ts:Date.now(),from:'Restaurant',to:'Elements',by:'Omar',note:'',lines:[{code:W[5].code,stock:W[5].name,menu:'',qty:2,unit:'BT'}]}]});
  const R=S.chats.hana.rsv; if(R){R.date=t;R.list=[{id:'r1',time:'19:00',name:'Ms Hill',pax:2,table:'4',status:'booked',note:'ALLERGY: nuts'},{id:'r2',time:'20:00',name:'Mr Khan',pax:4,table:'7',status:'booked',note:''}];}
  c.cellar=c.cellar||{}; c.cellar.mc=Object.assign(c.cellar.mc||{lists:{}},{fin:5,reps:[{t:5,ts:5,date:t,pct:100,all:[{id:W[0].id,c:W[0].code||'',n:W[0].name,e:10,q:8},{id:W[1].id,c:W[1].code||'',n:W[1].name,e:10,q:11},{id:W[2].id,c:'',n:W[2].name,e:10,q:10}]}]});
  const m=new Date(d); m.setDate(m.getDate()-(m.getDay()+6)%7); S.chats.karim.staff=(S.chats.karim.staff||[]).concat([{id:'x1',name:'Ana Lopez',pos:'Waiter'},{id:'x2',name:'Ben Cole',pos:'Bartender'}]); S.chats.karim.rota={weeks:{[iso(m)]:{rows:[{sid:'x1',v:['O','M','OFF','O','SICK','','O']},{sid:'x2',v:['M','M','M','OFF','OFF','O','O']}]}}};

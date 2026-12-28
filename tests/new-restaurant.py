@@ -33,11 +33,11 @@ with sync_playwright() as p:
     rid=pg.evaluate("()=>localStorage.getItem('dutybuddy.restact')")
     assert 'Zzyzx' in pg.evaluate("(k)=>localStorage.getItem(k)",'dutybuddy.r.'+rid), 'not saved in the restaurant own key'
     raw=pg.evaluate("()=>localStorage.getItem('dutybuddy.v2')"); assert 'Zzyzx' not in raw, 'main data touched'
-    # switch back to Ling Ling
+    # switch back to Restaurant
     pg.evaluate("()=>{location.hash=''}"); pg.wait_for_timeout(500)
-    pg.click('#restBtn'); pg.locator('button',has_text='Ling Ling').first.click(); pg.wait_for_timeout(5000); skip(pg)
+    pg.click('#restBtn'); pg.locator('button',has_text='Restaurant').first.click(); pg.wait_for_timeout(5000); skip(pg)
     assert pg.evaluate("()=>localStorage.getItem('dutybuddy.restact')")=='main'
-    assert pg.evaluate("()=>window.__T.getS().chats.sofia.inv.length")>0, 'Ling Ling data lost'
+    assert pg.evaluate("()=>window.__T.getS().chats.sofia.inv.length")>0, 'Restaurant data lost'
     assert 'Zzyzx' not in pg.evaluate("()=>localStorage.getItem('dutybuddy.v2')")
     print(errs); assert not errs
     print('new-restaurant OK')

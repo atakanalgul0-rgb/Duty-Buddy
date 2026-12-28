@@ -13,7 +13,7 @@ with sync_playwright() as p:
     errs=[]; pg.on('pageerror',lambda e:errs.append(str(e)))
     pg.goto('http://localhost:8768/index.html'); pg.wait_for_timeout(6500); skip(pg)
     main0=ev(pg,"()=>localStorage.getItem('dutybuddy.v2')")
-    # Ling Ling has no Delete button
+    # Restaurant has no Delete button
     pg.click('#restBtn'); assert pg.locator('[data-del]').count()==0; pg.keyboard.press('Escape') if False else None
     pg.click('#rstAdd'); pg.fill('#rstName','Del Bistro'); pg.fill('#rstLoc','Dubai'); pg.set_input_files('#rstLogoFile','/tmp/logo.png'); pg.wait_for_timeout(500)
     pg.click('#rstCreate'); pg.wait_for_timeout(5000); skip(pg)
