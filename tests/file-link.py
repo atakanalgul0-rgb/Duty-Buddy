@@ -34,7 +34,7 @@ with sync_playwright() as p:
     for lab,key in (('Matching PDF','match'),('All counted wines','all'),('Matching Excel','matchx'),('Month-end count','month')):
         fab(pg,'Export'); pg.evaluate("(l)=>[...document.querySelectorAll('button')].filter(b=>b.offsetParent&&b.innerText.trim().indexOf(l)===0)[0].click()",lab); pg.wait_for_timeout(500)
         pdf(key) if key in('match','all') else grab(key)
-    assert set(codes)<={'month'},codes.keys()
+    assert set(codes)<={'month','issues'},codes.keys() # 170 wines that all differ: ten pages, the file code is used for it
     assert pg.evaluate(STATE)==before,'an export changed the count or the stock'
     # the browser side: open the link, tap Download, get the real file
     c2=b.new_context(accept_downloads=True,viewport={'width':412,'height':700})
