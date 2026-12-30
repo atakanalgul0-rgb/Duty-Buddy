@@ -13,7 +13,7 @@ with sync_playwright() as p:
     pg.reload(); pg.wait_for_timeout(7000)
     co=pg.evaluate("__T.coInfo()"); assert co['n']=='Hill Foods LLC' and co['lg']['d'].startswith('data:image/jpeg') and len(co['lg']['d'])<90000,co
     pg.evaluate("()=>{const d=new Date(); return __T.papOpen('stock',d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2),'sofia')}")
-    pg.wait_for_selector('#printOv iframe'); f=pg.frame_locator('#printOv iframe'); assert f.locator('img.lg').count()==1 and 'TRN 100200300' in f.locator('.co').inner_text()
+    pg.wait_for_selector('#printOv iframe'); f=pg.frame_locator('#printOv iframe'); assert f.locator('image.lg').count()>=1 and any('TRN 100200300' in x for x in f.locator('text').all_text_contents())
     with pg.expect_download() as dl: pg.click('#printOv .pbar button:has-text("Save PDF")')
     dl.value.save_as('/tmp/co.pdf'); t=subprocess.run(['pdftotext','-l','1','/tmp/co.pdf','-'],capture_output=True,text=True).stdout
     assert 'Hill Foods LLC' in t and 'Trade licence 123456' in t,t[:300]; assert 'jpeg' in subprocess.run(['pdfimages','-list','/tmp/co.pdf'],capture_output=True,text=True).stdout

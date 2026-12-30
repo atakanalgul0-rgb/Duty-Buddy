@@ -1,4 +1,4 @@
-# Rules 99, 101: 39 report papers in one design. They only read: no stock number, no record changes. Real numbers or a plain "nothing yet", never invented ones.
+# Rules 99, 101: 46 report papers in one design. They only read: no stock number, no record changes. Real numbers or a plain "nothing yet", never invented ones.
 import sys,re,os,subprocess
 from playwright.sync_api import sync_playwright
 OUT=sys.argv[1] if len(sys.argv)>1 else ''
@@ -23,7 +23,7 @@ with sync_playwright() as p:
     pg.evaluate("()=>{location.hash='hana-bookings'}"); pg.wait_for_timeout(600); pg.evaluate(SEED)
     # the door: Reports tab, first row
     pg.evaluate("()=>{location.hash=''}"); pg.wait_for_timeout(400); pg.evaluate("()=>document.querySelector('#tabBar [data-t=reports]').click()"); pg.wait_for_selector('#papDoor'); pg.evaluate("()=>document.getElementById('papDoor').click()"); pg.wait_for_timeout(600)
-    n=pg.locator('[data-pap]').count(); assert n==39,n
+    n=pg.locator('[data-pap]').count(); assert n==46,n
     if OUT: pg.screenshot(path=OUT+'rp_page.png'); 
     SNAP="()=>{const S=__T.getS();return JSON.stringify(Object.keys(S.chats).filter(k=>S.chats[k]).map(k=>[k,S.chats[k].inv,S.chats[k].log,S.chats[k].waste,S.chats[k].sales,S.chats[k].costs,S.chats[k].sOrd,(S.chats[k].cellar||{}).units,((S.chats[k].cellar||{}).mc||{}).reps]))}"
     before=pg.evaluate(SNAP)
@@ -34,9 +34,9 @@ with sync_playwright() as p:
     LOGO=False
     day=pg.evaluate("()=>{const y=new Date();return y.getFullYear()+'-'+('0'+(y.getMonth()+1)).slice(-2)+'-'+('0'+y.getDate()).slice(-2)}"); TX={}
     for k in pg.evaluate("()=>__T.PAPERS.filter(p=>!p.wait).map(p=>p.k)"):
-        r=pg.evaluate("([k,d,i])=>__T.papOpen(k,d,i)",[k,day,dish if k=='dish' else 'ev1' if k=='event' else pk.get(k,'')]); assert r,k
+        r=pg.evaluate("([k,d,i])=>__T.papOpen(k,d,i)",[k,day,dish if k=='dish' else 'ev1' if k=='event' else 'chloe:open' if k=='check' else pk.get(k,'')]); assert r,k
         if r.get('no'): print('nothing yet:',k,r['no']); TX[k]=''; continue
-        pg.wait_for_timeout(350); f=pg.frame_locator('#printOv iframe').locator('body'); h=f.inner_text(); assert 'Printed' in h and f.locator('.hd .lg').count()==1 and f.locator('.fr').count()==1 and f.locator('.ft b').inner_text()=='Duty Buddy',k
+        pg.wait_for_timeout(350); f=pg.frame_locator('#printOv iframe').locator('body'); h=' | '.join(f.locator('text').all_text_contents()); np=f.locator('svg.pg').count(); assert np>=1 and h.count('Printed')==np and f.locator('.lg').count()==np and h.count('Duty Buddy')==np,(k,np); assert not re.search(r'\b(Sofia|James|Marco|Chloe|Victor)\b',h.split('Dishes come')[0]),(k,'the name of an assistant is on the paper')
         assert not re.search(r'NaN|undefined|\[object|Infinity',h),(k,re.findall(r'.{30}(?:NaN|undefined|\[object|Infinity).{20}',h)[:3])
         if OUT and k in('sales','stock','resv'): pg.screenshot(path=OUT+f'rp_{k}.png')
         with pg.expect_download() as dl: pg.click('#printOv .pbar button:has-text("Save PDF")')
@@ -57,6 +57,10 @@ with sync_playwright() as p:
     for x,y in zip(A,B):
         for i in range(1,9): assert x[i]==y[i],('a report changed',x[0],NM[i],[(a,b) for a,b in zip(re.findall(r'\{[^{}]*\}',json.dumps(x[i])),re.findall(r'\{[^{}]*\}',json.dumps(y[i]))) if a!=b][:3])
     assert len(A)==len(B)
+    # rule 102: every page is the same template, no bars, no line is lost, the same sizes everywhere
+    N=__import__('collections').Counter(re.findall(r'^\s*(2\d{8})\s',TX['stock'],re.M)); codes=pg.evaluate("()=>__T.getS().chats.sofia.inv.filter(i=>i.name&&/^2\\d{8}$/.test(i.code||'')).map(i=>i.code)"); assert sum(N.values())==len(codes),(sum(N.values()),len(codes))
+    g=pg.evaluate("""()=>{let row=n=>'<table><tr><th>No.</th><th>What</th></tr>'+Array.from({length:n},(_,i)=>'<tr><td>'+(i+1)+'</td><td>Line</td></tr>').join('')+'</table><div class="sg"><span>Checked by: name, signature, date</span></div>'; const P=n=>__T.docLay('Test',row(n),{sub:'x'}).pages.map(p=>p.op.filter(a=>a.o==='t'&&a.t==='Line').length); let n=1; while(P(n).length===1)n++; const z=new Set(); __T.docLay('Test',row(40),{}).pages.forEach(p=>p.op.forEach(a=>a.o==='t'&&z.add(a.z))); const D=__T.docLay('Test',row(n),{}).pages; return {fit:n-1,over:P(n),big:P(3*n),z:[...z].sort(),sg:D.map(p=>p.op.filter(a=>a.t==='Checked by').length),ti:D.map(p=>p.op.filter(a=>a.t==='Test').length),low:Math.min(...D.map(p=>Math.min(...p.op.filter(a=>a.t==='Line').map(a=>a.y))))}}""")
+    assert g['over']==[g['fit'],1] and sum(g['big'])==3*(g['fit']+1) and max(g['big'])==g['fit'] and g['sg']==[1,1] and g['ti']==[1,1] and g['low']>100 and set(g['z'])<={7.5,9,11,15},g
     # an empty day says so and prints nothing
     r=pg.evaluate("()=>__T.papOpen('sales','2020-01-05','')"); assert 'No sales' in r['no'] and pg.evaluate("()=>document.getElementById('printOv').hidden")
     # no other logo in any report

@@ -8,7 +8,7 @@ button{width:100%;min-height:52px;border:0;border-radius:16px;background:#0B6B5C
 <body><main><div class="l">duty<span>buddy</span></div><h1 id="h">Opening the file…</h1><p id="p"></p><div id="box" hidden><textarea id="t" aria-label="Paste the link here" placeholder="Paste the whole link here"></textarea></div><button id="b" type="button" hidden>Download</button></main>
 <script>
 // The file is inside the part of the link after #. Browsers never send that part to a server.
-var $=function(i){return document.getElementById(i)}, T={pdf:'application/pdf',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',csv:'text/csv',zip:'application/zip',json:'application/json',txt:'text/plain'};
+var $=function(i){return document.getElementById(i)}, T={pdf:'application/pdf',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',csv:'text/csv',zip:'application/zip',json:'application/json',txt:'text/plain'};
 function crc(b){var c=-1;for(var i=0;i<b.length;i++){c^=b[i];for(var k=0;k<8;k++)c=c&1?(c>>>1)^0xEDB88320:c>>>1}return ((c^-1)>>>0).toString(16)}
 function ask(h,p){$('h').textContent=h;$('p').textContent=p;$('box').hidden=false;$('b').hidden=false;$('b').textContent='Open file';$('b').onclick=function(){var v=$('t').value,i=v.indexOf('#');open1(i<0?v:v.slice(i+1))}}
 async function open1(s){

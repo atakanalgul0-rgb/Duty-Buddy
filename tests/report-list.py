@@ -23,9 +23,9 @@ with sync_playwright() as p:
       const fv=T.repFavSet(w); out.fav=[!!fv[it.id],!!fv[it3.id]];
       T.repApply(S.chats.marco,T.respond('marco','Skewer Platter do not push for report')[0].rp);
       out.rpt=!!(T.respond('admin','daily report')[0]||{}).rpt;
-      const D=T.rpData(), body=T.rpBody(D); out.kinds=D.length;
-      out.hasStar=JSON.stringify(D).indexOf('\\u2605 '+it.name)>-1; out.noUnfav=JSON.stringify(D).indexOf('\\u2605 '+it3.name)<0;
-      out.kitchen=JSON.stringify(D).indexOf('Skewer Platter')>-1;
+      const d=new Date(), iso=d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); S.chats.hana.rsv=Object.assign(S.chats.hana.rsv||{},{date:iso,list:[{id:'1',time:'19:00',name:'Plain Guest',pax:2,status:'booked',note:'window'},{id:'2',time:'20:00',name:'Nut Guest',pax:2,status:'booked',note:'Allergy: nuts'},{id:'3',time:'21:00',name:'Star Guest',pax:2,status:'booked',note:'VIP'}]}); const body=T.rpBody(), D=body; out.vip=body.indexOf('Nut Guest')>-1&&body.indexOf('Star Guest')>-1&&body.indexOf('Plain Guest')<0;
+      const en=x=>x.replace(/&/g,'&amp;'); out.hasStar=D.indexOf(en(it.name))>-1; out.noUnfav=D.indexOf(en(it3.name))<0;
+      out.kitchen=D.indexOf('Skewer Platter')>-1;
       const bl=T.docPdf('Daily report',body,{}), buf=bl; out.pdf=[bl.length, String.fromCharCode.apply(null,buf.slice(0,5))];
       out.html=body.length>1000&&body.indexOf(it.name.replace(/&/g,'&amp;'))>-1&&body.indexOf('Skewer Platter')>-1;
       const t2=T.respond('sofia','Moët & Chandon, Demi Sec, Ice Impérial x 1 sold')[0]; out.soldCard=!!(t2&&(t2.chg||t2.prep||t2.text));
@@ -47,7 +47,7 @@ with sync_playwright() as p:
     if not r['list']: bad.append('list')
     if r['fav']!=[True,False]: bad.append('fav')
     if not r['rpt']: bad.append('daily report command')
-    if r['kinds']<4: bad.append('layout')
+    if not r['vip']: bad.append('only VIP guests and allergies, no other guest')
     if not(r['hasStar'] and r['noUnfav'] and r['kitchen']): bad.append('report content')
     if r['pdf'][1]!='%PDF-' or r['pdf'][0]<5000: bad.append('pdf')
     if not r['html']: bad.append('html')

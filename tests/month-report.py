@@ -41,7 +41,7 @@ with sync_playwright() as p:
     # the page: 1000+400+2000+600 = 4000, cost 300+120+600+180 = 1200; extra is not in it
     t=pg.inner_text('#cnMr'); assert 'AED 4,000' in t and 'AED 1,200' in t and '3 missing · 1 extra · 3 wastage' in t and '2 lines have no price' in t, t
     if SHOT: pg.wait_for_timeout(3500); pg.locator('#cnMr').scroll_into_view_if_needed(); pg.screenshot(path=SHOT+'step6-card.png')
-    pg.click('#cnMrOpen'); pg.wait_for_timeout(600); f=pg.frame_locator('#printOv iframe').locator('body'); d=f.inner_text()
+    pg.click('#cnMrOpen'); pg.wait_for_timeout(600); f=pg.frame_locator('#printOv iframe').locator('body'); d=' '.join(f.locator('text').all_text_contents())
     for x in ('Unknown, missing (3)','Unknown, extra (1)','2 glasses','AED 400','no price','no cost','Corked · Not taken from stock','Broken · Taken from stock','AED 4,000 · loss at menu price','AED 1,200 · loss at cost','Counted by'): assert x in d,(x,d)
     assert '200' not in re.findall(r'AED ([\d,.]+)',d), 'no unit prices on the paper'
     if SHOT: pg.screenshot(path=SHOT+'step6-paper.png')

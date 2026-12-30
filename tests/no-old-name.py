@@ -83,7 +83,7 @@ with sync_playwright() as p:
     pg.evaluate("()=>{const s=document.getElementById('setPg'); if(s)s.hidden=true}"); go('',300); pg.evaluate("()=>document.getElementById('restBtn').click()"); pg.wait_for_timeout(300); assert 'Restaurant' in pg.inner_text('body') and not pg.evaluate(SEE); pg.evaluate(CLR)
     day=pg.evaluate("()=>new Date().toLocaleDateString('en-CA')"); q=0
     for K in pg.evaluate("()=>__T.PAPERS.filter(p=>!p.wait).map(p=>[p.k,p.pick||''])"):
-        r=pg.evaluate("([k,d,i])=>__T.papOpen(k,d,i)",[K[0],day,'sofia' if K[1]=='mgr' else pg.evaluate("()=>__T.cmGet().items.filter(x=>x.t==='f')[0].id") if K[1] else ''])
+        r=pg.evaluate("([k,d,i])=>__T.papOpen(k,d,i)",[K[0],day,'sofia' if K[1]=='mgr' else 'chloe:open' if K[1]=='chk' else pg.evaluate("()=>__T.cmGet().items.filter(x=>x.t==='f')[0].id") if K[1] else ''])
         if r and r.get('no'): continue
         pg.wait_for_timeout(200); x=pg.evaluate(SEE); assert not x,('paper',K[0],x)
         with pg.expect_download() as dl: pg.click('#printOv .pbar button:has-text("Save PDF")')
