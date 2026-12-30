@@ -46,7 +46,7 @@ with sync_playwright() as p:
     assert '200' not in re.findall(r'AED ([\d,.]+)',d), 'no unit prices on the paper'
     if SHOT: pg.screenshot(path=SHOT+'step6-paper.png')
     with pg.expect_download() as dl: pg.click('#printOv .pbar button:has-text("Save PDF")')
-    raw=open(dl.value.path(),'rb').read(); assert raw[:5]==b'%PDF-' and b'loss at menu price' in raw and dl.value.suggested_filename.startswith('Monthly report'), dl.value.suggested_filename
+    raw=open(dl.value.path(),'rb').read(); assert raw[:5]==b'%PDF-' and 'loss at menu price' in ' '.join(__import__('subprocess').run(['pdftotext',str(dl.value.path()),'-'],capture_output=True,text=True).stdout.split()) and dl.value.suggested_filename.startswith('Monthly report'), dl.value.suggested_filename
     if SHOT: open(SHOT+'step6.pdf','wb').write(raw)
     pg.evaluate("()=>[...document.querySelectorAll('#printOv .pbar button')].filter(b=>b.textContent==='Close')[0].click()"); pg.wait_for_timeout(300)
     x=pg.evaluate("()=>__T.mrRows(__T.getS().chats.sofia.cellar.mc.reps[0])"); assert x[0][-2:]==['Total at menu price (AED)','Total at cost (AED)'] and x[-1][-2:]==[4000,1200] and len(x)==1+3+1+3+1, x
