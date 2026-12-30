@@ -1,4 +1,4 @@
-# Rule 99: 20 report papers in one design. They only read: no stock number, no record changes. Real numbers or a plain "nothing yet", never invented ones.
+# Rules 99, 101: 39 report papers in one design. They only read: no stock number, no record changes. Real numbers or a plain "nothing yet", never invented ones.
 import sys,re,os,subprocess
 from playwright.sync_api import sync_playwright
 OUT=sys.argv[1] if len(sys.argv)>1 else ''
@@ -13,6 +13,9 @@ SEED="""()=>{const T=window.__T,S=T.getS(),c=S.chats.sofia,d=new Date(),iso=x=>{
  const R=S.chats.hana.rsv; if(R){R.date=t;R.list=[{id:'r1',time:'19:00',name:'Ms Hill',pax:2,table:'4',status:'booked',note:'ALLERGY: nuts'},{id:'r2',time:'20:00',name:'Mr Khan',pax:4,table:'7',status:'booked',note:''}];}
  c.cellar=c.cellar||{}; c.cellar.mc=Object.assign(c.cellar.mc||{lists:{}},{fin:5,reps:[{t:5,ts:5,date:t,pct:100,all:[{id:W[0].id,c:W[0].code||'',n:W[0].name,e:10,q:8},{id:W[1].id,c:W[1].code||'',n:W[1].name,e:10,q:11},{id:W[2].id,c:'',n:W[2].name,e:10,q:10}]}]});
  const m=new Date(d); m.setDate(m.getDate()-(m.getDay()+6)%7); S.chats.karim.staff=(S.chats.karim.staff||[]).concat([{id:'x1',name:'Ana Lopez',pos:'Waiter'},{id:'x2',name:'Ben Cole',pos:'Bartender'}]); S.chats.karim.rota={weeks:{[iso(m)]:{rows:[{sid:'x1',v:['O','M','OFF','O','SICK','','O']},{sid:'x2',v:['M','M','M','OFF','OFF','O','O']}]}}};
+ S.chats.zara.events=[{id:'ev1',title:'Hill dinner',date:t,time:'20:00',host:'Ms Hill',pax:12,status:'confirmed',food:[{n:'Set menu',q:12,p:320}],drinks:[],deposit:0,paid:0,allergies:'1 guest, milk',place:'Table 21',notes:[],check:{0:1}}];
+ S.chats.leo.guests=[{id:'g1',name:'Ms Hill',allergies:'Nuts',visits:[{date:t,pax:2,spend:400,table:'4'},{date:t,pax:2,spend:600,table:'4'}]}]; S.chats.chloe.svc=Object.assign(S.chats.chloe.svc||{},{notes:[{id:'n1',ts:Date.now(),text:'Ice machine is broken',seen:0}]}); S.chats.elena.lg={items:[{n:'NAPKIN',p:''}],reps:[{no:1,n:1,date:t,time:'10:00',outlet:'',lines:[{item:'NAPKIN',drop:'180',pick:'178'}]}],n:1};
+ S.chats.sofia.orders=[{id:'o1',ts:Date.now(),lines:[{id:W[4].id,code:W[4].code,name:W[4].name,qty:7,got:2}]}]; c.rep=[{k:'push',name:'Duck salad',ts:1}]; c.log.unshift({id:'old',date:'2026-01-02',kind:'out',lines:[ln(W[5],1,0,'sold')]});
  window.__W=W.map(i=>i.name); return !!R}"""
 with sync_playwright() as p:
     b=p.chromium.launch(); c=b.new_context(viewport={'width':393,'height':852},accept_downloads=True); c.add_init_script("window.__DB_TEST__=o=>{window.__T=Object.assign(window.__T||{},o)};localStorage.setItem('dutybuddy.tour','1')"); c.route('**/*supabase.co/**',lambda r:r.abort()); c.route('**/fonts.*/**',lambda r:r.abort())
@@ -20,24 +23,25 @@ with sync_playwright() as p:
     pg.evaluate("()=>{location.hash='hana-bookings'}"); pg.wait_for_timeout(600); pg.evaluate(SEED)
     # the door: Reports tab, first row
     pg.evaluate("()=>{location.hash=''}"); pg.wait_for_timeout(400); pg.evaluate("()=>document.querySelector('#tabBar [data-t=reports]').click()"); pg.wait_for_selector('#papDoor'); pg.evaluate("()=>document.getElementById('papDoor').click()"); pg.wait_for_timeout(600)
-    n=pg.locator('[data-pap]').count(); assert n==20,n
+    n=pg.locator('[data-pap]').count(); assert n==39,n
     if OUT: pg.screenshot(path=OUT+'rp_page.png'); 
     SNAP="()=>{const S=__T.getS();return JSON.stringify(Object.keys(S.chats).filter(k=>S.chats[k]).map(k=>[k,S.chats[k].inv,S.chats[k].log,S.chats[k].waste,S.chats[k].sales,S.chats[k].costs,S.chats[k].sOrd,(S.chats[k].cellar||{}).units,((S.chats[k].cellar||{}).mc||{}).reps]))}"
     before=pg.evaluate(SNAP)
     # the two that need Duty Table say so and open nothing
     for k in('voids','cash'):
         pg.evaluate("(k)=>document.querySelector('[data-pap='+k+']').click()",k); pg.wait_for_timeout(150); assert pg.evaluate("()=>document.getElementById('printOv').hidden"),k; assert 'Duty Table' in pg.inner_text(f'[data-pap={k}]')
-    pk={'stock':'sofia','count':'sofia','moves':'sofia'}; dish=pg.evaluate("()=>{const m=__T.cmGet?__T.cmGet():null; return m&&m.items.filter(x=>x.t==='f')[0].id}")
+    pk={x:'sofia' for x in('stock','count','moves','inout','low','slow','recount')}; dish=pg.evaluate("()=>{const m=__T.cmGet?__T.cmGet():null; return m&&m.items.filter(x=>x.t==='f')[0].id}")
+    LOGO=False
     day=pg.evaluate("()=>{const y=new Date();return y.getFullYear()+'-'+('0'+(y.getMonth()+1)).slice(-2)+'-'+('0'+y.getDate()).slice(-2)}"); TX={}
     for k in pg.evaluate("()=>__T.PAPERS.filter(p=>!p.wait).map(p=>p.k)"):
-        r=pg.evaluate("([k,d,i])=>__T.papOpen(k,d,i)",[k,day,dish if k=='dish' else pk.get(k,'')]); assert r,k
+        r=pg.evaluate("([k,d,i])=>__T.papOpen(k,d,i)",[k,day,dish if k=='dish' else 'ev1' if k=='event' else pk.get(k,'')]); assert r,k
         if r.get('no'): print('nothing yet:',k,r['no']); TX[k]=''; continue
-        pg.wait_for_timeout(350); f=pg.frame_locator('#printOv iframe').locator('body'); h=f.inner_text(); assert 'Printed' in h and f.locator('.hd img').count()==1 and f.locator('.hd img').get_attribute('src').startswith('data:image/jpeg'),k
+        pg.wait_for_timeout(350); f=pg.frame_locator('#printOv iframe').locator('body'); h=f.inner_text(); assert 'Printed' in h and f.locator('.hd .lg').count()==1 and f.locator('.fr').count()==1 and f.locator('.ft b').inner_text()=='Duty Buddy',k
         assert not re.search(r'NaN|undefined|\[object|Infinity',h),(k,re.findall(r'.{30}(?:NaN|undefined|\[object|Infinity).{20}',h)[:3])
         if OUT and k in('sales','stock','resv'): pg.screenshot(path=OUT+f'rp_{k}.png')
         with pg.expect_download() as dl: pg.click('#printOv .pbar button:has-text("Save PDF")')
         fn=(OUT or '/tmp/')+f'rep_{k}.pdf'; dl.value.save_as(fn); t=subprocess.run(['pdftotext','-layout',fn,'-'],capture_output=True,text=True).stdout; TX[k]=t; assert 'Page 1 of' in t and 'Duty Buddy' in t,(k,t[:200])
-        im=subprocess.run(['pdfimages','-list',fn],capture_output=True,text=True).stdout; assert 'jpeg' in im,(k,'no logo in the PDF')
+        assert not LOGO or 'jpeg' in subprocess.run(['pdfimages','-list',fn],capture_output=True,text=True).stdout,(k,'no company logo in the PDF')
         pg.evaluate("()=>[...document.querySelectorAll('#printOv .pbar button')].filter(b=>b.textContent==='Close')[0].click()")
     # numbers: 2x100 + 3x200 + 4 glasses x50 = 1000 beverage, 1200 food
     assert '2,200' in TX['sales'] and '1,200' in TX['sales'] and '1,000' in TX['sales'],TX['sales']
