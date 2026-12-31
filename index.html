@@ -9642,7 +9642,7 @@ function renderStockPage(id){
   var W=c.noMenu?'items':'wines', hd=el('div','card'); hd.appendChild(el('h3',null,'Stock'));
   var cnt=c.inv.filter(function(i){return i.qty!=null;}).length;
   var KT=ktOn(id); if(!KT)hd.appendChild(el('p',null,c.noMenu?c.inv.length+' items · '+num(total(c.inv))+' '+a.units+' in stock · '+cnt+' with a count.':c.inv.length+' wines · '+num(total(c.inv))+' unopened bottles · '+cnt+' with a count. Names follow your wine list. A plus sign shows glasses left in an open bottle.'));
-  var sr=el('div','wr'), si=mkInput('',stockQ,'Search stock'); si.placeholder=a.lib?'Search the wine and bar lists: name or code':KT?'Search a product or a code':c.noMenu?'Search an item':'Search a wine'; sr.appendChild(si); hd.appendChild(sr);
+  var sr=el('div','wr'), si=mkInput('',stockQ,'Search stock'); si.placeholder=a.lib?'Search by name or code':KT?'Search a product or a code':c.noMenu?'Search an item':'Search a wine'; sr.appendChild(si); hd.appendChild(sr);
   var lgs=(c.log||[]).slice().sort(function(x,y){return x.date<y.date?1:(x.date>y.date?-1:y.ts-x.ts);});
   fabSet([KT?{l:'Add product',i:'plus',w:1,f:function(){KTN=''; location.hash=id+'-kitprod-new';}}:null,KT&&c.inv.length?{l:'Export',i:'exp',t:'Export',x:[['xlsx','Excel'],['pdf','PDF'],['csv','CSV']].map(function(f){return {l:f[1],s:'Kitchen stock',i:f[0]==='pdf'?'pdf':'xls',f:function(){exportStock(id,f[0]);}};})}:null,!c.noMenu&&id==='sofia'?{l:'Add new wine to stock',i:'plus',w:1,f:function(){stockAddSheet(id,c,'',function(it){stockQ=it.name; renderStockPage(id);});}}:null,
     !c.noMenu?{l:stkIE?'Close import / export':'Import / Export',i:'exp',f:function(){stkIE=!stkIE; renderStockPage(id); box.scrollTop=0;}}:null,
