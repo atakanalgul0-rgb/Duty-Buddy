@@ -1,5 +1,5 @@
 const PR=/\/test\/$/.test(new URL(self.registration.scope).pathname); /* the test version keeps its own cache and never touches the one of the released app */
-const V=(PR?'practice-':'')+'dutybuddy-sidekick222';
+const V=(PR?'practice-':'')+'dutybuddy-sidekick223';
 const CORE=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./icon-180.png','./get.html','./opening.mp4','./opening-logo.png'];
 // the Excel and PDF readers (2.4 MB): fetched once, kept over updates, so a file opens without internet. They never block an update.
 const LIB=['./lib/xlsx.full.min.js','./lib/pdf.min.js','./lib/pdf.worker.min.js','./lib/jszip.min.js'], L='dutybuddy-lib1';
