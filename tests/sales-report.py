@@ -41,7 +41,7 @@ with sync_playwright() as p:
     # months: a quarter
     pg.click('.rssheet .apseg button:has-text("Months")'); pg.wait_for_timeout(150)
     pg.click('.rsch:has-text("Q1")'); pg.click('.rsbtns .btn:last-child'); pg.wait_for_timeout(500)
-    lab=pg.evaluate("document.querySelector('.rsdate').innerText"); assert lab.startswith('Q1 ') and '(Jan' in lab,lab
+    lab=pg.evaluate("document.querySelector('.rsdate').innerText"); mon=pg.evaluate("()=>new Date().getMonth()+1"); assert (lab.startswith('Q1 ') and '(Jan' in lab) if mon>=3 else (lab.startswith('Jan ') and ('Feb' in lab)==(mon==2)),lab # in January and February the quarter is not over: only the months so far
     # years
     pg.click('.rsdate'); pg.wait_for_timeout(300); pg.click('.rssheet .apseg button:has-text("Years")'); pg.click('.rsch:has-text("Last 3 years")'); pg.click('.rsbtns .btn:last-child'); pg.wait_for_timeout(500)
     assert ' – ' in pg.evaluate("document.querySelector('.rsdate').innerText")
